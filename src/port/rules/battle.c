@@ -11,7 +11,7 @@ static s32 sLastToFaint = -1; // of those that a move's hit did not knock out
 
 // The Academy teaches this game's own rules, and a battle that Mobile Stadium records is played back with them.
 static s32 KeepsOwn(void) {
-    s32 family = D_8009DF70 != NULL ? D_8009DF70->unk_00 & 0xFF00 : 0;
+    s32 family = D_8009DF70 != NULL ? D_8009DF70->mode & 0xFF00 : 0;
 
     return family == MODE_FAMILY_ACADEMY || family == MODE_FAMILY_MOBILE;
 }

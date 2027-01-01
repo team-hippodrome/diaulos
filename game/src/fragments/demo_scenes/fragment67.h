@@ -53,11 +53,11 @@ typedef struct unk_D_82911E50 {
 // PORT: the first eight bytes and fovy were char padding, so the lifter left them big-endian (a ~0 fovy and distance:
 // the camera saw one flat color).
 typedef struct Rec28_82912DB8 {
-    /* 0x00 */ s16 startPitch;
-    /* 0x02 */ s16 startYawOffset; // subtracted from the Pokemon's yaw
+    /* 0x00 */ s16 startRotationX;
+    /* 0x02 */ s16 startRotationYOffset; // subtracted from the Pokemon's yaw
     /* 0x04 */ f32 startDistanceScale; // times the species row's distance (D_82919CE0 + 4)
-    /* 0x08 */ s16 pitch;
-    /* 0x0A */ s16 yawOffset;
+    /* 0x08 */ s16 rotationX;
+    /* 0x0A */ s16 rotationYOffset;
     /* 0x0C */ f32 distanceScale; // times D_82919CE4
     /* 0x10 */ f32 fovy;
     /* 0x14 */ f32 zoomTarget;

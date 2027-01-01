@@ -109,10 +109,10 @@ typedef struct unk_8006C714_result {
 
 // func_80069F20: 0x80 bytes on the N64.
 typedef struct unk_D_8009DF70 {
-    /* 0x00 */ u16 unk_00; // mode: the high byte is the battle family (0x200 Free Battle), the low byte the variant
+    /* 0x00 */ u16 mode; // the high byte is the battle family (0x200 Free Battle), the low byte the variant
     /* 0x02 */ s16 unk_02;
-    /* 0x04 */ u16 unk_04; // flags
-    /* 0x06 */ s16 unk_06; // rules index (BattleRules_GetPreset); 0xE: the custom rules in unk_3C
+    /* 0x04 */ u16 flags;
+    /* 0x06 */ s16 rulesIndex; // BattleRules_GetPreset; 0xE: the custom rules in unk_3C
     /* 0x08 */ s8 unk_08[4];
     /* 0x0C */ s32 unk_0C;
     /* 0x10 */ s16 unk_10;

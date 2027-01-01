@@ -51,9 +51,9 @@ static UiNode *sNode9B10, *sNode9B14, *sNode9B18, *sNode9B1C, *sNode9B20, *sNode
 static u8 *sMonTextures;
 static F43Widget sWidget9E78, sWidget9EA8, sWidget9ED8, sWidget9F08, sWidget9F38, sWidget9F68;
 static F43Widget sWidget9F98, sWidget9FC8, sWidget9FF8, sWidgetA028, sWidgetA058, sWidgetA088;
-static unk_func_80050528 sDialAnimation; // D_8AE09AD8
-static unk_func_800505AC sDialCursor; // D_8AE07ACC: the image holds its count as a big-endian halfword and a 32-bit pointer
-static unk_func_800505AC_entry sDialEntries[2][6]; // D_8AE07A9C, D_8AE07AB4: halfword pairs, big-endian in the image
+static UiAnimationCursor sDialAnimation; // D_8AE09AD8
+static UiAnimationTrack sDialCursor; // D_8AE07ACC: the image holds its count as a big-endian halfword and a 32-bit pointer
+static UiAnimationEntry sDialEntries[2][6]; // D_8AE07A9C, D_8AE07AB4: halfword pairs, big-endian in the image
 extern u8 D_8AE07A9C[], D_8AE07AB4[];
 static struct FontItemGroup sFontGroups[9]; // D_8AE0A0B8
 
@@ -1119,10 +1119,10 @@ extern u8 D_8AE07ACC[];
 static void Fragment46_LoadDialEntries(void) {
     s32 i;
     for (i = 0; i < 6; i++) {
-        sDialEntries[0][i].unk_00 = (s16)PORT_BE16(*(u16 *)(D_8AE07A9C + i * 4));
-        sDialEntries[0][i].unk_02 = (s16)PORT_BE16(*(u16 *)(D_8AE07A9C + i * 4 + 2));
-        sDialEntries[1][i].unk_00 = (s16)PORT_BE16(*(u16 *)(D_8AE07AB4 + i * 4));
-        sDialEntries[1][i].unk_02 = (s16)PORT_BE16(*(u16 *)(D_8AE07AB4 + i * 4 + 2));
+        sDialEntries[0][i].frames = (s16)PORT_BE16(*(u16 *)(D_8AE07A9C + i * 4));
+        sDialEntries[0][i].value = (s16)PORT_BE16(*(u16 *)(D_8AE07A9C + i * 4 + 2));
+        sDialEntries[1][i].frames = (s16)PORT_BE16(*(u16 *)(D_8AE07AB4 + i * 4));
+        sDialEntries[1][i].value = (s16)PORT_BE16(*(u16 *)(D_8AE07AB4 + i * 4 + 2));
     }
 }
 
@@ -1132,24 +1132,24 @@ s32 func_8AE028F8(s32 arg0, UiNode *arg1) {
     switch (arg0) {
     case 0:
         Fragment46_LoadDialEntries();
-        sDialCursor.unk_02 = PORT_BE16(*(u16 *)(D_8AE07ACC + 2)); // the entry count (5)
-        sDialCursor.unk_00 = 1;
-        sDialCursor.unk_04 = sDialEntries[0];
+        sDialCursor.entryCount = PORT_BE16(*(u16 *)(D_8AE07ACC + 2)); // the entry count (5)
+        sDialCursor.flags = 1;
+        sDialCursor.entries = sDialEntries[0];
         UiColor_Set(temp_v0->primColor, 0xC8C8FAC8);
         temp_v0->renderMode = 1;
         break;
     case 1:
         switch (D_8AE084F4) {
         case 1:
-            sDialCursor.unk_00 = 0;
-            sDialCursor.unk_04 = sDialEntries[1];
+            sDialCursor.flags = 0;
+            sDialCursor.entries = sDialEntries[1];
             break;
         case 2:
-            sDialCursor.unk_00 = 0;
-            sDialCursor.unk_04 = sDialEntries[0];
+            sDialCursor.flags = 0;
+            sDialCursor.entries = sDialEntries[0];
             break;
         default:
-            sDialCursor.unk_00 = 1;
+            sDialCursor.flags = 1;
             break;
         }
         break;
@@ -1178,7 +1178,7 @@ extern void Text_FormatString(void *, s32, s32, s32);
 // PORT: ResourceManager_GetTexture is declared in port_types.h
 /* PORT: UiNode_SetCallback is declared in 4EE50.h */ // PORT: void * where the definition takes a pointer
 extern void UiImageNode_SetAnimationCursor(void *, u8 *);
-extern void UiImageNode_PlayAnimation(void *, void *); // PORT: the second argument is a pointer (unk_func_800505AC *)
+extern void UiImageNode_PlayAnimation(void *, void *); // PORT: the second argument is a pointer (UiAnimationTrack *)
 // PORT: func_8AC027D0 is declared in fragment43.h
 // PORT: func_8AC06D8C is declared in fragment43.h
 extern void Fragment46_InitializeSelection();

@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-// PORT: unk_func_800505AC / unk_func_80050528 (the image animation key list and cursor) live in 4EE50.h.
+// PORT: UiAnimationTrack / UiAnimationCursor (the image animation key list and cursor) live in 4EE50.h.
 
 typedef struct Pair4EC00G { u8 bytes[4]; } Pair4EC00G;
 
@@ -59,7 +59,7 @@ UiNode *UiTree_FindNode(UiNode *arg0, s32 arg1);
 void UiTree_GetDrawOrigin(s16 *arg0);
 void func_80050528(u8 *arg0);
 void UiImageNode_SetAnimationCursor(UiImageNode *arg0, u8 *arg1);
-void UiImageNode_PlayAnimation(UiImageNode *arg0, void *arg1); // PORT: arg1 is an unk_func_800505AC * (was s32)
+void UiImageNode_PlayAnimation(UiImageNode *arg0, void *arg1); // PORT: arg1 is a UiAnimationTrack * (was s32)
 s32 UiAnimationCursor_NextFrame(u8 *cursor);
 s32 UiAnimationCursor_Step(u8 *cursor);
 s32 UiImageNode_IsAnimationOnLastFrame(UiImageNode *arg0);

@@ -234,7 +234,7 @@ static void Enter(void) {
     sRows = 0;
     hu_window_anim_init(&sAnim, 8, 6);
     if (ctx != NULL && PortEnh_TmKey(&key, 0)) {
-        set = ReadSet(BattleSetup_GetTrainerSetForRoom(ctx->unk_00, ctx->unk_02, ctx->unk_04 & 1));
+        set = ReadSet(BattleSetup_GetTrainerSetForRoom(ctx->mode, ctx->unk_02, ctx->flags & 1));
         for (i = 0; set != NULL && i < set->count; i++) {
             const hu_tm_trainer* t;
             sKeys[i] = key;
@@ -251,7 +251,7 @@ static void Enter(void) {
     }
     if (Port_Enh_Log()) {
         fprintf(stderr, "[enh] memory screen: mode 0x%x division %d round2 %d, %d trainers\n",
-                ctx != NULL ? ctx->unk_00 : -1, ctx != NULL ? ctx->unk_02 : -1, ctx != NULL ? (ctx->unk_04 & 1) : -1,
+                ctx != NULL ? ctx->mode : -1, ctx != NULL ? ctx->unk_02 : -1, ctx != NULL ? (ctx->flags & 1) : -1,
                 (int)sRows);
     }
 }

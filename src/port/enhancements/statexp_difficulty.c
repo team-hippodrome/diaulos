@@ -61,7 +61,7 @@ int Port_Enh_StatExpRange(int side, int row, unsigned short* se_min, unsigned sh
 }
 
 static s32 IsFreeBattle(void) {
-    return D_8009DF70 != NULL && (D_8009DF70->unk_00 & 0xFF00) == MODE_FAMILY_FREE_BATTLE;
+    return D_8009DF70 != NULL && (D_8009DF70->mode & 0xFF00) == MODE_FAMILY_FREE_BATTLE;
 }
 
 void Port_Enh_StatExpOpponentRange(unsigned short* se_min, unsigned short* se_max) {
@@ -86,7 +86,7 @@ static void ResetRanges(void) {
 // The rows are the battle's own: the Challenge Cup's random team is all rentals (its rows carry no rental flag).
 static s32 IsChallengeCup(void) {
     const unk_D_8009DF70* ctx = D_8009DF70;
-    return ctx != NULL && (ctx->unk_00 & 0xFF00) == MODE_FAMILY_CUP && (ctx->unk_00 & 0xFF) == CUP_CHALLENGE;
+    return ctx != NULL && (ctx->mode & 0xFF00) == MODE_FAMILY_CUP && (ctx->mode & 0xFF) == CUP_CHALLENGE;
 }
 
 // Clamps one party row's stat exp and works its stats out again. HP keeps the damage already taken.

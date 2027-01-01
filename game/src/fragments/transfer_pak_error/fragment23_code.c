@@ -16,17 +16,17 @@
 void UiTree_GetDrawOrigin(s16*);
 
 // PORT: this object's .data and .bss that hold pointers, owned here at host size (0x82A01830..0x82A01A24 on the N64).
-// The eye blink key lists ('EYES' image node animation, unk_func_800505AC: flags, entry count, entries); the same
+// The eye blink key lists ('EYES' image node animation, UiAnimationTrack: flags, entry count, entries); the same
 // lists as the main menu's sMaikoBlinkKeys0..sMaikoBlinkAnim3.
-static unk_func_800505AC_entry D_82A01830[4] = { { 0x3C, -1 }, { 2, 1 }, { 2, 2 }, { 2, 1 } };
-static unk_func_800505AC D_82A01840 = { 1, 4, D_82A01830 };
-static unk_func_800505AC_entry D_82A01848[6] = { { 0x28, -1 }, { 1, 1 }, { 1, 2 }, { 2, 1 }, { 2, 2 }, { 2, 1 } };
-static unk_func_800505AC D_82A01860 = { 1, 6, D_82A01848 };
-static unk_func_800505AC_entry D_82A01868[4] = { { 0x50, -1 }, { 2, 1 }, { 2, 2 }, { 2, 1 } };
-static unk_func_800505AC D_82A01878 = { 1, 4, D_82A01868 };
-static unk_func_800505AC_entry D_82A01880[4] = { { 0x78, -1 }, { 1, 1 }, { 1, 2 }, { 1, 1 } };
-static unk_func_800505AC D_82A01890 = { 1, 4, D_82A01880 };
-static unk_func_800505AC *sEyeAnimations[4] = { &D_82A01840, &D_82A01860, &D_82A01878, &D_82A01890 }; // D_82A01898
+static UiAnimationEntry D_82A01830[4] = { { 0x3C, -1 }, { 2, 1 }, { 2, 2 }, { 2, 1 } };
+static UiAnimationTrack D_82A01840 = { 1, 4, D_82A01830 };
+static UiAnimationEntry D_82A01848[6] = { { 0x28, -1 }, { 1, 1 }, { 1, 2 }, { 2, 1 }, { 2, 2 }, { 2, 1 } };
+static UiAnimationTrack D_82A01860 = { 1, 6, D_82A01848 };
+static UiAnimationEntry D_82A01868[4] = { { 0x50, -1 }, { 2, 1 }, { 2, 2 }, { 2, 1 } };
+static UiAnimationTrack D_82A01878 = { 1, 4, D_82A01868 };
+static UiAnimationEntry D_82A01880[4] = { { 0x78, -1 }, { 1, 1 }, { 1, 2 }, { 1, 1 } };
+static UiAnimationTrack D_82A01890 = { 1, 4, D_82A01880 };
+static UiAnimationTrack *sEyeAnimations[4] = { &D_82A01840, &D_82A01860, &D_82A01878, &D_82A01890 }; // D_82A01898
 
 // The background render state (D_82A018B8, the same words as retail 0x82A018B8..0x82A018FF).
 static Gfx sBackgroundDl[] = {
@@ -44,7 +44,7 @@ static Gfx sBackgroundDl[] = {
 static Unk82A01990 sState;                    // D_82A01990..D_82A019C3
 static Node_82A005D8 sControllerNodes[4];      // D_82A019C8: one per 'CNT1'..'CNT4' controller widget
 static Fragment23PortStatus sPortStatus[4];   // D_82A01A08
-static unk_func_80050528 sEyesCursor;         // D_82A01A18 (0xC bytes on the N64, 0x10 here)
+static UiAnimationCursor sEyesCursor;         // D_82A01A18 (0xC bytes on the N64, 0x10 here)
 
 #define NODE_INDEX(node) ((s32)(uintptr_t)(node)->userData)
 

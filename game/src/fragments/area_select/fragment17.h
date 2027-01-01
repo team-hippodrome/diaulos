@@ -141,7 +141,7 @@ typedef struct AreaSelectMobileUnlockFlags {
     /* 0x04 */ u8 *unk_04; // PORT: a pointer, ResourceManager_LoadImage(6) (was s32: the main menu backdrop drew from a truncated address)
 } AreaSelectMobileUnlockFlags; // size = 0x8
 
-extern unk_func_80050528 gFragment17ImageCursors[6]; // PORT: sSubMenuIconCursor0..sSubMenuIconCursor5 (fragment17_port_globals.c)
+extern UiAnimationCursor gFragment17ImageCursors[6]; // PORT: sSubMenuIconCursor0..sSubMenuIconCursor5 (fragment17_port_globals.c)
 
 typedef struct AreaSelectClipRect {
     s16 x;

@@ -920,7 +920,7 @@ extern u8 sGen1GlowColorYellow[];
 extern Gfx sGbParticleSetupDL[];
 extern s32 sGbGlowPulsePeriod;
 extern s32 sGbGlowBurstDuration;
-extern struct unk_func_800505AC sAButtonAnimData; // PORT: an image animation key list (4F800.h), lifted with its pointer
+extern struct UiAnimationTrack sAButtonAnimData; // PORT: an image animation key list (4F800.h), lifted with its pointer
 extern Gfx sGbCartFlashSetupDL[];
 extern u32 sWin0PulseTimer;
 extern u32 sMsg0PulseTimer;
@@ -955,7 +955,7 @@ extern s16 sSentretPartTextureIds[];
 extern s16 sSentretPartPositions[][2]; // PORT: s16 x, y (was u8)
 extern s16 sSentretPartOffsets[][2];
 extern u8 sSceneRootGeoLayout[];
-extern struct unk_func_800505AC sSubMenuIconAnimDesc; // PORT: an image animation key list (4F800.h), lifted with its pointer
+extern struct UiAnimationTrack sSubMenuIconAnimDesc; // PORT: an image animation key list (4F800.h), lifted with its pointer
 extern s16 sMobileFlashFadeInFrames;
 extern s16 sMobileFlashHoldFrames;
 extern s16 sMobileFlashFadeOutFrames;
@@ -3522,27 +3522,27 @@ extern u32 D_87F10E1C[];
 extern u32 D_87F10E24[];
 extern u32 D_87F10E2C[];
 extern u32 D_87F10E34[];
-extern struct unk_func_800505AC D_87F10E50; // PORT: an image animation key list (4F800.h), lifted with its pointer
-extern struct unk_func_800505AC D_87F10E98; // PORT: an image animation key list (4F800.h), lifted with its pointer
-extern struct unk_func_800505AC D_87F10EB0; // PORT: an image animation key list (4F800.h), lifted with its pointer
-extern struct unk_func_800505AC D_87F10EC4; // PORT: an image animation key list (4F800.h), lifted with its pointer
-extern struct unk_func_800505AC D_87F10EDC; // PORT: an image animation key list (4F800.h), lifted with its pointer
-extern struct unk_func_800505AC D_87F10F30; // PORT: an image animation key list (4F800.h), lifted with its pointer
-extern struct unk_func_800505AC D_87F10F84; // PORT: an image animation key list (4F800.h), lifted with its pointer
-extern struct unk_func_800505AC D_87F10F98; // PORT: an image animation key list (4F800.h), lifted with its pointer
-extern struct unk_func_800505AC D_87F10FC0; // PORT: an image animation key list (4F800.h), lifted with its pointer
-extern struct unk_func_800505AC D_87F10FE8; // PORT: an image animation key list (4F800.h), lifted with its pointer
-extern struct unk_func_800505AC D_87F11010; // PORT: an image animation key list (4F800.h), lifted with its pointer
-extern struct unk_func_800505AC D_87F11070; // PORT: an image animation key list (4F800.h), lifted with its pointer
-extern struct unk_func_800505AC D_87F110B8; // PORT: an image animation key list (4F800.h), lifted with its pointer
-extern struct unk_func_800505AC D_87F11100; // PORT: an image animation key list (4F800.h), lifted with its pointer
-extern struct unk_func_800505AC D_87F11148; // PORT: an image animation key list (4F800.h), lifted with its pointer
-extern struct unk_func_800505AC D_87F11164; // PORT: an image animation key list (4F800.h), lifted with its pointer
-extern struct unk_func_800505AC D_87F11180; // PORT: an image animation key list (4F800.h), lifted with its pointer
+extern struct UiAnimationTrack D_87F10E50; // PORT: an image animation key list (4F800.h), lifted with its pointer
+extern struct UiAnimationTrack D_87F10E98; // PORT: an image animation key list (4F800.h), lifted with its pointer
+extern struct UiAnimationTrack D_87F10EB0; // PORT: an image animation key list (4F800.h), lifted with its pointer
+extern struct UiAnimationTrack D_87F10EC4; // PORT: an image animation key list (4F800.h), lifted with its pointer
+extern struct UiAnimationTrack D_87F10EDC; // PORT: an image animation key list (4F800.h), lifted with its pointer
+extern struct UiAnimationTrack D_87F10F30; // PORT: an image animation key list (4F800.h), lifted with its pointer
+extern struct UiAnimationTrack D_87F10F84; // PORT: an image animation key list (4F800.h), lifted with its pointer
+extern struct UiAnimationTrack D_87F10F98; // PORT: an image animation key list (4F800.h), lifted with its pointer
+extern struct UiAnimationTrack D_87F10FC0; // PORT: an image animation key list (4F800.h), lifted with its pointer
+extern struct UiAnimationTrack D_87F10FE8; // PORT: an image animation key list (4F800.h), lifted with its pointer
+extern struct UiAnimationTrack D_87F11010; // PORT: an image animation key list (4F800.h), lifted with its pointer
+extern struct UiAnimationTrack D_87F11070; // PORT: an image animation key list (4F800.h), lifted with its pointer
+extern struct UiAnimationTrack D_87F110B8; // PORT: an image animation key list (4F800.h), lifted with its pointer
+extern struct UiAnimationTrack D_87F11100; // PORT: an image animation key list (4F800.h), lifted with its pointer
+extern struct UiAnimationTrack D_87F11148; // PORT: an image animation key list (4F800.h), lifted with its pointer
+extern struct UiAnimationTrack D_87F11164; // PORT: an image animation key list (4F800.h), lifted with its pointer
+extern struct UiAnimationTrack D_87F11180; // PORT: an image animation key list (4F800.h), lifted with its pointer
 extern Gfx D_87F11190[];
-extern struct unk_func_800505AC D_87F1121C; // PORT: an image animation key list (4F800.h), lifted with its pointer
-extern struct unk_func_800505AC D_87F11234; // PORT: an image animation key list (4F800.h), lifted with its pointer
-extern struct unk_func_800505AC D_87F11298; // PORT: an image animation key list (4F800.h), lifted with its pointer
+extern struct UiAnimationTrack D_87F1121C; // PORT: an image animation key list (4F800.h), lifted with its pointer
+extern struct UiAnimationTrack D_87F11234; // PORT: an image animation key list (4F800.h), lifted with its pointer
+extern struct UiAnimationTrack D_87F11298; // PORT: an image animation key list (4F800.h), lifted with its pointer
 extern u8 D_87F112B0[];
 extern u8 D_87F112C0[];
 extern Gfx D_87F11380[];

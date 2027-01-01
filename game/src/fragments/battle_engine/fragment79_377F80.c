@@ -136,10 +136,10 @@ extern float sqrtf(float value);
 void BattleAnim_ReleaseOwnerPersistentEffects(ActivePokemon *arg0)
 {
   s32 var_s1;
-  BattleParticle *var_s0;
+  Particle *var_s0;
   S1_unk_D_86002F58_004_000 *temp_v0;
   var_s0 = sParticlePool;
- var_s1 = 0; do { if (((var_s0->active != 0) && (Particle_HasFlags(var_s0, 0x10000) != 0)) && (arg0 == var_s0->owner)) { Particle_ClearFlags(var_s0, 0x10080U); if (Particle_HasFlags(var_s0, 0x8000) != 0) { Particle_Deactivate(var_s0); if (1) { } if (1) { } if (1) { } if (1) { } if (1) { } if (1) { } temp_v0 = var_s0->model;
+ var_s1 = 0; do { if (((var_s0->inUse != 0) && (Particle_HasFlags(var_s0, 0x10000) != 0)) && (arg0 == var_s0->owner)) { Particle_ClearFlags(var_s0, 0x10080U); if (Particle_HasFlags(var_s0, 0x8000) != 0) { Particle_Deactivate(var_s0); if (1) { } if (1) { } if (1) { } if (1) { } if (1) { } if (1) { } temp_v0 = var_s0->model;
         if (temp_v0 != NULL)
         {
           temp_v0->unk_000.unk_01 = (u8) (temp_v0->unk_000.unk_01 & (~1));
@@ -159,14 +159,14 @@ void BattleAnim_ReleaseOwnerPersistentEffects(ActivePokemon *arg0)
 /* Releases persistent particles owned by arg0 while retaining active Sleep (asset 18), Freeze (asset 317), and Dig underground (asset 211) visuals that still match battle state. */
 void BattleAnim_PruneOwnerPersistentEffects(ActivePokemon *arg0) {
     s32 index;
-    BattleParticle *entry;
+    Particle *entry;
     BattleEffectLook *child;
     BattleEffectLook *object;
     u8 result;
 
     entry = sParticlePool;
     for (index = 0; index < 300; index++, entry++) {
-        if ((entry->active != 0) && (Particle_HasFlags(entry, 0x10000) != 0) &&
+        if ((entry->inUse != 0) && (Particle_HasFlags(entry, 0x10000) != 0) &&
             (entry->owner == arg0)) {
             result = 0;
             // Both locals read the descriptor's look (N64: entry+0x10, then +0x14).
@@ -211,12 +211,12 @@ void BattleAnim_PruneOwnerPersistentEffects(ActivePokemon *arg0) {
 void BattleAnim_ReleaseOwnerEffectsExceptDig(ActivePokemon *arg0) {
     BattleEffectLook *temp_v1;
     s32 var_s1;
-    BattleParticle *var_s0;
+    Particle *var_s0;
     S1_unk_D_86002F58_004_000 *temp_v0_2;
 
     var_s0 = sParticlePool;
     for (var_s1 = 0; var_s1 != 0x12C; var_s0++) {
-        if ((var_s0->active != 0) && (Particle_HasFlags(var_s0, 0x10000) != 0) && (arg0 == var_s0->owner) && ((temp_v1 = Port_ParticleLook(var_s0), (temp_v1 == NULL)) || (temp_v1->modelId != 0xD3))) {
+        if ((var_s0->inUse != 0) && (Particle_HasFlags(var_s0, 0x10000) != 0) && (arg0 == var_s0->owner) && ((temp_v1 = Port_ParticleLook(var_s0), (temp_v1 == NULL)) || (temp_v1->modelId != 0xD3))) {
             Particle_ClearFlags(var_s0, 0x10080);
             if (Particle_HasFlags(var_s0, 0x8000) != 0) {
                 Particle_Deactivate(var_s0);
@@ -253,12 +253,12 @@ void BattleAnim_ReleaseOwnerEffectsExceptDig(ActivePokemon *arg0) {
 void BattleAnim_HideOwnerStatusEffect(ActivePokemon *arg0, s32 arg1) {
     BattleEffectLook *look;
     s32 var_s1;
-    BattleParticle *var_s0;
+    Particle *var_s0;
 
     var_s0 = sParticlePool;
     var_s1 = 0;
     do {
-        if ((var_s0->active != 0) && (arg0 == var_s0->owner)) {
+        if ((var_s0->inUse != 0) && (arg0 == var_s0->owner)) {
             look = Port_ParticleLook(var_s0);
             switch (arg1) {                         /* irregular */
             case 0:
@@ -289,7 +289,7 @@ void BattleAnim_HideOwnerStatusEffect(ActivePokemon *arg0, s32 arg1) {
 
 /* Shows a specific persistent status or underground visual owned by arg0: kind 0 = Dig mound (211), 1 = Freeze ice block (317), 2 = Sleep Zzz (18). */
 void BattleAnim_ShowOwnerStatusEffect(ActivePokemon *arg0, s32 arg1) {
-    BattleParticle *record;
+    Particle *record;
     BattleEffectLook *look;
     s32 found;
     s32 i;
@@ -298,7 +298,7 @@ void BattleAnim_ShowOwnerStatusEffect(ActivePokemon *arg0, s32 arg1) {
     found = 0;
     i = 0;
     do {
-        if ((record->active != 0) && (record->owner == arg0)) {
+        if ((record->inUse != 0) && (record->owner == arg0)) {
             look = Port_ParticleLook(record);
             switch (arg1) {
                 case 0:
@@ -335,7 +335,7 @@ void BattleAnim_ShowOwnerStatusEffect(ActivePokemon *arg0, s32 arg1) {
 
 /* Ends active weather visuals: for rain (arg0 == 1) clears emitters and queues rain-end event 287; for sun (0) or sandstorm (2) releases hold bits 0x40080 on weather particles. */
 void BattleAnim_StopWeatherEffect(s32 arg0) {
-    BattleParticle *record;
+    Particle *record;
     s32 i;
     s32 flag;
 
@@ -347,7 +347,7 @@ void BattleAnim_StopWeatherEffect(s32 arg0) {
     }
     flag = 0x40080;
     for (i = 0; i != 300; i++) {
-        if (record->active != 0) {
+        if (record->inUse != 0) {
             if (Particle_HasFlags(record, 0x40000) != 0) {
                 Particle_ClearFlags(record, flag);
             }

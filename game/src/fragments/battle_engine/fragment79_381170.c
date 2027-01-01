@@ -402,11 +402,11 @@ void BattleAnim_ResetOpponentToIdle(ActivePokemon *arg0) {
     BattleAnim_PlayActorCueRecord(BattleActor_GetOpponent(arg0), 0xFB);
 }
 
-/* Copies species camera/bounding dimensions and resting height from the loaded species metrics record arg0->unk_664 onto actor fields. */
+/* Copies species camera/bounding dimensions and resting height from the loaded species metrics record arg0->metricsData onto actor fields. */
 void BattleAnim_CopySpeciesMetrics(ActivePokemon *arg0) {
     unk_D_84193E38 *temp_v0;
 
-    temp_v0 = (arg0->unk_664);
+    temp_v0 = (arg0->metricsData);
     (arg0->unk_644) = temp_v0->unk_20;
     (arg0->unk_640) = temp_v0->unk_1C;
     (arg0->unk_654) = temp_v0->unk_0C;
@@ -638,19 +638,19 @@ void BattleAnim_RequestSpeciesModelLoad(SceneLoadContext *arg0, u16 arg1, Func80
     SceneLoader_RequestModelLoad(arg0, arg1, arg2, arg3);
 }
 
-/* Assigns the loaded 0x20-byte species camera-offset table pointer to arg0->unk_678. */
+/* Assigns the loaded 0x20-byte species camera-offset table pointer to arg0->cameraData. */
 void BattleAnim_SetActorCameraDataPtr(ActivePokemon *arg0, unk_D_84193DF8 *arg1) { // PORT: arg1 is a pointer (was s32)
-    arg0->unk_678 = arg1;
+    arg0->cameraData = arg1;
 }
 
-/* Assigns the loaded 0x30-byte species model metrics table pointer to arg0->unk_664. */
+/* Assigns the loaded 0x30-byte species model metrics table pointer to arg0->metricsData. */
 void BattleAnim_SetActorMetricsDataPtr(ActivePokemon *arg0, unk_D_84193E38 *arg1) { // PORT: arg1 is a pointer (was s32)
-    arg0->unk_664 = arg1;
+    arg0->metricsData = arg1;
 }
 
-/* Assigns the loaded 0x20-byte species auxiliary camera/entry table pointer to arg0->unk_668. */
+/* Assigns the loaded 0x20-byte species auxiliary camera/entry table pointer to arg0->auxData. */
 void BattleAnim_SetActorAuxDataPtr(ActivePokemon *arg0, unk_D_84193E98 *arg1) { // PORT: arg1 is a pointer (was s32)
-    arg0->unk_668 = arg1;
+    arg0->auxData = arg1;
 }
 
 // Zero-valued absolute symbol in linker_scripts/us/pokegs.ld; the base built from
@@ -661,16 +661,16 @@ extern void Dma_ReadRomChunks(u8 *, u8 *, u8 *, s32);
 
 // PORT: the per-species battle records BattleAnim_LoadSpeciesTableRecords copies from ROM stay big-endian; these swap the fields the
 // battle reads (the others are left as stored).
-static void Port_SwapSpeciesOffsets(u8 *p) { // 0x20 (unk_678): f32 x, y, z, 0xC; s16 0x10, 0x12
+static void Port_SwapSpeciesOffsets(u8 *p) { // 0x20 (cameraData): f32 x, y, z, 0xC; s16 0x10, 0x12
     Port_SwapWords(p, 4);
     Port_SwapHalves(p + 0x10, 2);
 }
 
-static void Port_SwapSpeciesScales(u8 *p) { // 0x30 (unk_664): f32 words
+static void Port_SwapSpeciesScales(u8 *p) { // 0x30 (metricsData): f32 words
     Port_SwapWords(p, 12);
 }
 
-static void Port_SwapSpeciesE98(u8 *p) { // 0x20 (unk_668): s16 0, 2; f32 4, 8, 0xC; s16 0x10, 0x12
+static void Port_SwapSpeciesE98(u8 *p) { // 0x20 (auxData): s16 0, 2; f32 4, 8, 0xC; s16 0x10, 0x12
     Port_SwapHalves(p, 2);
     Port_SwapWords(p + 4, 3);
     Port_SwapHalves(p + 0x10, 2);

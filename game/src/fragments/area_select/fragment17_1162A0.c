@@ -448,7 +448,7 @@ extern void AreaSelect_InitFadeState(void);
 // PORT: GfxImage_Allocate is declared in port_types.h
 extern void *UiTree_FindNode(void *, s32); // PORT: void * where the definition takes a pointer
 extern void UiImageNode_SetAnimationCursor(void *arg0, u8 *arg1);// PORT: as defined in game/src/4F800.c
-extern void UiImageNode_PlayAnimation(void *, void *); // PORT: the second argument is a pointer (unk_func_800505AC *)
+extern void UiImageNode_PlayAnimation(void *, void *); // PORT: the second argument is a pointer (UiAnimationTrack *)
 extern void ResourceManager_LoadTextureFile(s32);
 extern void ModelRenderer_InitDisplayRoots(void);
 extern void AreaSelect_InitMascotSpriteGroups(s32);

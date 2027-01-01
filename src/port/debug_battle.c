@@ -65,7 +65,7 @@
 #define STAGE_TEXT_VS_RIVAL 61
 #define BALL_TEXT_FIRST 9 // text file 0x2C 9-12: POKé BALL, GREAT BALL, ULTRA BALL, MASTER BALL (cup classes 1-4)
 
-// Mode codes (D_8009DF70->unk_00): the family in the high byte, the cup in the low one.
+// Mode codes (D_8009DF70->mode): the family in the high byte, the cup in the low one.
 #define MODE_LITTLE_CUP 0x000
 #define MODE_POKE_CUP 0x001
 #define MODE_CHALLENGE_CUP 0x002

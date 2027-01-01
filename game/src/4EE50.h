@@ -60,24 +60,24 @@ typedef struct UiPanelNode {
 
 // PORT: the image animation cursor and its key list (the decomp's own structs, pokestadiumgs src/4F800.h): the cursor
 // holds a pointer, so it is reached through these fields rather than N64 offsets.
-typedef struct unk_func_800505AC_entry {
-    /* 0x00 */ s16 unk_00; // frames
-    /* 0x02 */ s16 unk_02; // value
-} unk_func_800505AC_entry;
+typedef struct UiAnimationEntry {
+    /* 0x00 */ s16 frames;
+    /* 0x02 */ s16 value;
+} UiAnimationEntry;
 
-typedef struct unk_func_800505AC {
-    /* 0x00 */ u16 unk_00; // flags (bit 0: hold the last entry)
-    /* 0x02 */ u16 unk_02; // entry count
-    /* 0x04 */ unk_func_800505AC_entry *unk_04;
-} unk_func_800505AC;
+typedef struct UiAnimationTrack {
+    /* 0x00 */ u16 flags; // bit 0: hold the last entry
+    /* 0x02 */ u16 entryCount;
+    /* 0x04 */ UiAnimationEntry *entries;
+} UiAnimationTrack;
 
-typedef struct unk_func_80050528 {
-    /* 0x00 */ s16 unk_00; // frame counter
-    /* 0x02 */ s16 unk_02; // entry index
-    /* 0x04 */ u16 unk_04; // flags (bit 0: running)
+typedef struct UiAnimationCursor {
+    /* 0x00 */ s16 frame; // frame counter
+    /* 0x02 */ s16 entryIndex;
+    /* 0x04 */ u16 flags; // bit 0: running
     /* 0x06 */ u8 pad_06[2];
-    /* 0x08 */ unk_func_800505AC *unk_08;
-} unk_func_80050528;
+    /* 0x08 */ UiAnimationTrack *track;
+} UiAnimationCursor;
 
 // An image from an archive, drawn at its size or as a scaled grid of 16x16 tiles (type 3, 0x38 bytes on the N64).
 typedef struct UiImageNode {

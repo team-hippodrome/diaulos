@@ -10,15 +10,15 @@ typedef void (*PokeIconSlotCallback44300)(struct PokeIconSlot44300 *slot);
 
 // One icon of a PokeIcon_CreateRenderList list (0x24 bytes on the N64).
 typedef struct PokeIconSlot44300 {
-    /* 0x00 */ u16 flags;      // 1: render pending, 2: unk_1C is a party record
-    /* 0x02 */ s16 unk_02;     // copied to the model (PokeIcon_SetSlotRotationY)
+    /* 0x00 */ u16 flags;      // 1: render pending, 2: subject is a party record
+    /* 0x02 */ s16 rotationY;  // copied to the model (PokeIcon_SetSlotRotationY)
     /* 0x04 */ u16 fillColor;  // clear color when there is no callback (PokeIcon_SetSlotFillColor)
     /* 0x06 */ s8 frame;       // animation frame (PokeIcon_SetSlotAnimFrame)
     /* 0x07 */ u8 pad07;
-    /* 0x08 */ Vec3f rotation; // SpeciesModel_GetPosition / PokeIcon_SetSlotPosition
+    /* 0x08 */ Vec3f position; // SpeciesModel_GetPosition / PokeIcon_SetSlotPosition
     /* 0x14 */ f32 scale;
     /* 0x18 */ GfxImage *image; // color image from GfxImage_Allocate
-    /* 0x1C */ intptr_t unk_1C; // species, or the party record when flags & 2
+    /* 0x1C */ intptr_t subject; // species, or the party record when flags & 2
     /* 0x20 */ PokeIconSlotCallback44300 callback;
 } PokeIconSlot44300;
 

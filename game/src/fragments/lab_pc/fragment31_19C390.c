@@ -21,7 +21,7 @@ void func_88229110(void) {
 void func_88229138(void) {
     unk_D_882348B0 *state = D_882348B0;
 
-    if (state->unk_1AC != 0) {
+    if (state->result != 0) {
         state->onConfirm();
     } else {
         Input_SetRepeatController(D_80087200);
@@ -81,7 +81,7 @@ void func_882291A4(void) {
                     Audio_PlayCue(0x12D);
                     func_88004990(D_882348B0->window->id, 0);
                     D_880068B8 = 1;
-                    D_882348B0->unk_1AC = 1;
+                    D_882348B0->result = 1;
                     D_882348B0->unk_1B1 = -1;
                 } else {
                     D_882348B0->unk_1AF = 1;
@@ -109,7 +109,7 @@ void func_882291A4(void) {
             Audio_PlayCue(0x48);
             func_88004990(D_882348B0->window->id, 0);
             D_880068B8 = 1;
-            D_882348B0->unk_1AC = 0;
+            D_882348B0->result = 0;
         } else if (pressed & 0x8000) {
             if (p->selected == 0) {
                 Audio_PlayCue(0x12C);
@@ -128,7 +128,7 @@ void func_882291A4(void) {
             } else {
                 func_88004990(D_882348B0->window->id, 0);
                 D_880068B8 = 1;
-                D_882348B0->unk_1AC = 2 - p->selected;
+                D_882348B0->result = 2 - p->selected;
                 if (p->selected == 1) {
                     Audio_PlayCue(0x12E);
                 } else {

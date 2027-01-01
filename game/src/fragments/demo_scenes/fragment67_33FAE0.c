@@ -66,8 +66,8 @@ void func_82903058(F67ChampionScene *arg0, s32 arg1) {
     Vec3f_SetComponentsDuplicate(&cam->startAt, pos[0], *(f32 *)((u8 *)&D_82919CE0 + 0x14), pos[2]);
     Vec3f_SetComponentsDuplicate(&cam->pivot, pos[0], *(f32 *)((u8 *)&D_82919CE0 + 0x14), pos[2]);
     Vec3f_SetComponentsDuplicate(&D_82919C38->unk_60.at, cam->startAt.x, cam->startAt.y, cam->startAt.z);
-    cam->pitch = shot->startPitch;
-    cam->yaw = arg0->model.unk_01E.y + shot->startYawOffset * -1;
+    cam->pitch = shot->startRotationX;
+    cam->yaw = arg0->model.unk_01E.y + shot->startRotationYOffset * -1;
     cam->distance = shot->startDistanceScale * cam->distance;
     recordScale = shot->fovy;
     D_82919C38->unk_24.fovy = recordScale;
@@ -496,8 +496,8 @@ void func_829042A4(f32 *arg0, f32 arg1, f32 arg2) {
 void func_8290430C(F67ChampionScene *arg0) {
     F67ChampionOrbit *orbit = F67_CHAMPION_ORBIT;
 
-    orbit->pitch = D_82912DB8[arg0->mode].pitch;
-    orbit->yaw = (arg0->model.unk_01E.y) + D_82912DB8[arg0->mode].yawOffset * -1;
+    orbit->pitch = D_82912DB8[arg0->mode].rotationX;
+    orbit->yaw = (arg0->model.unk_01E.y) + D_82912DB8[arg0->mode].rotationYOffset * -1;
     orbit->distance = D_82912DB8[arg0->mode].distanceScale * D_82919CE4;
     orbit->zoomTarget = D_82912DB8[arg0->mode].zoomTarget;
     orbit->zoomStep = D_82912DB8[arg0->mode].zoomStep;
