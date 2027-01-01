@@ -73,26 +73,94 @@ function effectsOf(move) {
 	return effects;
 }
 
-// The same for a move Stadium 2 does not have, as far as the game's COM has a number for it
+// The same for a move Stadium 2 does not have, as far as the game's COM has a number for it. The first effect of a move
+// with damage is one the COM reckons damage for
 const kStatus = { slp: 1, psn: 66, tox: 33, par: 67 }, kHeal = 32, kConfuse = 49, kDrain = 3, kRecoil = 48;
+const kSelfdestruct = 7, kRampage = 27, kMultiHit = 29, kTrap = 42, kDoubleHit = 44, kCharge = 75, kRecharge = 80, kPriority = 103;
+const kMeanLook = 106, kProtect = 111, kPhaze = 28;
+// New moves that do what one of the game's does, in a way the simulator's data does not tell
+const kLike = {
+	willowisp: [kHit.brn], aromatherapy: [102], junglehealing: [kHeal, 102], lunarblessing: [kHeal, 102], takeheart: [13, 14],
+	shoreup: [kHeal], strengthsap: [kHeal, 18], partingshot: [18, 21], tidyup: [10, 12], laserfocus: [47], dragoncheer: [47], focusenergy: [47],
+	copycat: [83], assist: [83], naturepower: [83], mefirst: [83], block: [kMeanLook], octolock: [kMeanLook, 19],
+	odorsleuth: [113], miracleeye: [113], stuffcheeks: [51], acupressure: [140], venomdrench: [18, 20],
+	ceaselessedge: [0, 112], anchorshot: [0, kMeanLook], spiritshackle: [0, kMeanLook], thousandwaves: [0, kMeanLook],
+	jawlock: [0, kMeanLook], poisonfang: [2], syrupbomb: [70],
+};
+const kLikeChance = { acupressure: 40 }; // (two stages of one stat in five)
 function newEffectsOf(move) {
+	const like = kLike[move.id];
+	if (like) return like.map(effect => [effect, kLikeChance[move.id] ?? move.secondaries?.[0]?.chance ?? 100]);
 	const effects = [];
 	if (move.category === 'Status') {
+		if (move.stallingMove && move.volatileStatus && move.target === 'self') effects.push([kProtect, 100]);
 		if (move.status in kStatus) effects.push([kStatus[move.status], 100]);
 		if (move.volatileStatus === 'confusion') effects.push([kConfuse, 100]);
-		if (move.heal) effects.push([kHeal, 100]);
+		const own = ['self', 'allies', 'adjacentAllyOrSelf'].includes(move.target);
+		if (move.heal && own) effects.push([kHeal, 100]);
 		for (const [stat, by] of Object.entries(move.boosts || {})) {
-			const own = move.target === 'self';
 			if (own === by > 0) effects.push([(own ? kRaise : kLower)[Math.min(Math.abs(by), 2)] + kStats.indexOf(stat), 100]);
 		}
 	} else {
 		if (move.drain) effects.push([kDrain, 100]);
-		if (move.recoil) effects.push([kRecoil, 100]);
+		else if (move.recoil) effects.push([kRecoil, 100]);
+		else if (move.selfdestruct) effects.push([kSelfdestruct, 100]);
+		else if (move.multihit) effects.push([move.multihit === 2 ? kDoubleHit : kMultiHit, 100]);
+		else if (move.flags.charge) effects.push([kCharge, 100]);
+		else if (move.self?.volatileStatus === 'mustrecharge') effects.push([kRecharge, 100]);
+		else if (move.self?.volatileStatus === 'lockedmove') effects.push([kRampage, 100]);
+		else if (move.volatileStatus === 'partiallytrapped') effects.push([kTrap, 100]);
 		effects.push(...effectsOf(move));
+		if (!effects.length && move.priority > 0) effects.push([kPriority, 100]);
+		if (effects[0]?.[0] === kPhaze) effects.unshift([kNoEffect.other, 100]);
 	}
 	const known = effects.filter(effect => Number.isInteger(effect[0]));
 	return known.length ? known.slice(0, 2) : [[kNoEffect[move.category] ?? kNoEffect.other, 0]];
 }
+
+// What the COM weighs besides, by the weight for it (src/port/com_weights.cpp): the game has nothing like it, or sees no
+// use in it at the time a new move has one
+const kWeights = {
+	stealthRock: ['stealthrock', 'stoneaxe'],
+	toxicSpikes: ['toxicspikes'],
+	stickyWeb: ['stickyweb'],
+	hazardRemoval: ['defog', 'tidyup', 'courtchange', 'mortalspin'],
+	tailwind: ['tailwind'],
+	trickRoom: ['trickroom'],
+	auroraVeil: ['auroraveil'],
+	hail: ['hail', 'snowscape', 'chillyreception'],
+	terrain: ['electricterrain', 'grassyterrain', 'mistyterrain', 'psychicterrain'],
+	gravity: ['gravity', 'magicroom', 'wonderroom'],
+	wish: ['wish'],
+	aquaRing: ['aquaring', 'ingrain'],
+	healingWish: ['healingwish', 'lunardance', 'revivalblessing'],
+	pivot: ['uturn', 'voltswitch', 'flipturn', 'partingshot', 'shedtail', 'chillyreception'],
+	taunt: ['taunt', 'imprison', 'throatchop'],
+	torment: ['torment'],
+	healBlock: ['healblock', 'psychicnoise'],
+	yawn: ['yawn'],
+	knockOff: ['knockoff', 'corrosivegas', 'incinerate', 'bugbite', 'pluck', 'embargo'],
+	trick: ['trick', 'switcheroo'],
+	abilityChange: ['gastroacid', 'worryseed', 'simplebeam', 'entrainment', 'skillswap', 'roleplay', 'doodle', 'coreenforcer'],
+	typeChange: ['soak', 'magicpowder', 'trickortreat', 'forestscurse', 'reflecttype', 'camouflage'],
+	statSwap: ['powerswap', 'guardswap', 'heartswap', 'speedswap', 'powersplit', 'guardsplit', 'powertrick', 'topsyturvy', 'clearsmog', 'spectralthief'],
+	stockpile: ['stockpile'],
+	magnetRise: ['magnetrise', 'telekinesis'],
+	otherNew: ['magiccoat', 'snatch', 'mudsport', 'watersport', 'iondeluge', 'electrify', 'powder', 'quickguard', 'matblock'],
+	// the game's own weights
+	statusCure: ['refresh', 'psychoshift', 'takeheart'],
+	safeguard: ['luckychant'],
+	thief: ['recycle'],
+	hpRecovery: ['swallow'],
+	combo: ['charge'],
+	leechSeed: ['saltcure'],
+	spite: ['grudge'],
+};
+// Nothing to weigh: for a partner, for a berry or type of Pokémon few have, or no effect at all
+const kNoUse = ['afteryou', 'allyswitch', 'aromaticmist', 'bestow', 'celebrate', 'coaching', 'craftyshield', 'decorate', 'fairylock',
+	'floralhealing', 'flowershield', 'followme', 'gearup', 'happyhour', 'healpulse', 'helpinghand', 'holdhands', 'howl', 'instruct',
+	'magneticflux', 'purify', 'quash', 'ragepowder', 'rototiller', 'spotlight', 'teatime', 'wideguard'];
+const weightsOf = move => Object.keys(kWeights).filter(weight => kWeights[weight].includes(move.id));
 
 const nameOf = thing => thing.name.normalize('NFD').replace('\u2019', "'").replace(/[^ -~]/g, '').toUpperCase();
 
@@ -103,8 +171,11 @@ function newRuleOf(dex, move) {
 		// (1: it depends, as the game's own table has it)
 		power: move.basePower || (move.category === 'Status' ? 0 : 1),
 		accuracy: move.accuracy === true ? 100 : move.accuracy, pp: move.pp,
-		effects: effects.map(effect => effect[0]), chance: effects.find(effect => effect[1] !== 100)?.[1] ?? 0,
+		effects: effects.map(effect => effect[0]), chance: effects.find(effect => effect[1] !== 100)?.[1] ?? (effects.some(effect => effect[0] !== 0 && effect[0] !== 85) ? 100 : 0),
 	};
+	const weights = weightsOf(move);
+	if (weights.length) rule.weights = weights;
+	else if (rule.effects[0] === kNoEffect.Status && !kNoUse.includes(move.id)) throw new Error(`${move.id}: the COM would see no use in it`);
 	const fails = failsOn(dex, move);
 	if (fails.length) rule.failsOn = fails;
 	return rule;
@@ -134,6 +205,7 @@ function ruleOf(dex, move) {
 	const rule = { type: move.type };
 	if (dex.gen >= 4 && move.category !== 'Status') rule.category = move.category; // (before, the type decides it)
 	if (move.id === 'struggle') return rule;
+	if (dex.gen >= 8 && move.id === 'teleport') rule.weights = ['pivot'];
 	if (dex.gen >= 3 && move.id === 'lowkick') rule.powerByWeight = true;
 	else if (move.basePower !== old.basePower && move.basePower > 1) rule.power = move.basePower;
 	const percent = accuracy => accuracy === true ? 100 : accuracy;

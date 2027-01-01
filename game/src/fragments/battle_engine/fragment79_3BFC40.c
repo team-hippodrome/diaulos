@@ -1,4 +1,5 @@
 #include "global.h"
+#include "com_weights.h" // PORT: a cup's trainers
 #include "fragment79.h"
 #include "showdown_battle.h" // PORT: a rules file's moves
 #include "638E0.h"
@@ -1625,5 +1626,15 @@ void BattleCom_ScoreMoveSecondaryEffect(void *arg0, u8 arg1) {
             // PORT: was while (0); the second effect, once
             effect = effect == Move_GetEffect(selected_move) ? Port_ShowdownBattle_SecondEffect(selected_move) : -1;
         } while (effect >= 0);
+        { // PORT: what a newer move is good for, weighed as the game weighs Spikes
+            Frag79Eval *view = &((Frag79Entry *)arg0)->eval;
+            s32 score = Port_ComWeights_NewEffects(arg1, BattleCom_GetSimSideState(arg1)->unk_01,
+                                                   BattleCom_GetSimSideState((1 - arg1) & 0xFF)->unk_01, selected_move);
+            if (score > 0) {
+                view->unk08[arg1] = 0xFF;
+                view->unk34[arg1] += score * BattleCom_GetUtilityEffectWeight();
+                view->flags |= 2;
+            }
+        }
     }
 }

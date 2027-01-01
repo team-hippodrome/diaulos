@@ -46,6 +46,7 @@
 #include "simulator_setup.h"
 #include "showdown_player.h"
 #include "showdown_replay.h"
+#include "com_weights.h"
 #include "mod_cups.h"
 #include "mods.h"
 #include "showdown_rules.h"
@@ -1656,6 +1657,35 @@ int Port_ShowdownBattle_IsPhysical(int move, int own) {
 int Port_ShowdownBattle_SecondEffect(int move) {
     const ShowdownRules::Move* rule = RuleOf(move);
     return rule != nullptr && rule->effects.size() > 1 ? rule->effects[1] : -1;
+}
+
+int Port_ComWeights_NewEffects(int side, int own, int foe, int move) {
+    const ShowdownRules::Move* rule = RuleOf(move);
+    if (rule == nullptr || rule->weights.empty() || !s.active || !s.log.contains("endState")) return 0;
+    const auto place = [&](int of, int row) { return (int)(std::find(s.rows[of].begin(), s.rows[of].end(), row) - s.rows[of].begin()); };
+    const int ownPlace = place(side, own), foePlace = place(1 - side, foe);
+    if (ownPlace == (int)s.rows[side].size() || foePlace == (int)s.rows[1 - side].size()) return 0;
+    const ComWeights::Settings* settings = ModCups::AiOf(side);
+    int sum = 0;
+    for (const std::string& weight : rule->weights)
+        sum += (settings != nullptr ? settings->Weight(weight) : COM_NORMAL_WEIGHT) *
+               ComWeights::Use(s.log["endState"], side, ownPlace, foePlace, weight, sRules.MoveId(move)) / 4;
+    return sum;
+}
+
+void Port_ComWeights_Log(int side, int place, int move, int damage, int effects, int switching, int other, int total, int useless) {
+    static const bool on = getenv("PORT_COM_SCORES") != nullptr;
+    if (!on) return;
+    const char* name = Port_ShowdownBattle_MoveName(move);
+    fprintf(stderr, "[com] turn %d %s Pokemon %d %-16s damage %9d effects %9d switch %9d other %9d total %9d%s\n", s.active ? Turn() : 0, kPlayer[side], place + 1,
+            name != nullptr ? name : sRules.MoveId(move).c_str(), damage, effects, switching, other, total, useless ? " (does nothing)" : "");
+}
+
+int Port_ComWeights_Move(int side, int move) {
+    const ComWeights::Settings* settings = ModCups::AiOf(side);
+    if (settings == nullptr || move == 0) return COM_NORMAL_WEIGHT;
+    const auto found = settings->moves.find(sRules.MoveId(move));
+    return found != settings->moves.end() ? found->second : COM_NORMAL_WEIGHT;
 }
 
 int Port_ShowdownBattle_FailsOn(int move, int type1, int type2) {

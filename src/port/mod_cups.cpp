@@ -2,6 +2,7 @@
 // about the cup being played. While one is played its rules hold (ShowdownCup in showdown_battle.h), so that a mod's Pokémon
 // has the same number from the rental screen to the last battle.
 #include "mod_cups.h"
+#include "com_weights.h"
 #include "language_rom.h"
 #include "mod_rentals.h"
 #include "mods.h"
@@ -44,7 +45,7 @@ constexpr int kMaxLines = 5;
 // Text files: trainer classes (two), names, and a file of lines for each trainer. The cup's are past the game's own entries
 constexpr int kClasses = 41, kPanelClasses = 72, kNames = 42, kLines = 0x4C;
 constexpr int kFirstEntry = 200, kFirstGroup = 0xE0, kLineCount = 40, kFaceLine = 39;
-constexpr int kNeutralAi = 2, kHappiness = 128;
+constexpr int kNormalAi = 1, kHappiness = 128;
 constexpr int kPictures = 67, kOwnPicture = 100, kMaxOwnFaces = 128; // the game's trainer pictures; the cup's own files
 // How many faces each of the game's has. In this order: upset, happy, normal. With two: upset, normal
 constexpr char kFaces[] = "3333312233333113333131312321313333331233323112133133123333333311213";
@@ -74,6 +75,7 @@ struct Trainer {
     Face face;
     std::map<int, Line> lines; // by the game's place for them
     std::vector<Mon> team;
+    ComWeights::Settings ai;
 };
 
 struct Cup {
@@ -262,7 +264,7 @@ void ReadLines(Cup& cup, const json& lines, Trainer& trainer) {
 }
 
 Trainer ReadTrainer(Cup& cup, const json& entry, int level, int index) {
-    static const std::set<std::string> kKeys = { "class", "name", "picture", "lines", "team" };
+    static const std::set<std::string> kKeys = { "class", "name", "picture", "lines", "team", "ai" };
     Trainer trainer;
     trainer.name = Must(entry, "name", "trainer " + std::to_string(index + 1)).get<std::string>();
     Known(entry, kKeys, trainer.name);
@@ -276,6 +278,7 @@ Trainer ReadTrainer(Cup& cup, const json& entry, int level, int index) {
     ReadLines(cup, entry.value("lines", json::object()), trainer);
     for (const json& mon : Must(entry, "team", trainer.name)) trainer.team.push_back(ReadMon(mon, level, trainer.name));
     if (trainer.team.size() < 3 || trainer.team.size() > 6) Fail(trainer.name + " has to have three to six Pokémon");
+    if (entry.contains("ai")) trainer.ai = ComWeights::Read(entry["ai"], trainer.name);
     trainer.name = Port::GameText(trainer.name);
     return trainer;
 }
@@ -414,6 +417,9 @@ void Hold(Cup& cup) {
         if (rules->species.count(species) == 0) Fail(species + ", in \"limits\", does not exist in " + rules->name + " or a loaded mod");
     for (const std::string& move : cup.limits.moves.value_or(std::set<std::string>()))
         if (rules->moves.count(move) == 0) Fail("the move " + move + ", in \"limits\", does not exist in " + rules->name + " or a loaded mod");
+    for (const Trainer& trainer : cup.trainers)
+        for (const auto& weight : trainer.ai.moves)
+            if (rules->moves.count(weight.first) == 0) Fail("the move " + weight.first + ", in a trainer's \"ai\", does not exist in " + rules->name + " or a loaded mod");
     EachMon(cup, [&](Mon& mon) { FillRow(*rules, mon); });
     EachMon(cup, [&](const Mon& mon) {
         const bool known = mon.extra.ability.empty() || std::any_of(rules->species.begin(), rules->species.end(), [&](const auto& entry) {
@@ -608,6 +614,15 @@ const ModCups::Extra* ModCups::ExtraOf(int side, const uint8_t* row) {
     return found;
 }
 
+const ComWeights::Settings* ModCups::AiOf(int side) {
+    const Trainer* trainer = side == 1 ? TrainerOf(gBattle) : nullptr;
+    return trainer != nullptr ? &trainer->ai : nullptr;
+}
+
+void Port_ComWeights_Record(int side, unsigned char* record) {
+    if (const ComWeights::Settings* settings = ModCups::AiOf(side)) memcpy(record, settings->record.data(), COM_RECORD_SIZE);
+}
+
 int ModCups::LevelOf(int cup) {
     return gCups.at(cup).level;
 }
@@ -749,7 +764,7 @@ uint8_t* Port_ModCup_Table(void) {
         const Trainer& trainer = gPlaying->trainers[i];
         uint8_t* row = table + 4 + i * kTrainerRow;
         row[0] = row[1] = (uint8_t)(kFirstEntry + i + 1);
-        row[2] = kNeutralAi;
+        row[2] = kNormalAi; // (the trainer's own takes its place: Port_ComWeights_Record)
         row[3] = (uint8_t)(kFirstGroup + i);
         row[4] = (uint8_t)trainer.team.size();
         for (size_t m = 0; m < trainer.team.size(); m++) memcpy(row + 8 + m * kRentalRow, trainer.team[m].row, kRentalRow);

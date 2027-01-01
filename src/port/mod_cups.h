@@ -83,6 +83,9 @@ void Port_CupSaves_Bring(int cup); // the next Port_ModCup_Begin of this cup has
 #include <string>
 #include <vector>
 
+namespace ComWeights {
+struct Settings;
+}
 namespace ShowdownRules {
 struct Rules;
 }
@@ -98,6 +101,9 @@ struct Extra {
     std::array<int, 4> ppUps{};
 };
 const Extra* ExtraOf(int side, const uint8_t* row); // null: not one of the cup's
+
+// How the trainer on this side of the battle thinks (com_weights.h). null: it is not one of a cup's
+const ComWeights::Settings* AiOf(int side);
 
 // What a Pokémon out of a save file has to be to enter the cup ("limits"), by the simulator's ids
 struct Limits {

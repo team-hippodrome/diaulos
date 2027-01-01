@@ -99,9 +99,74 @@ simulator gets a DV as the IV twice as large plus one, and stat exp as the EV th
 | `picture` | one of the game's trainer pictures, 0 to 66, or a picture file in the cup's folder (.png or .jpg, square; the game shows 58x58 pixels). Shown with its normal face |
 | `lines` | `before`, `win` and `lose` (the trainer's own win and loss), `sendOut`, `draw`, `gaveUp`. A text, or a list the game picks one of: up to 3 (`sendOut` 5, `draw` and `gaveUp` 1). Lines are broken to fit. Instead of a text, `{ "text": "Back to the zoo.", "face": "upset" }` also gives the face the trainer makes: `normal` (without `face`), `happy`, `upset`, or a picture file in the cup's folder. Some of the game's pictures have only one or two faces, and an own `picture` has one; the closest one is shown then |
 | `team` | 3 to 6 Pokémon |
+| `ai` | how it thinks ([below](#how-a-trainer-thinks)). Left out, everything has its normal weight |
 
 A Pokémon or move the game does not have takes the number of one that is not in the cup, so a cup can use about 240 different
 Pokémon, and about 70 different moves that are not the game's.
+
+### How a trainer thinks
+
+Cup trainers decide with Stadium 2's own COM. It scores every move, and every switch with each move after it, by the damage it
+expects to deal and to take and by what the moves do besides, and does what scores best. `ai` has the weights and choices of
+the AI editor in Stadium 2's debug menu, and weights for what newer moves do:
+
+```json
+"ai": {
+  "weights": { "sleep": 200, "switching": 90, "stealthRock": 255 },
+  "moves": { "explosion": 30 },
+  "choices": { "readFoeMoves": true, "switchOut": false }
+}
+```
+
+`weights` go from 0 (it does not count) over 128 (normal, also if left out) to 255 (twice as much):
+
+- General: `temperament` (high: it takes the foe's Pokémon for weaker, low: for stronger than they may be), `probability`
+  (high: it counts on good odds as if they were sure), `switching` (how readily it switches), `moveChange` (what the next
+  Pokémon's moves do besides damage), `attack` (damage it deals), `defense` (damage it takes), `special` (all that moves do
+  besides damage), `combo` (moves that help others it has).
+- What its moves do to the foe: `sleep`, `poison`, `burn`, `freeze`, `paralysis`, `flinch`, `confusion`, `leechSeed`, `encore`,
+  `attract`, `curse`, `disable`, `noEscape`, `spite`, `thief`, `spikes`, `perishSong`, `futureSight`, `whirlwind`, and `attackDown`,
+  `defenseDown`, `speedDown`, `specialAttackDown`, `specialDefenseDown`, `accuracyDown`, `evasionDown`.
+- For itself: the same seven stats with `Up`, `lightScreen`, `reflect`, `mist`, `safeguard`, `focusEnergy`, `protect`,
+  `hpRecovery`, `statusCure`, `batonPass`, `lockOn`, `foresight`, `metronome`, `mimic`, `sleepTalk`, `conversion`, `conversion2`.
+- Weather: `sunnyDay`, `rainDance`, `sandstorm`.
+- Not in Stadium 2, for newer moves: `stealthRock`, `toxicSpikes`, `stickyWeb`, `hazardRemoval` (Defog), `tailwind`, `trickRoom`,
+  `auroraVeil`, `hail` (and snow), `terrain`, `gravity` (and the Rooms), `wish`, `aquaRing`, `healingWish`, `pivot` (U-turn),
+  `taunt`, `torment`, `healBlock`, `yawn`, `knockOff`, `trick`, `abilityChange` (Skill Swap), `typeChange` (Soak), `statSwap` (Power
+  Swap), `stockpile`, `magnetRise`, `otherNew`. At the normal weight each counts as much as Spikes, twice that when it suits the
+  battle well, and nothing when the move would fail. Newer moves that do what an old one does go by its weight: Will-O-Wisp by
+  `burn`. Which goes by what is in `tools/showdown_rules/make_rules.mjs`.
+
+`moves` are weights for single moves, old or new, on top: 255 is worth about as much as taking all of the foe's HP, and 0 as
+much against it.
+
+`choices` are `true` or `false`. These are `true` if left out:
+
+| Choice | If it is `false` |
+|---|---|
+| `typeMatchups` | it does not look at types |
+| `switchOut` | it never switches by itself |
+| `predictSwitches` | it does not expect the foe to switch |
+| `sureHits` | it does not see that some moves cannot miss |
+| `aceLeads` | its strongest Pokémon does not go first |
+| `avoidSharedWeakness` | it may take Pokémon with the same weakness |
+
+And these `false`:
+
+| Choice | If it is `true` |
+|---|---|
+| `randomAttack` | it picks its move at random |
+| `firstMoveFirst` | the first move it uses in a battle is its Pokémon's first one |
+| `readFoeMoves` | it knows the foe's moves before it has seen them |
+| `randomEntry` | it takes three of its team at random |
+| `wideEntry` | it takes one of its eight best threes, not of its four best |
+| `typeTriangle` | it takes one each of its first and fourth, second and fifth, third and sixth |
+| `leaveOutAce` | it leaves out one of its two strongest |
+| `firstEnters`, `lastEnters` | the first or last of its team always comes |
+| `firstLeads` | the Pokémon come in the order of its team |
+| `randomLead` | it sends any of the three first |
+
+With `PORT_COM_SCORES=1` the log has the score of everything the COM considered (`[com]`).
 
 ### Limits
 

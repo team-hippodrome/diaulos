@@ -1,4 +1,5 @@
 #include "global.h"
+#include "com_weights.h" // PORT: a cup's trainers
 #include "fragment79.h"
 #include "638E0.h"
 #include "36300.h"
@@ -484,6 +485,16 @@ void BattleCom_FinalizeCandidateScores(void) {
         if (entry[0] & 1) {
             *(u32 *)(entry + 36) = *(u32 *)(entry + 20) + *(u32 *)(entry + 12) +
                                    *(u32 *)(entry + 24) + *(u32 *)(entry + 16);
+            { // PORT: the trainer's weight for this one move. At its most it counts as much as all of the foe's HP
+                s32 side = BattleCom_GetDecidingSide();
+                u8 move = i / 4 == sBattleTeams[side]->activePartyIndex ? sBattleActiveMons[side]->moves[i % 4]
+                                                                         : sBattleTeams[side]->party[i / 4].moves[i % 4];
+                s32 weight = Port_ComWeights_Move(side, move) - COM_NORMAL_WEIGHT;
+                *(s32 *)(entry + 36) += weight * (s32)BattleCom_GetOffenseScoreWeight() * 255;
+                if (weight > 0) entry[0] &= ~0x10; // not one that does nothing
+                Port_ComWeights_Log(side, i / 4, move, sComCandidatePlans[i].unk_10, sComCandidatePlans[i].unk_14, sComCandidatePlans[i].unk_0C,
+                                    sComCandidatePlans[i].unk_18, sComCandidatePlans[i].unk_24, entry[0] & 0x10);
+            }
         }
     }
 }
