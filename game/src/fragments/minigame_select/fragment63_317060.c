@@ -410,9 +410,9 @@ void func_87E14A60(void) {
             sub = ptr->owner->shadow;
             if (sub != NULL) {
                 // the shadow's first anchor (N64 slot 0xD0)
-                SLOT->model.unk_024.x += sub->model.anchors[0].unk_04.x;
-                SLOT->model.unk_024.y += sub->model.anchors[0].unk_04.y;
-                SLOT->model.unk_024.z += sub->model.anchors[0].unk_04.z;
+                SLOT->model.unk_024.x += sub->model.anchors[0].position.x;
+                SLOT->model.unk_024.y += sub->model.anchors[0].position.y;
+                SLOT->model.unk_024.z += sub->model.anchors[0].position.z;
             }
             SLOT->flags |= 0x10000000;
         }

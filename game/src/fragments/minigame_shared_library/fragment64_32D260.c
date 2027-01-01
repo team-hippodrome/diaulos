@@ -162,7 +162,7 @@ void func_87F0AA80(TreeNode_80050428 *arg0, s32 arg1, void *arg2) { // PORT: poi
     sp24 = UiTree_FindNode(arg0, arg1);
     temp_v0 = MainPool_AllocState(main_pool_get_available(), 0);
     sp1C = temp_v0;
-    sp20 = MainPool_AllocAligned(temp_v0, sizeof(unk_func_80050528), 4); // PORT: host size (0xC on the N64)
+    sp20 = MainPool_AllocAligned(temp_v0, sizeof(UiAnimationCursor), 4); // PORT: host size (0xC on the N64)
     MainPool_FinalizeAllocation(sp1C);
     if (sp24 == NULL) {
         func_87F0A5F0(arg1);

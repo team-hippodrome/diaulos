@@ -2,7 +2,7 @@
 #include "fragment79.h"
 #include "geo.h"
 
-/* Returns the BattleParticle record stored in a display object's node callback argument. */
+/* Returns the Particle record stored in a display object's node callback argument. */
 intptr_t BattleAnim_GetDisplayObjectParticle(u8 *arg0)  { // PORT: unk_000.unk_14 is pointer-sized (the shape's particle)
     return ((S1_unk_D_86002F58_004_000 *)arg0)->unk_000.unk_14;
 }
@@ -11,7 +11,7 @@ intptr_t BattleAnim_GetDisplayObjectParticle(u8 *arg0)  { // PORT: unk_000.unk_1
 
 /* Emits a gDPLoadTextureTile command loading frame index frame of the active particle owner's RGBA16 offscreen portrait GfxImage. */
 Gfx *BattleAnim_LoadOwnerPortraitTexture(Gfx *gfx, s32 frame) {
-    GfxImage *tex = BattleActor_GetThumbnailImage(((BattleParticle *)BattleAnim_GetDisplayObjectParticle(D_8009491C))->owner) /* PORT: typed */;
+    GfxImage *tex = BattleActor_GetThumbnailImage(((Particle *)BattleAnim_GetDisplayObjectParticle(D_8009491C))->owner) /* PORT: typed */;
     u32 width = tex->width;
     u32 height = tex->height;
 

@@ -70,7 +70,7 @@ PokeIconList44300 *PokeIcon_CreateRenderList(struct SceneLoadContext *arg0, s32 
         for (i = 0; i < arg1; i++) {
             list->slots[i].flags = 0;
             list->slots[i].fillColor = 0;
-            list->slots[i].unk_1C = 0;
+            list->slots[i].subject = 0;
             list->slots[i].image = GfxImage_Allocate(0, 2, arg2, arg3, 0);
             list->slots[i].callback = NULL;
             _bzero(list->slots[i].image->img_p, arg2 * arg3 * 2);
@@ -108,13 +108,13 @@ s32 PokeIcon_SetSlotSubject(PokeIconList44300 *arg0, s32 arg1, s32 arg2, intptr_
             } else {
                 species = arg3;
             }
-            slot->unk_02 = 0;
+            slot->rotationY = 0;
             slot->flags |= 1;
             slot->frame = SpeciesModel_GetFrame(species);
-            SpeciesModel_GetPosition(species, &slot->rotation);
+            SpeciesModel_GetPosition(species, &slot->position);
             slot->scale = SpeciesModel_GetScale(species);
             var_v1 = 1;
-            slot->unk_1C = arg3;
+            slot->subject = arg3;
         }
     }
     return var_v1;
@@ -154,7 +154,7 @@ void PokeIcon_SetSlotPokemon(PokeIconList44300 *arg0, s32 arg1, void *arg2) {
 s32 PokeIcon_SetSlotRotationY(PokeIconList44300 *arg0, s32 arg1, s16 arg2) {
     s32 var_v1 = 0;
     if ((arg0 != NULL) && (arg1 < arg0->count) && (arg0->slots != NULL)) {
-        arg0->slots[arg1].unk_02 = arg2;
+        arg0->slots[arg1].rotationY = arg2;
         var_v1 = 1;
     }
     return var_v1;
@@ -189,7 +189,7 @@ s32 PokeIcon_SetSlotPosition(PokeIconList44300 *arg0, s32 arg1, void *arg2) {
 
     if (arg0 != NULL && arg1 < arg0->count) {
         if (arg0->slots != NULL && arg2 != NULL) {
-            arg0->slots[arg1].rotation = *(Vec3f *)arg2;
+            arg0->slots[arg1].position = *(Vec3f *)arg2;
             result = 1;
         }
     }
@@ -289,17 +289,17 @@ void PokeIcon_RenderSlot(PokeIconList44300 *arg0, s32 arg1) {
     slot = &arg0->slots[arg1];
     model0 = ((SceneProcessedModel *)((SceneLoadContext *)arg0->loadContext)->loadedModel)->geometry[0];
     if (slot->flags & 2) {
-        record = (u8 *)slot->unk_1C;
+        record = (u8 *)slot->subject;
         species = Pokemon_GetDisplaySpecies(record);
         variant = *(u16 *)(record + 0x16);
     } else {
-        species = slot->unk_1C;
+        species = slot->subject;
         variant = 0;
     }
     model = (S1_unk_D_86002F58_004_000 *)arg0->model;
-    *(Vec3f *)&model->unk_024 = slot->rotation;
+    *(Vec3f *)&model->unk_024 = slot->position;
     Vec3f_SetComponentsDuplicate(&model->unk_030, slot->scale, slot->scale, slot->scale);
-    model->unk_01E.y = slot->unk_02;
+    model->unk_01E.y = slot->rotationY;
     ModelRenderer_ClearDisplayObject((void *)arg0->model);
     // The high halfword of species is the second s16 the model setup reads; the
     // byte-cast form keeps the load as the retail lh rather than a shift.
@@ -367,7 +367,7 @@ s32 PokeIcon_UpdateListLoads(PokeIconList44300 *arg0, s32 arg1) {
             }
             if (arg0->flags & 2) {
                 if (slot->flags & 2) {
-                    adjustment.word = Model_ComputeNicknameColorVariant((unk_func_8003F5AC_arg1 *)slot->unk_1C).raw;
+                    adjustment.word = Model_ComputeNicknameColorVariant((unk_func_8003F5AC_arg1 *)slot->subject).raw;
                 } else {
                     adjustment.word = 0;
                 }
@@ -409,7 +409,7 @@ s32 PokeIcon_UpdateListLoads(PokeIconList44300 *arg0, s32 arg1) {
 
                 arg0->flags |= 1;
                 if (slot->flags & 2) {
-                    u8 *mon = (u8 *)slot->unk_1C;
+                    u8 *mon = (u8 *)slot->subject;
 
                     species = Pokemon_GetDisplaySpecies(mon);
                     if (arg0->flags & 2) {
@@ -422,7 +422,7 @@ s32 PokeIcon_UpdateListLoads(PokeIconList44300 *arg0, s32 arg1) {
                     monId = *(u16 *)(mon + 0x16);
                     variant = Port_ShinyOf(mon, Pokemon_IsShinyDvs(monId)); // PORT: LZ's shiny choice
                 } else {
-                    species = slot->unk_1C;
+                    species = slot->subject;
                     adjustment2.word = 0;
                 }
                 if (arg0->flags & 0x100) {

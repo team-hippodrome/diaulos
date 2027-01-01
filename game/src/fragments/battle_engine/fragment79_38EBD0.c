@@ -40,7 +40,7 @@ extern void Model_InitDisplayObject(u8 *, s16, s16, void *);
 
 // PORT: ModelRenderer_ClearDisplayObject is declared in port_types.h
 
-/* Initializes a side's off-screen thumbnail display object from the active Pokémon's loaded model, shiny/color DVs, animation 0, and frozen portrait frame (unk_668->unk_10). */
+/* Initializes a side's off-screen thumbnail display object from the active Pokémon's loaded model, shiny/color DVs, animation 0, and frozen portrait frame (auxData->unk_10). */
 void BattleThumbnail_InitActorModel(S1_unk_D_86002F34_00C *arg0, ActivePokemon *arg1) { // PORT: arg0 is the camera (was s32)
     u8 *node;
     s32 animation;
@@ -60,17 +60,17 @@ void BattleThumbnail_InitActorModel(S1_unk_D_86002F34_00C *arg0, ActivePokemon *
     // FAKE: the (u32) round trip on sActiveSnapshotPtr; diff score 20 without it.
     SceneObject_SetModelVariant(node, arg1->displayObject.modelId, *(u16 *)((u8 *)sActiveSnapshotPtr + (index << 4) + 0x14));
     ModelAnim_SetResourceAnimation(arg1->unk_5C0, node, 0);
-    ModelAnim_SetFrame(node, *(s16 *)(((u8 *)arg1->unk_668) + 0x10));
+    ModelAnim_SetFrame(node, *(s16 *)(((u8 *)arg1->auxData) + 0x10));
     node[2] &= ~0x40;
     Vec3f_SetComponentsDuplicate((f32 *)(node + 0x24), 0.0f, 0.0f, 0.0f);
 }
 
 extern void Vec3f_SetComponentsDuplicate(f32 *, f32, f32, f32);
 
-/* Positions a side's thumbnail camera look-at and eye coordinates from the species thumbnail framing table (arg1->unk_668). */
+/* Positions a side's thumbnail camera look-at and eye coordinates from the species thumbnail framing table (arg1->auxData). */
 void BattleThumbnail_UpdateCameraAngles(S1_unk_D_86002F34_00C *arg0, ActivePokemon *arg1) {
-    Vec3f_SetComponentsDuplicate(&arg0->unk_60.at.x, *(f32 *)(((u8 *)arg1->unk_668) + 8), *(f32 *)(((u8 *)arg1->unk_668) + 0xC), 0.0f);
-    Camera_ComputeEyeFromAngles(&arg0->unk_60.at, &arg0->unk_60.eye, *(f32 *)(((u8 *)arg1->unk_668) + 4) /* PORT: an f32 (was read as s32) */, *(s16 *)(((u8 *)arg1->unk_668) + 0), *(s16 *)(((u8 *)arg1->unk_668) + 2));
+    Vec3f_SetComponentsDuplicate(&arg0->unk_60.at.x, *(f32 *)(((u8 *)arg1->auxData) + 8), *(f32 *)(((u8 *)arg1->auxData) + 0xC), 0.0f);
+    Camera_ComputeEyeFromAngles(&arg0->unk_60.at, &arg0->unk_60.eye, *(f32 *)(((u8 *)arg1->auxData) + 4) /* PORT: an f32 (was read as s32) */, *(s16 *)(((u8 *)arg1->auxData) + 0), *(s16 *)(((u8 *)arg1->auxData) + 2));
 }
 
 /* Rebuilds a side's thumbnail model and camera framing and sets refresh flag 0x10 so it re-renders on the next frame. */

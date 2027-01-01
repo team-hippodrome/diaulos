@@ -1219,7 +1219,7 @@ void func_86A02A9C(void) {
             flag = 1;
         } else {
             if ((((MinigameModelSlot *)D_87F119DC)->frames >= 9) && (((MinigameModelSlot *)D_87F119DC)->frames < 0x12)) {
-                spot = &D_86A42D70[player].anchors[0].unk_04.x + 4; // anchors are 0x10 bytes: the second one's x, y, z
+                spot = &D_86A42D70[player].anchors[0].position.x + 4; // anchors are 0x10 bytes: the second one's x, y, z
                 ((MinigameModelSlot *)D_87F119DC)->model.unk_024.x = spot[0];
                 ((MinigameModelSlot *)D_87F119DC)->model.unk_024.y = (f32)((f64)spot[1] - (f64)(D_86A0F278[((MinigameModelSlot *)D_87F119DC)->frames - 9] * 100.0f) * 0.1111111111111111);
                 ((MinigameModelSlot *)D_87F119DC)->model.unk_024.z = spot[2];

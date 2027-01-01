@@ -1,6 +1,6 @@
 // PORT: fragment17 data the lifter cannot convert whole; owned here at host size.
 #include "global.h"
-#include "4EE50.h" // PORT: unk_func_80050528
+#include "4EE50.h" // PORT: UiAnimationCursor
 
 // Game Boy cartridge entry per controller port (AreaSelectGbPortEntry, 0x14 bytes; AreaSelect_ScanGbPorts fills all four). The lifter
 // made sGbPortEntries an alias 26 bytes into the 34-byte block of sMaikoSlideOutFlag, so the entries overran it (the main menu
@@ -28,4 +28,4 @@ s32 D_8220EB94;
 // N64, 0xC bytes each). The host cursor holds a pointer and is 0x10 bytes, so in the lifted block each one overran the
 // next and the last wrote a pointer over sMobileFlashStateAlias, the "mo_l" flash state: the flash ran at once, set sMobileStadiumVisible
 // and showed the MOBILE STADIUM entry.
-unk_func_80050528 gFragment17ImageCursors[6];
+UiAnimationCursor gFragment17ImageCursors[6];

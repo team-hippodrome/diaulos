@@ -377,7 +377,7 @@ typedef struct unk_D_882348B0 {
     /* 0x094 */ u8 headingBuffer[0x100];
     /* 0x194 */ u8 *choices[3];
     /* 0x1A0 */ Fragment29Envelope blink;
-    /* 0x1AC */ u8 unk_1AC;               // result
+    /* 0x1AC */ u8 result;
     /* 0x1AD */ u8 unk_1AD;
     /* 0x1AE */ u8 unk_1AE;
     /* 0x1AF */ s8 unk_1AF;

@@ -152,8 +152,8 @@ s32 PortEnh_TmKey(hu_tm_key* key, s32 trainer) {
     if (ctx == NULL) return 0;
     if (trainer < 0) trainer = ctx->unk_12;
     if (trainer < 0 || trainer > 0xFF) return 0;
-    family = ctx->unk_00 & 0xFF00;
-    variant = ctx->unk_00 & 0xFF;
+    family = ctx->mode & 0xFF00;
+    variant = ctx->mode & 0xFF;
     switch (family) {
         case MODE_FAMILY_CUP:
             if (variant > 3 || variant == CUP_CHALLENGE) return 0;
@@ -179,7 +179,7 @@ s32 PortEnh_TmKey(hu_tm_key* key, s32 trainer) {
     key->game = HU_GAME_STADIUM_2;
     key->cup = (u8)((family >> 4) | variant);
     key->division = (u8)division;
-    key->round = (ctx->unk_04 & 1) ? 1 : 0;
+    key->round = (ctx->flags & 1) ? 1 : 0;
     key->trainer = (u8)trainer;
     return 1;
 }
@@ -434,7 +434,7 @@ void Port_EnhBattleBegin(void) {
     PortEnh_CardModelsFree();
     sReady = 1;
     EnhLog("battle: viewer %d, cards %d/%d (brought %d/%d), mode 0x%04x", (int)sViewer, sSides[0].count,
-           sSides[1].count, sSides[0].brought, sSides[1].brought, D_8009DF70 != NULL ? D_8009DF70->unk_00 : 0xFFFF);
+           sSides[1].count, sSides[0].brought, sSides[1].brought, D_8009DF70 != NULL ? D_8009DF70->mode : 0xFFFF);
 }
 
 // The HUD shows side `s`'s Pokémon paralyzed.

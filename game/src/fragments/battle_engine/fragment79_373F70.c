@@ -32,12 +32,12 @@ void BattleAnim_InitEffectDisplayPool(void) {
     }
 }
 
-/* Returns the BattleParticle record back-pointer stored in an effect display object's node callback argument. */
-BattleParticle *BattleAnim_GetEffectDisplayParticle(S1_unk_D_86002F58_004_000 *arg0) {
+/* Returns the Particle record back-pointer stored in an effect display object's node callback argument. */
+Particle *BattleAnim_GetEffectDisplayParticle(S1_unk_D_86002F58_004_000 *arg0) {
     return arg0->unk_000.unk_14; // PORT: typed (was the word at +0x14), the shape's particle
 }
 
-// Claims the first entry of sEffectDisplayPool whose unk_168 is 0 and sets it to 1;
+// Claims the first entry of sEffectDisplayPool whose inUse is 0 and sets it to 1;
 // BattleAnim_FreeEffectDisplayObject clears it again. When all 32 entries are in use, passes
 // "Can't Alloc Hms Effect Dynamic"
 // to func_84105CA0 and returns NULL.
@@ -79,7 +79,7 @@ void BattleAnim_FreeEffectDisplayObject(S1_unk_D_86002F58_004_000 *arg0) {
 }
 
 /* Frees the effect display object attached to a particle record if one is bound. */
-void BattleAnim_ReleaseParticleDisplayObject(BattleParticle *arg0) {
+void BattleAnim_ReleaseParticleDisplayObject(Particle *arg0) {
     S1_unk_D_86002F58_004_000 *ptr = arg0->model;
     if (ptr != NULL) BattleAnim_FreeEffectDisplayObject((u8 *)ptr);
 }
@@ -124,8 +124,8 @@ s32 BattleAnim_IsModelAnimComplete(S1_unk_D_86002F58_004_000 *arg0) { s32 result
 
 extern s32 GeoRender_FindAnchorPosition();
 
-/* Computes a particle's world anchor position unk_38 from a shared anchor slot, arena origin, side offset, owner bone/center, underground clamp, or cached anchor sParticleCachedAnchorPos. */
-void BattleAnim_UpdateParticleAnchor(BattleParticle *arg0) {
+/* Computes a particle's world anchor position from a shared anchor slot, arena origin, side offset, owner bone/center, underground clamp, or cached anchor sParticleCachedAnchorPos. */
+void BattleAnim_UpdateParticleAnchor(Particle *arg0) {
     BattleEffectEmitter *obj;
     s32 var;
     s32 index;
@@ -232,7 +232,7 @@ void BattleAnim_UpdateParticleAnchor(BattleParticle *arg0) {
 // is set, sParticleCachedAnchorPos also receives the sum of the first two.
 
 /* Allocates and links an effect display object for a particle, resolves its initial anchor position, and binds its model geometry and animation. */
-S1_unk_D_86002F58_004_000 *BattleAnim_CreateParticleModel(BattleEffectSpawn *arg0, BattleParticle *arg1, s32 arg2) {
+S1_unk_D_86002F58_004_000 *BattleAnim_CreateParticleModel(BattleEffectSpawn *arg0, Particle *arg1, s32 arg2) {
     S1_unk_D_86002F58_004_000 *obj;
     ActivePokemon *state;
     BattleEffectEmitter *model;
@@ -285,7 +285,7 @@ S1_unk_D_86002F58_004_000 *BattleAnim_CreateParticleModel(BattleEffectSpawn *arg
 /* mkdraft:BattleAnim_CreateParticleModel end */
 
 /* Allocates an effect display object placed 50 units along the camera ray and initializes asset 0x130 for a mode-4 screen overlay. */
-S1_unk_D_86002F58_004_000 *BattleAnim_CreateCameraOverlayModel(BattleParticle *arg0) {
+S1_unk_D_86002F58_004_000 *BattleAnim_CreateCameraOverlayModel(Particle *arg0) {
     S1_unk_D_86002F58_004_000 *value;
     value = (S1_unk_D_86002F58_004_000 *)BattleAnim_AllocEffectDisplayObject();
     if (value != NULL) {

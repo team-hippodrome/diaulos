@@ -1241,11 +1241,11 @@ s32 func_86B0355C(s32 arg0, u8 *arg1) {
 
     if ((arg0 != 0) && (arg0 == 2)) {
         model = &D_86B16DA0[idx];
-        ((S1_unk_D_86002F58_004_000 *)arg1)->unk_024.x = model->anchors[0].unk_04.x;
-        ((S1_unk_D_86002F58_004_000 *)arg1)->unk_024.z = model->anchors[0].unk_04.z;
+        ((S1_unk_D_86002F58_004_000 *)arg1)->unk_024.x = model->anchors[0].position.x;
+        ((S1_unk_D_86002F58_004_000 *)arg1)->unk_024.z = model->anchors[0].position.z;
         if (*(s32 *)(D_86B17A78 + idx * 4 + 0x34) == 16 && *(f32 *)(D_86B17A78 + idx * 4 + 0x48) != 180.0f) {
             if (ModelAnim_GetFrame((s32 *)model) % 3 == 0) {
-                func_86B05484(model->anchors[0].unk_04.x, model->anchors[0].unk_04.y, model->anchors[0].unk_04.z, 0xFF);
+                func_86B05484(model->anchors[0].position.x, model->anchors[0].position.y, model->anchors[0].position.z, 0xFF);
             }
         }
     }
@@ -1388,9 +1388,9 @@ void func_86B03628(void) {
                                 n = 0;
                             }
                             func_86B04970(mode, d2, m, result,
-                                          ((V16 *)&((MinigameModelSlot *)D_87F119DC)->model.anchors[0].unk_04.x)[9 - n].x,
-                                          ((V16 *)&((MinigameModelSlot *)D_87F119DC)->model.anchors[0].unk_04.x)[9 - n].y,
-                                          ((V16 *)&((MinigameModelSlot *)D_87F119DC)->model.anchors[0].unk_04.x)[9 - n].z);
+                                          ((V16 *)&((MinigameModelSlot *)D_87F119DC)->model.anchors[0].position.x)[9 - n].x,
+                                          ((V16 *)&((MinigameModelSlot *)D_87F119DC)->model.anchors[0].position.x)[9 - n].y,
+                                          ((V16 *)&((MinigameModelSlot *)D_87F119DC)->model.anchors[0].position.x)[9 - n].z);
                                                     break;
                         case 1:
                             ((s32 (*)[5])(D_86B17A78 + 0x1C4))[i][((s32 *)(D_86B17A78 + 0x1B4))[i]] = 2;
@@ -1403,9 +1403,9 @@ void func_86B03628(void) {
                                 n = 0;
                             }
                             func_86B04970(mode, d2, m, result,
-                                          ((V16 *)&((MinigameModelSlot *)D_87F119DC)->model.anchors[0].unk_04.x)[9 - n].x,
-                                          ((V16 *)&((MinigameModelSlot *)D_87F119DC)->model.anchors[0].unk_04.x)[9 - n].y,
-                                          ((V16 *)&((MinigameModelSlot *)D_87F119DC)->model.anchors[0].unk_04.x)[9 - n].z);
+                                          ((V16 *)&((MinigameModelSlot *)D_87F119DC)->model.anchors[0].position.x)[9 - n].x,
+                                          ((V16 *)&((MinigameModelSlot *)D_87F119DC)->model.anchors[0].position.x)[9 - n].y,
+                                          ((V16 *)&((MinigameModelSlot *)D_87F119DC)->model.anchors[0].position.x)[9 - n].z);
                                                     break;
                         }
                         ((s32 *)(D_86B17A78 + 0xC8))[i] = 0xD;
@@ -1488,9 +1488,9 @@ void func_86B03628(void) {
                                 n = 0;
                             }
                             func_86B04970(mode, d2, m, result,
-                                          ((V16 *)&((MinigameModelSlot *)D_87F119DC)->model.anchors[0].unk_04.x)[9 - n].x,
-                                          ((V16 *)&((MinigameModelSlot *)D_87F119DC)->model.anchors[0].unk_04.x)[9 - n].y,
-                                          ((V16 *)&((MinigameModelSlot *)D_87F119DC)->model.anchors[0].unk_04.x)[9 - n].z);
+                                          ((V16 *)&((MinigameModelSlot *)D_87F119DC)->model.anchors[0].position.x)[9 - n].x,
+                                          ((V16 *)&((MinigameModelSlot *)D_87F119DC)->model.anchors[0].position.x)[9 - n].y,
+                                          ((V16 *)&((MinigameModelSlot *)D_87F119DC)->model.anchors[0].position.x)[9 - n].z);
                                                     break;
                         case 1:
                             ((s32 (*)[5])(D_86B17A78 + 0x1C4))[i][((s32 *)(D_86B17A78 + 0x1B4))[i]] = 2;
@@ -1503,9 +1503,9 @@ void func_86B03628(void) {
                                 n = 0;
                             }
                             func_86B04970(mode, d2, m, result,
-                                          ((V16 *)&((MinigameModelSlot *)D_87F119DC)->model.anchors[0].unk_04.x)[9 - n].x,
-                                          ((V16 *)&((MinigameModelSlot *)D_87F119DC)->model.anchors[0].unk_04.x)[9 - n].y,
-                                          ((V16 *)&((MinigameModelSlot *)D_87F119DC)->model.anchors[0].unk_04.x)[9 - n].z);
+                                          ((V16 *)&((MinigameModelSlot *)D_87F119DC)->model.anchors[0].position.x)[9 - n].x,
+                                          ((V16 *)&((MinigameModelSlot *)D_87F119DC)->model.anchors[0].position.x)[9 - n].y,
+                                          ((V16 *)&((MinigameModelSlot *)D_87F119DC)->model.anchors[0].position.x)[9 - n].z);
                                                     break;
                         }
                         ((s32 *)(D_86B17A78 + 0xC8))[i] = 0xD;

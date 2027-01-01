@@ -293,7 +293,7 @@ extern s16 D_8AC08518;
 extern s16 D_8AC0851A;
 
 // PORT: an image animation key list (it holds a pointer) and its cursor, typed so the lifter lays them out for the host.
-extern unk_func_800505AC D_8AC07C00;
-extern unk_func_800505AC_entry D_8AC07BE8[6]; // its key frames
-extern unk_func_80050528 D_8AC081F8;
+extern UiAnimationTrack D_8AC07C00;
+extern UiAnimationEntry D_8AC07BE8[6]; // its key frames
+extern UiAnimationCursor D_8AC081F8;
 #endif // _FRAGMENT43_H_

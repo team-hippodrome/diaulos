@@ -1369,8 +1369,8 @@ void func_86509318(void)
         temp_s0->unk_030.z = zero;
         temp_s0->unk_030.y = zero;
         temp_s0->unk_030.x = zero;
-        temp_s0->unk_024.z = temp_s1->anchors[0].unk_04.z;
-        temp_s0->unk_024.x = temp_s1->anchors[0].unk_04.x;
+        temp_s0->unk_024.z = temp_s1->anchors[0].position.z;
+        temp_s0->unk_024.x = temp_s1->anchors[0].position.x;
         temp_s0->unk_024.y = temp_s1->unk_024.y + dy;
         temp_s0->unk_01E.x = D_8650D3F8;
       }

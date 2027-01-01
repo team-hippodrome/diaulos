@@ -163,7 +163,7 @@ extern f32 D_80088E50[];
 // mode 5 uses the x angle only.
 
 /* Generates a 3D random spawn offset vector in Cartesian box (modes 0/1), 3D Euler radial (modes 2/3), or 2D circular (mode 5) coordinates. */
-void ParticleEmitter_CalcRandomOffsetVec(f32 *arg0, s16 arg1, ParticleEulerRange range, BattleParticle *arg4) {
+void ParticleEmitter_CalcRandomOffsetVec(f32 *arg0, s16 arg1, ParticleEulerRange range, Particle *arg4) {
     f32 temp;
 
     if (arg1 == 0) {
@@ -264,28 +264,28 @@ s16 ParticleEmitter_ResolveTableIndex(BattleEffectSpawn *arg0, BattleEffectEmitt
 /* Adds a base plus random signed offset along one axis scaled by arg4, optionally reusing one sample across all particles in a burst. */
 void ParticleEmitter_ApplyAxisSpawnOffset(f32 *arg0, BattleEffectDrift *arg1, s16 *arg2, s16 arg3, f32 arg4)  {
     if (arg1 != NULL) {
-        if (arg1->unk_00 == 1) {
+        if (arg1->mode == 1) {
             if (arg3 == 0) {
-                *arg2 = ParticleEmitter_RandomOffsetS16(1, arg1->unk_0C);
+                *arg2 = ParticleEmitter_RandomOffsetS16(1, arg1->range);
             }
         } else {
-            *arg2 = ParticleEmitter_RandomOffsetS16(1, arg1->unk_0C);
+            *arg2 = ParticleEmitter_RandomOffsetS16(1, arg1->range);
         }
-        *arg0 += (f32)(arg1->unk_06 + *arg2) * arg4;
+        *arg0 += (f32)(arg1->start + *arg2) * arg4;
     }
 }
 
-/* Finds an active particle tagged with descriptor bit 0x400000 and matching flag bit 2, and adds its world position unk_20 to arg0->unk_2C. */
-void ParticleEmitter_InheritTaggedPosition(BattleParticle *arg0) {
-    BattleParticle *record;
-    BattleParticle *found;
+/* Finds an active particle tagged with descriptor bit 0x400000 and matching flag bit 2, and adds its world position to arg0->origin. */
+void ParticleEmitter_InheritTaggedPosition(Particle *arg0) {
+    Particle *record;
+    Particle *found;
     s32 i;
 
     record = sParticlePool;
     found = NULL;
     i = 0;
     do {
-        if ((record->active != 0) && (record->descriptor != NULL) &&
+        if ((record->inUse != 0) && (record->descriptor != NULL) &&
             (ParticleMath_HasBits(&(0, (BattleEffectEmitter *)record->descriptor)->flags, 0x400000) != 0)) {
             if (Particle_HasFlags(record, 2) != 0) {
                 if (Particle_HasFlags(arg0, 2) != 0) {
@@ -311,8 +311,8 @@ void ParticleEmitter_InheritTaggedPosition(BattleParticle *arg0) {
 s32 ParticleMath_LacksBits();
 extern void fragment27_main(u32 *, u32);
 
-/* Applies indexed initial scale/delay, rotation, owner-rotated offset, and alpha tables from descriptor unk_0C to a newly spawned particle. */
-void ParticleEmitter_ApplyIndexedParams(BattleParticle *arg0, BattleEffectSpawn *arg1, u32 arg2, f32 arg3)
+/* Applies indexed initial scale/delay, rotation, owner-rotated offset, and alpha tables from descriptor shape to a newly spawned particle. */
+void ParticleEmitter_ApplyIndexedParams(Particle *arg0, BattleEffectSpawn *arg1, u32 arg2, f32 arg3)
 {
   BattleEffectEmitter *root;
   BattleEffectShapeSet *shape;
@@ -396,8 +396,8 @@ void ParticleEmitter_ApplyIndexedParams(BattleParticle *arg0, BattleEffectSpawn 
   }
 }
 
-/* Initializes a spawned particle's start delay, rotation/position jitter, scale/speed random factors, axis offsets, and gravity variance from descriptor unk_10. */
-void ParticleEmitter_ApplyMotionConfig(BattleParticle *arg0, BattleEffectEmitter *arg1, s32 arg2, f32 arg3) {
+/* Initializes a spawned particle's start delay, rotation/position jitter, scale/speed random factors, axis offsets, and gravity variance from descriptor spawn. */
+void ParticleEmitter_ApplyMotionConfig(Particle *arg0, BattleEffectEmitter *arg1, s32 arg2, f32 arg3) {
     extern s16 sParticleBurstAxisOffsetXY[2], sParticleBurstAxisOffsetZ;
     Vec3f velocity;
     BattleEffectSpawnSet *spawn;
@@ -432,9 +432,9 @@ void ParticleEmitter_ApplyMotionConfig(BattleParticle *arg0, BattleEffectEmitter
     if (spawn->size != NULL) {
         BattleEffectTrack *lifetime = *spawn->size;
         if (lifetime != NULL) {
-            if (lifetime->unk_08 != 0) {
-                tmp = lifetime->unk_08;
-                arg0->sizeScale = lifetime->unk_0A + ParticleMath_RandomSigned(tmp);
+            if (lifetime->range != 0) {
+                tmp = lifetime->range;
+                arg0->sizeScale = lifetime->base + ParticleMath_RandomSigned(tmp);
             } else {
                 arg0->sizeScale = 1000;
             }
@@ -447,26 +447,26 @@ void ParticleEmitter_ApplyMotionConfig(BattleParticle *arg0, BattleEffectEmitter
         if (scale != NULL) {
             if (scale->track != NULL) {
                 size_range = scale->track;
-                if (size_range->unk_08 != 0) {
-                    tmp = size_range->unk_08;
-                    arg0->speedScale = size_range->unk_0A + ParticleMath_RandomSigned(tmp);
+                if (size_range->range != 0) {
+                    tmp = size_range->range;
+                    arg0->speedScale = size_range->base + ParticleMath_RandomSigned(tmp);
                 } else {
                     arg0->speedScale = 100;
                 }
             } else {
                 if (scale->ramp != NULL) {
                     BattleEffectRamp *ramp = scale->ramp;
-                    tmp = ramp->unk_00;
+                    tmp = ramp->mode;
                     if (tmp == 1) {
-                        arg0->speed = ramp->unk_04 * 0.01f;
-                        if (ramp->unk_0A != 0) {
-                            tmp = ramp->unk_0A;
+                        arg0->speed = ramp->base * 0.01f;
+                        if (ramp->range != 0) {
+                            tmp = ramp->range;
                             arg0->speed += 0.01f * (f32)(u32)ParticleMath_RandomRange(tmp);
                         }
                     } else if (tmp == 2) {
-                        arg0->speed = ramp->unk_04 * 0.01f;
-                        if (ramp->unk_0A != 0) {
-                            arg0->speed += (0.01f * ramp->unk_0A) * arg2;
+                        arg0->speed = ramp->base * 0.01f;
+                        if (ramp->range != 0) {
+                            arg0->speed += (0.01f * ramp->range) * arg2;
                         }
                     }
                 }
@@ -484,9 +484,9 @@ void ParticleEmitter_ApplyMotionConfig(BattleParticle *arg0, BattleEffectEmitter
     }
     if (spawn->motion->dynamics != NULL) {
         if (spawn->motion->dynamics->rise != NULL) {
-            tmp = spawn->motion->dynamics->rise->unk_02;
+            tmp = spawn->motion->dynamics->rise->heightRange;
             if (tmp != 0) {
-                arg0->heightPercent = spawn->motion->dynamics->rise->unk_03 + ParticleMath_RandomSigned(tmp);
+                arg0->heightPercent = spawn->motion->dynamics->rise->heightBase + ParticleMath_RandomSigned(tmp);
             } else {
                 arg0->heightPercent = 100;
             }
@@ -496,8 +496,8 @@ void ParticleEmitter_ApplyMotionConfig(BattleParticle *arg0, BattleEffectEmitter
 
 extern void fragment27_main(u32 *, u32);
 
-/* Initializes a spawned particle's primary RGBA, environment RGBA, and fade-in alpha state from descriptor unk_14 and sets corresponding color flags. */
-void ParticleEmitter_ApplyColorConfig(BattleParticle *arg0, BattleEffectEmitter *arg1) {
+/* Initializes a spawned particle's primary RGBA, environment RGBA, and fade-in alpha state from descriptor look and sets corresponding color flags. */
+void ParticleEmitter_ApplyColorConfig(Particle *arg0, BattleEffectEmitter *arg1) {
     BattleEffectLook *look = arg1->look;
 
     if (look != NULL) {
@@ -561,7 +561,7 @@ void ParticleEmitter_ApplyColorConfig(BattleParticle *arg0, BattleEffectEmitter 
 #endif
 
 /* Binds descriptor, mode, move/event ID, and active owner to a spawned particle and translates descriptor option bits into particle runtime flags. */
-void ParticleEmitter_CopyDescriptorFlags(BattleEffectSpawn *arg0, BattleParticle *arg1) {
+void ParticleEmitter_CopyDescriptorFlags(BattleEffectSpawn *arg0, Particle *arg1) {
     BattleEffectEmitter *temp_s1;
 
     temp_s1 = arg0->source;
@@ -605,10 +605,10 @@ void ParticleEmitter_CopyDescriptorFlags(BattleEffectSpawn *arg0, BattleParticle
 /* mkdraft:ParticleEmitter_SpawnWorldBurst begin */
 extern s32 ParticleMath_LacksBits(void *arg0, s32 arg1);
 
-/* Spawns a burst of child->unk_03 3D particles at anchor ID mode, applying owner offsets/scale, configs, and creating display models or billboard markers. */
+/* Spawns a burst of child->count 3D particles at anchor ID mode, applying owner offsets/scale, configs, and creating display models or billboard markers. */
 void ParticleEmitter_SpawnWorldBurst(BattleEffectSpawn *root, s32 mode, s32 updateFlag) {
     BattleEffectEmitter *child;
-    BattleParticle *node;
+    Particle *node;
     Vec3f offset;
     Vec3f rotated;
     s32 index;
@@ -682,10 +682,10 @@ void ParticleEmitter_SpawnWorldBurst(BattleEffectSpawn *root, s32 mode, s32 upda
     }
 }
 
-/* Spawns a burst of child->unk_03 2D orthographic particles centered at screen coordinates (160, 120) with flags 0x3000. */
+/* Spawns a burst of child->count 2D orthographic particles centered at screen coordinates (160, 120) with flags 0x3000. */
 void ParticleEmitter_SpawnOrthoBurst(BattleEffectSpawn *arg0) {
     BattleEffectEmitter *child;
-    BattleParticle *node;
+    Particle *node;
     s32 index;
 
     child = arg0->source;
@@ -711,7 +711,7 @@ void ParticleEmitter_SpawnOrthoBurst(BattleEffectSpawn *arg0) {
 
 /* Spawns a single mode-2 particle record that animates the stage backdrop RGBA blend color D_80128C5C. */
 s32 ParticleEmitter_SpawnBackdropBlend(BattleEffectSpawn *arg0) {
-    BattleParticle *obj;
+    Particle *obj;
 
     if (arg0->source != NULL) {
         obj = Particle_New();
@@ -728,7 +728,7 @@ extern void fragment27_main(u32 *, u32);
 
 /* Spawns a single mode-4 particle with env-color flags and attaches the camera-ray overlay display model via BattleAnim_CreateCameraOverlayModel. */
 s32 ParticleEmitter_SpawnCameraOverlay(BattleEffectSpawn *arg0) {
-    BattleParticle *obj;
+    Particle *obj;
 
     if (arg0->source != NULL) {
         obj = Particle_New();
@@ -746,7 +746,7 @@ s32 ParticleEmitter_SpawnCameraOverlay(BattleEffectSpawn *arg0) {
 
 /* Spawns a single mode-8 orthographic particle at screen center (160, 120) with flags 0x7028 to draw the full-screen color quad sBattleAnimScreenQuadAsset. */
 s32 ParticleEmitter_SpawnScreenColorQuad(BattleEffectSpawn *arg0) {
-    BattleParticle *obj;
+    Particle *obj;
 
     if (arg0->source != NULL) {
         obj = Particle_New();
@@ -766,7 +766,7 @@ s32 ParticleEmitter_SpawnScreenColorQuad(BattleEffectSpawn *arg0) {
 
 /* Spawns a single mode-5 or mode-6 particle that animates owner model fog/alpha or 3-layer stage lighting tints. */
 s32 ParticleEmitter_SpawnTintEffect(BattleEffectSpawn *arg0) {
-    BattleParticle *obj;
+    Particle *obj;
 
     if (arg0->source != NULL) {
         obj = Particle_New();
@@ -838,7 +838,7 @@ s32 ParticleEmitter_EmitAtOwnerAnchors(BattleEffectSpawn *arg0) {
         if (count > 0) {
             do {
                 // PORT: typed (was 0xA8 + i * 0x10); anchors is declared [1], the entries after it lie in unk0B8 on both
-                id = sBattleAnimCurrentOwner->displayObject.anchors[i].unk_00;
+                id = sBattleAnimCurrentOwner->displayObject.anchors[i].id;
                 if ((id != 0xFF) && (id != 0x64)) {
                     ParticleEmitter_SpawnWorldBurst(arg0, id, 0);
                 }

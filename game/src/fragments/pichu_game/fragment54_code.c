@@ -2056,9 +2056,9 @@ void func_866049D4(void) {
             } else {
                 (&D_8660A3E0[i])->materialAlpha = 0xFF;
             }
-            ((&D_8660A3E0[i]))->unk_024.z = (M54(i))->anchors[0].unk_04.z;
-            ((&D_8660A3E0[i]))->unk_024.x = (M54(i))->anchors[0].unk_04.x + (f32)D_86606EC0;
-            ((&D_8660A3E0[i]))->unk_024.y = (M54(i))->anchors[0].unk_04.y + (f32)D_86606EC4;
+            ((&D_8660A3E0[i]))->unk_024.z = (M54(i))->anchors[0].position.z;
+            ((&D_8660A3E0[i]))->unk_024.x = (M54(i))->anchors[0].position.x + (f32)D_86606EC0;
+            ((&D_8660A3E0[i]))->unk_024.y = (M54(i))->anchors[0].position.y + (f32)D_86606EC4;
             ((&D_8660A3E0[i]))->unk_030.x = D_86606ECC;
             ((&D_8660A3E0[i]))->unk_030.y = D_86606ECC;
             ((&D_8660A3E0[i]))->unk_030.z = D_86606ECC;

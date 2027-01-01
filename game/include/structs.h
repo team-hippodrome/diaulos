@@ -228,9 +228,9 @@ struct S1_unk_D_86002F58_004_000_054 {
     /* 0x0A */ u16 unk_0A;
 };
 struct S1_unk_D_86002F58_004_000_0A8 {
-    /* 0x00 */ u16 unk_00;
+    /* 0x00 */ u16 id; // GeoRender_FindAnchorPosition searches by it
     /* 0x02 */ u8 unk_02;
-    /* 0x04 */ Vec3f unk_04;
+    /* 0x04 */ Vec3f position;
 };
 struct S1_unk_D_86002F58_004_000 {
     /* 0x000 */ S1_unk_D_86002F58_004_000_000 unk_000;
@@ -271,9 +271,9 @@ struct S1_unk_D_86002F58_004_000_054_004 {
 
 // PORT: a battle effect particle (fragment79: 300 in sParticlePool, Particle_Alloc; fragment26 draws them, as
 // DispatchObject26). Typed so its pointers are host-sized; the N64 offsets are given (see fragment79.h's effect types).
-typedef struct BattleParticle {
-    /* 0x00 */ struct BattleParticle *next;
-    /* 0x04 */ struct BattleParticle *prev;
+typedef struct Particle {
+    /* 0x00 */ struct Particle *prev;
+    /* 0x04 */ struct Particle *next;
     /* 0x08 */ struct ActivePokemon *owner;
     /* 0x0C */ S1_unk_D_86002F58_004_000 *model; // a sEffectDisplayPool shape (BattleAnim_CreateParticleModel); its unk_000.unk_14 links back
     /* 0x10 */ void *descriptor; // the spawn entry's source
@@ -321,8 +321,8 @@ typedef struct BattleParticle {
     /* 0x95 */ u8 unk_95;
     /* 0x96 */ u8 unk_96;
     /* 0x97 */ u8 heightPercent;
-    /* 0x98 */ s8 active;
+    /* 0x98 */ s8 inUse;
     /* 0x99 */ u8 unk99[3];
-} BattleParticle; // N64 size 0x9C
+} Particle; // N64 size 0x9C
 
 #endif // _STRUCTS_H_

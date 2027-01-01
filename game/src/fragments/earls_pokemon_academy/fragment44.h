@@ -1262,13 +1262,13 @@ extern Growth43State D_8AF3A6E8[];
 extern PokeIconList44300 *D_8AF26A44; // PORT: holds a pointer
 extern F43TextEntry D_8AF30158[]; // 9 banks of 13 lines
 // PORT: image animation key lists (they hold a pointer) and their cursors, typed so the lifter lays them out for the host.
-extern unk_func_800505AC D_8AF26498, D_8AF2653C;
-extern unk_func_80050528 D_8AF2C4E8, D_8AF2C550;
+extern UiAnimationTrack D_8AF26498, D_8AF2653C;
+extern UiAnimationCursor D_8AF2C4E8, D_8AF2C550;
 extern Gfx D_8AF26418[]; // PORT: the display list that ends textured text (was u8[], lifted as raw N64 bytes)
 // PORT: -1-terminated s16 lists of lesson ids (func_8AF04D68), and the key frames of the D_8AF26498 / D_8AF2653C
 // animations. Declared u8[] they were lifted as one raw byte block (s16 read in N64 byte order).
 extern s16 D_8AF264A0[26], D_8AF264D4[18], D_8AF264F8[18];
-extern unk_func_800505AC_entry D_8AF26478[8], D_8AF2651C[8];
+extern UiAnimationEntry D_8AF26478[8], D_8AF2651C[8];
 // PORT: the screens' font queues (Font_ClearItemGroups groups, 0x10 bytes each on the N64, 0x20 on the host). Declared
 // u8 they were sized for the N64 and the host records ran into the next globals.
 extern struct FontItemGroup D_8AF2FF18[2], D_8AF31E10[3], D_8AF37080[7], D_8AF35030[2], D_8AF3A050[3], D_8AF3A3A0[2];

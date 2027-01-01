@@ -166,9 +166,9 @@ void BattleAnim_ProcessSecondaryQueue(void) {
 
 /* mkdraft:BattleAnim_ProcessSecondaryQueue end */
 
-/* Advances per-frame delay timers for waiting particles (unhiding models when ready) and increments frame age unk_7F for active unpaused particles. */
+/* Advances per-frame delay timers for waiting particles (unhiding models when ready) and increments frame age (frame) for active unpaused particles. */
 void Particle_TickFrameCounters(void) {
-    BattleParticle *actor = sParticlePool;
+    Particle *actor = sParticlePool;
     s32 i;
     S1_unk_D_86002F58_004_000 *model;
     BattleEffectLook *look;
@@ -176,7 +176,7 @@ void Particle_TickFrameCounters(void) {
     s32 timer;
 
     for (i = 0; i < 300; i++, actor++) {
-        if (actor->active == 0) {
+        if (actor->inUse == 0) {
             continue;
         }
         flags = actor->flags;
@@ -232,7 +232,7 @@ void BattleAnim_UpdateFrame(S1_unk_D_86002F34_00C *arg0) { // PORT: a camera nod
                 if (sEffectDrawCallbacks[i] != NULL) draws |= 1u << i;
             }
             if (sParticlePool != NULL) {
-                for (i = 0; i < 300; i++) particles += sParticlePool[i].active != 0;
+                for (i = 0; i < 300; i++) particles += sParticlePool[i].inUse != 0;
             }
             if (sParticleEmitterPool != NULL) {
                 for (i = 0; i < 64; i++) spawns += (sParticleEmitterPool[i].flags & 1) != 0;
