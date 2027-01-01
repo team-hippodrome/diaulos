@@ -47,7 +47,7 @@ To download the game, please see the [latest release](https://github.com/team-hi
 - Mobile Stadium restored; with Pokemon Showdown replay support.
 - Seeded Challenge Cup.
 - More presents in Delibird's Delivery, five of them cut from the original game.
-- Mods, an early version: new Pokémon, moves, arenas and cups. The [Animal Cup](mods/animal-cup/README.md) is a demonstration of what they can do.
+- Mods, an early version: new Pokémon, moves, arenas and cups. The [Animal Cup](mods/animal-cup/README.md) is a demonstration of what they can do, and the [World Tour](mods/world-tour/README.md) of cups on a map.
 - Debug Menu Access.
 
 ## Acknowledgments

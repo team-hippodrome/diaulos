@@ -7,6 +7,7 @@ Status: a first version, on the `modding-development` branch. The keys can still
 A cup is what the game plays a mod with: a list of rental Pokémon and up to eight trainers, made of the game's own Pokémon
 and moves and of those in [other mods](MODS.md). It is a folder with a `cup.json`, and it is data: it cannot run code.
 [`mods/animal-cup`](../mods/animal-cup/README.md) is a complete example, made as a demonstration of what mods can do.
+Several cups can share a map or another picture to choose them on: [CUP_SELECT_SCREENS.md](CUP_SELECT_SCREENS.md).
 
 ## Playing one
 

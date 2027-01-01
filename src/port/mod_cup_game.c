@@ -18,6 +18,7 @@
 #include "229E0.h"
 
 #include "DiaulosPort.h"
+#include "cup_select.h"
 #include "enhancements/enhancements.h"
 #include "language_rom.h"
 #include "mod_cups.h"
@@ -77,6 +78,8 @@ extern void Audio_ResetModeSelector(void);
 
 static s32 sRequested;
 static s32 sCursor, sTop, sSuspended;
+static s32 sSelect = -1; // the select screen that is open (cup_select.h); -1: none
+static s32 sCup;         // the cup picked last, in the list or on a select screen
 static s32 sOffered; // the simulator's download, once by itself
 // The player's saves for the cup, and the Pokémon in one of them (cup_saves.cpp)
 static s32 sSaveCount, sSaveCursor, sSaveTop, sMonCursor, sMonTop;
@@ -124,15 +127,20 @@ static void DrawFrame(const char* title, s32 row) {
     Font_DisableTwoCycleTexturing();
 }
 
-// A text's lines in the panel below the list, closer than the font has them
-static void DrawPanel(s32 row, const char* text) {
+void CupMenu_DrawLines(int y, const char* text) {
     char line[256];
     while (*text != '\0') {
         size_t length = strcspn(text, "\n");
         snprintf(line, sizeof line, "%.*s", (int)length, text);
-        Font_DrawAlignedText(40, 320 + row++ * 26, 0, line);
+        Font_DrawAlignedText(40, y, 0, line);
+        y += 26;
         text += length + (text[length] == '\n');
     }
+}
+
+// The panel below the list
+static void DrawPanel(s32 row, const char* text) {
+    CupMenu_DrawLines(320 + row * 26, text);
 }
 
 static void EndFrame(const char* keys) {
@@ -153,10 +161,11 @@ static void SetRowColor(s32 usable, s32 chosen) {
 }
 
 static void Draw(void) {
-    const s32 count = Port_ModCups_Count();
+    const s32 count = Port_CupSelect_Rows();
     char text[256];
-    ModCupInfo info;
-    s32 i;
+    ModCupInfo cup;
+    CupSelectInfo select;
+    s32 i, at;
 
     DrawFrame(Port_GameTextString("PORT_CUPS_TITLE"), count > 0 ? sCursor - sTop : -1);
     if (count == 0) {
@@ -165,23 +174,41 @@ static void Draw(void) {
     }
     for (i = sTop; i < count && i < sTop + VISIBLE_ROWS; i++) {
         const s32 y = ROW_Y(i - sTop);
-        Port_ModCups_Info(i, &info);
-        SetRowColor(info.problem[0] == '\0', i == sCursor);
-        Font_DrawAlignedText(40, y, 0, info.name);
-        if (info.cleared) {
+        const s32 index = Port_CupSelect_Row(i, &at);
+        if (at >= 0) {
+            Port_CupSelect_Info(at, &select);
+            SetRowColor(select.problem[0] == '\0', i == sCursor);
+            Font_DrawAlignedText(40, y, 0, select.name);
+        } else {
+            Port_ModCups_Info(index, &cup);
+            SetRowColor(cup.problem[0] == '\0', i == sCursor);
+            Font_DrawAlignedText(40, y, 0, cup.name);
+        }
+        if (at >= 0 ? select.cups > 0 && select.cleared == select.cups : cup.cleared) {
             Font_DrawAlignedText(600, y, 2, Port_GameTextString("PORT_CUPS_CLEARED"));
         }
     }
     if (count > 0) {
-        Port_ModCups_Info(sCursor, &info);
-        if (info.problem[0] != '\0') {
+        const s32 index = Port_CupSelect_Row(sCursor, &at);
+        const char *problem, *description;
+        if (at >= 0) {
+            Port_CupSelect_Info(at, &select);
+            snprintf(text, sizeof text, Port_GameTextString("PORT_CUPS_SELECT_INFO"), select.cups, select.cleared);
+            problem = select.problem;
+            description = select.description;
+        } else {
+            Port_ModCups_Info(index, &cup);
+            snprintf(text, sizeof text, Port_GameTextString("PORT_CUPS_INFO"), cup.level, cup.trainers, cup.rentals);
+            problem = cup.problem;
+            description = cup.description;
+        }
+        if (problem[0] != '\0') {
             Font_SetEnvColor(0xFF, 0x90, 0x90, 0xFF);
-            Font_DrawAlignedText(40, 322, 0, info.problem);
+            CupMenu_DrawLines(322, problem);
         } else {
             Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
-            snprintf(text, sizeof text, Port_GameTextString("PORT_CUPS_INFO"), info.level, info.trainers, info.rentals);
             Font_DrawAlignedText(40, 322, 0, text);
-            Font_DrawAlignedText(40, 350, 0, info.description);
+            CupMenu_DrawLines(350, description);
         }
     }
     EndFrame(sSuspended >= 0 ? "PORT_CUPS_KEYS_RESUME" : "PORT_CUPS_KEYS");
@@ -261,7 +288,7 @@ static void DrawMons(void) {
     EndFrame(Port_CupSaves_Chosen() > 0 ? "PORT_SAVES_KEYS_MONS_START" : "PORT_SAVES_KEYS_MONS");
 }
 
-enum { FADING_IN, PICKING, PICKING_SAVE, PICKING_MONS, FADING_OUT, DONE };
+enum { FADING_IN, PICKING, PICKING_PLACE, PICKING_SAVE, PICKING_MONS, FADING_OUT, DONE };
 enum { PICKED_BACK, PICKED_CUP, PICKED_RESUME };
 
 static s32 OfferSimulator(void) {
@@ -327,17 +354,40 @@ static void MoveBox(s32 count, s32 step) {
     Audio_PlayCue(1);
 }
 
+// A on a cup, in the list or on a select screen. Answers the state after it
+static s32 PickCup(s32 state, s32 cup, s32* picked) {
+    ModCupInfo info;
+
+    Port_ModCups_Info(cup, &info);
+    if (info.problem[0] != '\0') {
+        const s32 offer = Port_SimulatorSetup_Needed();
+        Audio_PlayCue(offer ? 2 : 4);
+        if (offer) {
+            OfferSimulator();
+        }
+        return state;
+    }
+    *picked = PICKED_CUP;
+    sCup = cup;
+    sSaveCount = Port_CupSaves_Open(cup);
+    sSaveCursor = sSaveTop = 0;
+    Audio_PlayCue(2);
+    return sSaveCount > 0 ? PICKING_SAVE : FADING_OUT;
+}
+
 static s32 Update(s32 state, s32* picked) {
     ControllerState* pad = D_80087200;
-    const s32 count = Port_ModCups_Count();
-    ModCupInfo info;
+    const s32 count = Port_CupSelect_Rows();
+    const s32 under = sSelect >= 0 ? PICKING_PLACE : PICKING; // where the cups are picked
+    CupSelectInfo select;
+    s32 cup, at;
     CupSaveInfo save;
     const s32 before = state;
 
     switch (state) {
     case FADING_IN:
         if (StageContext_GetFadeMode() == 0) {
-            state = PICKING;
+            state = under;
             if (!sOffered && count > 0 && Port_SimulatorSetup_Needed()) {
                 OfferSimulator();
             }
@@ -356,26 +406,35 @@ static s32 Update(s32 state, s32* picked) {
             state = FADING_OUT;
             Audio_PlayCue(2);
         } else if ((pad->buttonsPressed & A_BUTTON) && count > 0) {
-            Port_ModCups_Info(sCursor, &info);
-            if (info.problem[0] != '\0' && Port_SimulatorSetup_Needed()) {
-                Audio_PlayCue(2);
-                OfferSimulator();
-            } else if (info.problem[0] == '\0') {
-                *picked = PICKED_CUP;
-                sSaveCount = Port_CupSaves_Open(sCursor);
-                sSaveCursor = sSaveTop = 0;
-                state = sSaveCount > 0 ? PICKING_SAVE : FADING_OUT;
-                Audio_PlayCue(2);
-            } else {
-                Audio_PlayCue(4);
+            cup = Port_CupSelect_Row(sCursor, &at);
+            if (at < 0) {
+                state = PickCup(state, cup, picked);
+                break;
             }
+            Port_CupSelect_Info(at, &select);
+            if (select.problem[0] == '\0') {
+                sSelect = at;
+                CupSelect_Open(at);
+                state = PICKING_PLACE;
+            }
+            Audio_PlayCue(select.problem[0] == '\0' ? 2 : 4);
+        }
+        break;
+    case PICKING_PLACE:
+        at = CupSelect_Update(&cup);
+        if (at == CUP_SELECT_BACK) {
+            sSelect = -1;
+            state = PICKING;
+            Audio_PlayCue(3);
+        } else if (at == CUP_SELECT_CUP) {
+            state = PickCup(state, cup, picked);
         }
         break;
     case PICKING_SAVE:
         MoveCursor(&sSaveCursor, &sSaveTop, sSaveCount + 1, 0);
         if (pad->buttonsPressed & B_BUTTON) {
             Port_CupSaves_Close();
-            state = PICKING;
+            state = under;
             Audio_PlayCue(3);
         } else if ((pad->buttonsPressed & A_BUTTON) && sSaveCursor > 0) {
             sMonCursor = sMonTop = 0;
@@ -425,7 +484,7 @@ static s32 Pick(void) {
     main_pool_push_state(0x63757073); // 'cups'
     Gfx_InitDisplayListBuffers(0x10000, 0);
     config = StageContext_Allocate(1, 0, 2, 0, 2, 1);
-    ResourceManager_Init(3);
+    ResourceManager_Init(7);
     Font_Init(0x1B, 0);
     Cont_EnableStickAsDpad(D_80087200);
     StageContext_Activate(config);
@@ -440,6 +499,8 @@ static s32 Pick(void) {
             DrawSaves();
         } else if (state == PICKING_MONS) {
             DrawMons();
+        } else if (sSelect >= 0) {
+            CupSelect_Draw();
         } else {
             Draw();
         }
@@ -639,12 +700,12 @@ void Port_ModCups_Run(void) {
     s32 picked;
     while ((picked = Pick()) != PICKED_BACK) {
         if (picked == PICKED_RESUME) {
-            sCursor = sSuspended;
+            sCup = sSuspended;
         } else {
-            Port_CupSaves_Bring(sCursor);
+            Port_CupSaves_Bring(sCup);
         }
         Port_CupSaves_Close();
-        if (Port_ModCup_Begin(sCursor, picked == PICKED_RESUME)) {
+        if (Port_ModCup_Begin(sCup, picked == PICKED_RESUME)) {
             if (picked == PICKED_CUP) {
                 Play(0);
             } else if (Port_ModCup_Standing((u8*)&sStanding, sizeof sStanding)) {

@@ -87,6 +87,7 @@ set(PORT_MAIN_SOURCES
   # and cups made of them (docs/CUP_MODS.md)
   src/port/com_weights.cpp
   src/port/mod_cups.cpp
+  src/port/cup_select.cpp
   src/port/cup_saves.cpp
   src/port/saved_mons.cpp
   # and battle stages (docs/ARENA_MODS.md)
@@ -249,6 +250,7 @@ list(APPEND PORT_GAME_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/port/generated/por
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/debug_menu_extras.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/debug_battle.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/mod_cup_game.c
+     ${CMAKE_CURRENT_SOURCE_DIR}/src/port/cup_select_game.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/simulator_setup_game.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/mod_rentals.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/debug_move.c

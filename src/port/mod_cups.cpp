@@ -3,6 +3,7 @@
 // has the same number from the rental screen to the last battle.
 #include "mod_cups.h"
 #include "com_weights.h"
+#include "cup_select.h"
 #include "language_rom.h"
 #include "mod_rentals.h"
 #include "mods.h"
@@ -486,7 +487,13 @@ void LoadAll() {
         for (const json& id : cleared)
             if (id.is_string()) gCleared.insert(id.get<std::string>());
     gMissing = ShowdownCup::Missing();
+    std::vector<std::string> folders;
     for (const std::string& name : Mods::Folders()) {
+        folders.push_back(name);
+        const auto own = CupSelect::CupFolders(name);
+        folders.insert(folders.end(), own.begin(), own.end());
+    }
+    for (const std::string& name : folders) {
         std::error_code error;
         const fs::path folder = fs::u8path(name);
         if (!fs::exists(folder / "cup.json", error)) continue;
@@ -507,6 +514,15 @@ void LoadAll() {
         ShowdownCup::Release();
         gCups.push_back(std::move(cup));
     }
+    CupSelect::Load(Mods::Folders(), [](const std::string& id, const std::string& folder) {
+        int found = -1;
+        for (size_t i = 0; i < gCups.size(); i++) {
+            if (gCups[i].id != id) continue;
+            if (gCups[i].folder.parent_path().parent_path() == fs::u8path(folder)) return (int)i;
+            if (found < 0) found = (int)i;
+        }
+        return found;
+    });
 }
 
 const Trainer* TrainerOf(int index) {
