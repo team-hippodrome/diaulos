@@ -7,6 +7,7 @@ Status: a first version, on the `modding-development` branch. The keys can still
 A cup is what the game plays a mod with: a list of rental Pokémon and up to eight trainers, made of the game's own Pokémon
 and moves and of those in [other mods](MODS.md). It is a folder with a `cup.json`, and it is data: it cannot run code.
 [`mods/animal-cup`](../mods/animal-cup/README.md) is a complete example, made as a demonstration of what mods can do.
+Several cups can share a map or another picture to choose them on: [CUP_SELECT_SCREENS.md](CUP_SELECT_SCREENS.md).
 
 ## Playing one
 
@@ -97,12 +98,24 @@ simulator gets a DV as the IV twice as large plus one, and stat exp as the EV th
 |---|---|
 | `class`, `name` | as shown in the game |
 | `picture` | one of the game's trainer pictures, 0 to 66, or a picture file in the cup's folder (.png or .jpg, square; the game shows 58x58 pixels). Shown with its normal face |
+| `music` | the music of its battle ([below](#music)). Left out, the Prime Cup's |
 | `lines` | `before`, `win` and `lose` (the trainer's own win and loss), `sendOut`, `draw`, `gaveUp`. A text, or a list the game picks one of: up to 3 (`sendOut` 5, `draw` and `gaveUp` 1). Lines are broken to fit. Instead of a text, `{ "text": "Back to the zoo.", "face": "upset" }` also gives the face the trainer makes: `normal` (without `face`), `happy`, `upset`, or a picture file in the cup's folder. Some of the game's pictures have only one or two faces, and an own `picture` has one; the closest one is shown then |
 | `team` | 3 to 6 Pokémon |
 | `ai` | how it thinks ([below](#how-a-trainer-thinks)). Left out, everything has its normal weight |
 
 A Pokémon or move the game does not have takes the number of one that is not in the cup, so a cup can use about 240 different
 Pokémon, and about 70 different moves that are not the game's.
+
+### Music
+
+`"music": 2` is one of the game's songs, `"music": "battle.ogg"` a file in the cup's folder.
+
+- Songs have the numbers 1 to 97. To hear them, open **Music Room** in the debug menu: 1 is the Johto Gym trainers' battle, 2 the Johto Gym
+  Leaders', 37 the main menu, 61 Team Rocket's.
+- Files are .ogg with Vorbis sound, mono or stereo, at any rate. They play again from the start when they end. They are turned
+  down to about the level of the game's songs, which are quieter than most recordings. The player's **Music** volume counts for them too.
+
+A file plays from the start of the battle until the game's own song would end, and fades when it would.
 
 ### How a trainer thinks
 
@@ -223,4 +236,4 @@ shows the first, the log (`[cups]`) all of them.
 
 - The small icons on the entry screens are those of the mod Pokémon's `basis`.
 - On those screens a mod Pokémon has the Pokédex number of the Pokémon it stands in for.
-- Music or a trophy of the cup's own: every custom cup ends with the Little Cup's trophy, under its own name.
+- A trophy of the cup's own: every custom cup ends with the Little Cup's trophy, under its own name.

@@ -1,0 +1,27 @@
+{
+ "format": 1, "type": "cup", "id": "johto-cup", "name": "JOHTO CUP", "version": "1.0.0",
+ "description": "Battles go by the rules of Generation 2.",
+ "rules": "stadium2", "level": 50,
+
+ "rentals": [
+  { "species": "chikorita", "moves": ["razorleaf", "bodyslam", "synthesis", "reflect"] },
+  { "species": "cyndaquil", "moves": ["flamethrower", "quickattack", "dig", "smokescreen"] },
+  { "species": "totodile", "moves": ["surf", "slash", "icepunch", "bite"] },
+  { "species": "ledyba", "moves": ["cometpunch", "swift", "lightscreen", "agility"] },
+  { "species": "hoothoot", "moves": ["wingattack", "hypnosis", "nightshade", "reflect"] },
+  { "species": "pichu", "moves": ["thunderbolt", "thunderwave", "charm", "sweetkiss"] }
+ ],
+
+ "trainers": [
+  {
+   "class": "TRAINER", "name": "JOHTO", "picture": 64,
+   "lines": { "before": "Welcome to Johto!", "win": "Come back any time!", "lose": "Good battle! Safe travels!" },
+   "team": [
+    { "species": "chikorita", "moves": ["razorleaf", "bodyslam", "synthesis", "reflect"] },
+    { "species": "ledyba", "moves": ["cometpunch", "swift", "lightscreen", "agility"] },
+    { "species": "hoothoot", "moves": ["wingattack", "hypnosis", "nightshade", "reflect"] },
+    { "species": "pichu", "moves": ["thunderbolt", "thunderwave", "charm", "sweetkiss"] }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,27 @@
+{
+ "format": 1, "type": "cup", "id": "kanto-cup", "name": "KANTO CUP", "version": "1.0.0",
+ "description": "Battles go by the rules of Generation 1.",
+ "rules": "gen1", "level": 50,
+
+ "rentals": [
+  { "species": "bulbasaur", "moves": ["razorleaf", "bodyslam", "leechseed", "sleeppowder"] },
+  { "species": "charmander", "moves": ["flamethrower", "slash", "dig", "swordsdance"] },
+  { "species": "squirtle", "moves": ["surf", "icebeam", "bodyslam", "withdraw"] },
+  { "species": "caterpie", "moves": ["tackle", "stringshot"] },
+  { "species": "pidgey", "moves": ["wingattack", "quickattack", "doubleedge", "sandattack"] },
+  { "species": "pikachu", "moves": ["thunderbolt", "thunderwave", "quickattack", "surf"] }
+ ],
+
+ "trainers": [
+  {
+   "class": "TRAINER", "name": "KANTO", "picture": 64,
+   "lines": { "before": "Welcome to Kanto!", "win": "Come back any time!", "lose": "Good battle! Safe travels!" },
+   "team": [
+    { "species": "bulbasaur", "moves": ["razorleaf", "bodyslam", "leechseed", "sleeppowder"] },
+    { "species": "caterpie", "moves": ["tackle", "stringshot"] },
+    { "species": "pidgey", "moves": ["wingattack", "quickattack", "doubleedge", "sandattack"] },
+    { "species": "pikachu", "moves": ["thunderbolt", "thunderwave", "quickattack", "surf"] }
+   ]
+  }
+ ]
+}

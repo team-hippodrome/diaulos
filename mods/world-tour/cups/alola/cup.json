@@ -1,0 +1,27 @@
+{
+ "format": 1, "type": "cup", "id": "alola-cup", "name": "ALOLA CUP", "version": "1.0.0",
+ "description": "Battles go by the rules of Generation 7.",
+ "rules": "gen7", "level": 50,
+
+ "rentals": [
+  { "species": "rowlet", "moves": ["leafblade", "peck", "synthesis", "suckerpunch"] },
+  { "species": "litten", "moves": ["flamethrower", "bite", "furyswipes", "swagger"] },
+  { "species": "popplio", "moves": ["surf", "moonblast", "icebeam", "sing"] },
+  { "species": "grubbin", "moves": ["bugbite", "crunch", "mudslap", "stringshot"] },
+  { "species": "pikipek", "moves": ["drillpeck", "rocksmash", "supersonic", "roost"] },
+  { "species": "togedemaru", "moves": ["zingzap", "ironhead", "spikyshield", "nuzzle"] }
+ ],
+
+ "trainers": [
+  {
+   "class": "TRAINER", "name": "ALOLA", "picture": 64,
+   "lines": { "before": "Welcome to Alola!", "win": "Come back any time!", "lose": "Good battle! Safe travels!" },
+   "team": [
+    { "species": "rowlet", "moves": ["leafblade", "peck", "synthesis", "suckerpunch"] },
+    { "species": "grubbin", "moves": ["bugbite", "crunch", "mudslap", "stringshot"] },
+    { "species": "pikipek", "moves": ["drillpeck", "rocksmash", "supersonic", "roost"] },
+    { "species": "togedemaru", "moves": ["zingzap", "ironhead", "spikyshield", "nuzzle"] }
+   ]
+  }
+ ]
+}

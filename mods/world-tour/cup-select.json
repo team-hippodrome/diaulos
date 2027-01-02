@@ -1,0 +1,53 @@
+{
+ "format": 1, "type": "cup-select", "id": "world-tour", "name": "WORLD TOUR", "version": "1.0.0",
+ "description": "Small cups, each at the place in the world its region is based on.",
+
+ "screens": [
+  {
+   "id": "world", "title": "WORLD TOUR", "picture": "world.png", "shape": "16:9",
+   "music": "music/Muriel-Nguyen-Xuan-Brahms-rhapsody-opus79-1.ogg",
+   "places": [
+    { "id": "kanto", "x": 1223, "y": 388, "name": "KANTO - Kanto, Japan",
+      "description": "The land around Tokyo.",
+      "divisions": [
+       { "name": "POKé BALL", "cup": "kanto-cup" },
+       { "name": "GREAT BALL", "cup": "kanto-great-cup", "description": "For Pokémon that have evolved." }
+      ],
+      "display": { "picture": "banners/kanto.png", "x": 1050, "y": 712 },
+      "next": { "up": "sinnoh", "left": "johto", "down": "alola", "right": "unova" } },
+    { "id": "johto", "x": 1143, "y": 409, "cup": "johto-cup", "name": "JOHTO - Kansai, Japan",
+      "description": "Osaka, Kyoto and Nara. Generation 2 rules.",
+      "display": { "picture": "banners/johto.png", "x": 1050, "y": 712 },
+      "next": { "up": "sinnoh", "left": "hoenn", "down": "alola", "right": "kanto" } },
+    { "id": "hoenn", "x": 842, "y": 569, "cup": "hoenn-cup", "name": "HOENN - Okinawa, Japan",
+      "description": "Japan's southern islands. Generation 3 rules.",
+      "display": { "picture": "banners/hoenn.png", "x": 1050, "y": 712 },
+      "next": { "up": "johto", "left": "paldea", "down": "alola", "right": "johto" } },
+    { "id": "sinnoh", "x": 1282, "y": 198, "cup": "sinnoh-cup", "name": "SINNOH - Hokkaido, Japan",
+      "description": "The cold north of Japan. Generation 4 rules.",
+      "display": { "picture": "banners/sinnoh.png", "x": 1050, "y": 712 },
+      "next": { "left": "galar", "down": "kanto", "right": "unova" } },
+    { "id": "unova", "x": 1685, "y": 477, "cup": "unova-cup", "name": "UNOVA - New York City",
+      "description": "New York and around. Generation 5 rules.",
+      "display": { "picture": "banners/unova.png", "x": 1050, "y": 712 },
+      "next": { "up": "sinnoh", "left": "kanto", "down": "alola", "right": "galar" } },
+    { "id": "kalos", "x": 184, "y": 438, "cup": "kalos-cup", "name": "KALOS - France",
+      "description": "Paris is its Lumiose City. Generation 6 rules.",
+      "display": { "picture": "banners/kalos.png", "x": 1050, "y": 712 },
+      "next": { "up": "galar", "left": "unova", "down": "paldea", "right": "hoenn" } },
+    { "id": "alola", "x": 1243, "y": 603, "cup": "alola-cup", "name": "ALOLA - Hawaii",
+      "description": "Four islands in the Pacific. Generation 7 rules.",
+      "display": { "picture": "banners/alola.png", "x": 1050, "y": 712 },
+      "next": { "up": "kanto", "left": "hoenn", "right": "unova" } },
+    { "id": "galar", "x": 152, "y": 372, "cup": "galar-cup", "name": "GALAR - England",
+      "description": "Great Britain, upside down. Generation 8 rules.",
+      "display": { "picture": "banners/galar.png", "x": 1050, "y": 712 },
+      "next": { "left": "unova", "down": "kalos", "right": "sinnoh" } },
+    { "id": "paldea", "x": 139, "y": 483, "cup": "paldea-cup", "name": "PALDEA - Spain",
+      "description": "The Iberian Peninsula. Generation 9 rules.",
+      "display": { "picture": "banners/paldea.png", "x": 1050, "y": 712 },
+      "next": { "up": "kalos", "left": "unova", "right": "hoenn" } }
+   ]
+  }
+ ]
+}

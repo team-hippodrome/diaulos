@@ -1,0 +1,28 @@
+{
+ "format": 1, "type": "cup", "id": "hoenn-cup", "name": "HOENN CUP", "version": "1.0.0",
+ "description": "Battles go by the rules of Generation 3.",
+ "rules": "gen3", "level": 50,
+
+ "rentals": [
+  { "species": "treecko", "moves": ["gigadrain", "quickattack", "slam", "leechseed"] },
+  { "species": "torchic", "moves": ["flamethrower", "slash", "quickattack", "sandattack"] },
+  { "species": "mudkip", "moves": ["surf", "icebeam", "takedown", "mudslap"] },
+  { "species": "wurmple", "moves": ["tackle", "poisonsting", "stringshot"] },
+  { "species": "taillow", "moves": ["aerialace", "quickattack", "facade", "doubleteam"] },
+  { "species": "plusle", "moves": ["thunderbolt", "quickattack", "thunderwave", "encore"] },
+  { "species": "minun", "moves": ["thunderbolt", "quickattack", "thunderwave", "charm"] }
+ ],
+
+ "trainers": [
+  {
+   "class": "TRAINER", "name": "HOENN", "picture": 64,
+   "lines": { "before": "Welcome to Hoenn!", "win": "Come back any time!", "lose": "Good battle! Safe travels!" },
+   "team": [
+    { "species": "treecko", "moves": ["gigadrain", "quickattack", "slam", "leechseed"] },
+    { "species": "wurmple", "moves": ["tackle", "poisonsting", "stringshot"] },
+    { "species": "taillow", "moves": ["aerialace", "quickattack", "facade", "doubleteam"] },
+    { "species": "plusle", "moves": ["thunderbolt", "quickattack", "thunderwave", "encore"] }
+   ]
+  }
+ ]
+}

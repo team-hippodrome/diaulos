@@ -1,0 +1,27 @@
+{
+ "format": 1, "type": "cup", "id": "kanto-great-cup", "name": "KANTO GREAT CUP", "version": "1.0.0",
+ "description": "Battles go by the rules of Generation 1.",
+ "rules": "gen1", "level": 50,
+
+ "rentals": [
+  { "species": "ivysaur", "moves": ["razorleaf", "bodyslam", "leechseed", "sleeppowder"] },
+  { "species": "charmeleon", "moves": ["flamethrower", "slash", "dig", "swordsdance"] },
+  { "species": "wartortle", "moves": ["surf", "icebeam", "bodyslam", "withdraw"] },
+  { "species": "butterfree", "moves": ["psychic", "megadrain", "sleeppowder", "stunspore"] },
+  { "species": "pidgeotto", "moves": ["wingattack", "quickattack", "doubleedge", "sandattack"] },
+  { "species": "raichu", "moves": ["thunderbolt", "thunderwave", "quickattack", "surf"] }
+ ],
+
+ "trainers": [
+  {
+   "class": "TRAINER", "name": "KANTO", "picture": 64, "music": 2,
+   "lines": { "before": "Back for more?", "win": "Come back any time!", "lose": "Good battle! Safe travels!" },
+   "team": [
+    { "species": "ivysaur", "moves": ["razorleaf", "bodyslam", "leechseed", "sleeppowder"] },
+    { "species": "butterfree", "moves": ["psychic", "megadrain", "sleeppowder", "stunspore"] },
+    { "species": "pidgeotto", "moves": ["wingattack", "quickattack", "doubleedge", "sandattack"] },
+    { "species": "raichu", "moves": ["thunderbolt", "thunderwave", "quickattack", "surf"] }
+   ]
+  }
+ ]
+}

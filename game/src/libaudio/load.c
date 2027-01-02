@@ -10,6 +10,7 @@
 #include "global.h"
 #include "audio_lib.h"
 #include "audio_functions.h"
+#include "mod_music.h" // PORT: Port_ModMusic_Started
 #include "language_rom.h" // PORT: the announcer of a European ROM (the Options' VOICE row)
 #include <stdlib.h>
 #include <string.h>
@@ -557,6 +558,9 @@ s32 AudioLoad_SyncInitSeqPlayerInternal(s32 playerIndex, s32 seqId, s32 arg2) {
     seqPlayer->delay = 0;
     seqPlayer->finished = FALSE;
     seqPlayer->playerIndex = playerIndex;
+    if (playerIndex == 0) {
+        Port_ModMusic_Started(seqId - 0x27); // PORT: a mod's music file can take the song's place (mod_music.h)
+    }
     return 0; // PORT: v0 held the last call's result; only AudioLoad_SyncInitSeqPlayer / AudioLoad_SyncInitSeqPlayerSkipTicks forward it and their
               // callers discard it
 }

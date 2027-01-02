@@ -1,0 +1,27 @@
+{
+ "format": 1, "type": "cup", "id": "kalos-cup", "name": "KALOS CUP", "version": "1.0.0",
+ "description": "Battles go by the rules of Generation 6.",
+ "rules": "gen6", "level": 50,
+
+ "rentals": [
+  { "species": "chespin", "moves": ["seedbomb", "bodyslam", "leechseed", "rollout"] },
+  { "species": "fennekin", "moves": ["flamethrower", "psybeam", "willowisp", "lightscreen"] },
+  { "species": "froakie", "moves": ["surf", "icebeam", "quickattack", "smokescreen"] },
+  { "species": "scatterbug", "moves": ["tackle", "stringshot", "bugbite"] },
+  { "species": "fletchling", "moves": ["acrobatics", "flail", "quickattack", "roost"] },
+  { "species": "dedenne", "moves": ["thunderbolt", "playrough", "nuzzle", "charm"] }
+ ],
+
+ "trainers": [
+  {
+   "class": "TRAINER", "name": "KALOS", "picture": 64,
+   "lines": { "before": "Welcome to Kalos!", "win": "Come back any time!", "lose": "Good battle! Safe travels!" },
+   "team": [
+    { "species": "chespin", "moves": ["seedbomb", "bodyslam", "leechseed", "rollout"] },
+    { "species": "scatterbug", "moves": ["tackle", "stringshot", "bugbite"] },
+    { "species": "fletchling", "moves": ["acrobatics", "flail", "quickattack", "roost"] },
+    { "species": "dedenne", "moves": ["thunderbolt", "playrough", "nuzzle", "charm"] }
+   ]
+  }
+ ]
+}
