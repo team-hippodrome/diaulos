@@ -45,7 +45,7 @@ The key is the name in lower case with only letters and digits (`KING COBRA` is 
 | `types`, `abilities`, `baseStats`, `weight`, `learnset` | as in Showdown; the simulator uses them |
 | `model` | `file` (.glb), `scale` (game units for one unit of the model, 1 if left out; the animals are 60 to 85), `hover` (game units) |
 | `animations` | `idle`, `hit`, `faint`, `physical` are required. Left out, `sleep` and `sendOut` are `idle`, `special` is `physical`, and `status` is `special` |
-| `moveAnimations` | a clip for one move, by the move's id |
+| `moveAnimations` | a clip for one move, by Showdown's id for it: `"skyuppercut": { "clip": "SkyUppercut", "impactFrame": 24 }`. Also for moves Stadium 2 lacks and for the mod's own, with or without an entry in `effects.json` |
 | `attachPoints` | the bones where effects start and land: `center` and `head` are required; `mouth`, `rightHand`, `leftHand`, `feet` (a list), `tail`, `body`, `headTop` |
 | `cry`, `sounds` | see [Cry and sounds](#cry-and-sounds) |
 | `modelEffects` | `showDuring` / `hideDuring`: a `mesh`, a `clip` and optional `frames` |
@@ -56,6 +56,10 @@ The key is the name in lower case with only letters and digits (`KING COBRA` is 
 An animation is `{ "clip": "Swing", "impactFrame": 27 }`. On `impactFrame` the attack lands. `faint` has a `thudFrame`
 instead, when the body meets the ground. `sendOut` and `faint` can have a `cryFrame`, when the cry starts; left out, it comes
 after as long as the basis's. Frames are counted 30 to a second.
+
+A move without a clip of its own plays `physical`, `special` or `status`, whichever it is; one of the mod's own moves first
+looks for the clip of its `base`. An id in `moveAnimations` that the mod's generation has no move for does nothing, and is
+named in the log.
 
 `PORT_MOD_STANCE=<name>` picks a stance for every mod that has it. The octopus and the king cobra have `float`, the hawk
 has `perch`.

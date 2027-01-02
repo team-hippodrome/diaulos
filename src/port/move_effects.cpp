@@ -5,6 +5,7 @@
 
 #include "effect_film.h"
 #include "mod_model.h"
+#include "mods.h"
 #include "move_effects.h"
 
 #include <algorithm>
@@ -38,6 +39,7 @@ constexpr unsigned kPsybeam = 0x3000;
 
 struct Bound {
     int move = 0; // 0: the record shows none
+    std::string id; // the move it is in the battle
     std::shared_ptr<const Show> show;
 };
 Bound gSlots[kSlots], gNow; // by record; the one on the screen
@@ -186,8 +188,8 @@ void Start(const Effect& effect) {
 
 namespace MoveEffects {
 
-void Bind(int slot, int move, std::shared_ptr<const Show> show) {
-    if (slot >= 0 && slot < kSlots) gSlots[slot] = { move, std::move(show) };
+void Bind(int slot, int move, const std::string& id, std::shared_ptr<const Show> show) {
+    if (slot >= 0 && slot < kSlots) gSlots[slot] = { move, id, std::move(show) };
 }
 
 int ChargeAnimation(const Show& show) {
@@ -222,6 +224,15 @@ extern "C" void Port_MoveEffects_Reset(void) {
 extern "C" int Port_MoveEffects_Motion(int move) {
     const Show* const show = Of(move);
     return show != nullptr ? show->motion : move;
+}
+
+extern "C" const void* Port_MoveEffects_Record(int move, int species, const void* record) {
+    static const bool trace = getenv("PORT_TRACE_MOVE_EFFECTS") != nullptr;
+    static std::array<unsigned char, 0x14> own;
+    std::memcpy(own.data(), record, own.size());
+    const bool changed = gNow.move == move && Mods::LaterMoveRecord(species, gNow.id, Port_MoveEffects_Motion(move), own.data());
+    if (trace) fprintf(stderr, "[effects] %s: clip %d, lands on frame %d\n", gNow.move == move ? gNow.id.c_str() : "?", own[0], own[11]);
+    return changed ? own.data() : record;
 }
 
 extern "C" int Port_MoveEffects_Camera(int move, int phase) {

@@ -423,7 +423,7 @@ class Player {
     // The move whose animation the records ask for
     uint8_t Shown() const {
         const uint8_t move = (uint8_t)mBattle.rules->ShownMove(mMove);
-        MoveEffects::Bind(sBattleSnapshotQueue[0x4D81], move, EffectsOfMove());
+        MoveEffects::Bind(sBattleSnapshotQueue[0x4D81], move, mBattle.rules->MoveId(mMove), EffectsOfMove());
         return move;
     }
     // A mod's own effects for it

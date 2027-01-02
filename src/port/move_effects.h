@@ -15,6 +15,7 @@ void Port_MoveEffects_Reset(void);               // a battle begins
 void Port_MoveEffects_RecordPresented(int slot); // its screen goes on to this record
 // What the move on the screen has from another one; `move` itself if it has nothing of its own
 int Port_MoveEffects_Motion(int move);            // its user's motion and the timing
+const void* Port_MoveEffects_Record(int move, int species, const void* record); // the user's animation record for that motion
 int Port_MoveEffects_Camera(int move, int phase); // 0 for a charge turn without one
 int Port_MoveEffects_Sound(int move, unsigned* cue);
 int Port_MoveEffects_Resources(int move, short* files); // the files it takes, with -1 behind the last; 0: the move's own
@@ -85,8 +86,8 @@ using Shows = std::map<std::string, std::shared_ptr<const Show>>; // by move
 Shows Read(const std::string& folder);
 const Effect* Find(unsigned number); // null: 0, or there is none
 
-// The record shows `move` of the game's like this (null: as the game has it)
-void Bind(int slot, int move, std::shared_ptr<const Show> show);
+// The record shows `move` of the game's for `id`, the simulator's, and like this (null: as the game has it)
+void Bind(int slot, int move, const std::string& id, std::shared_ptr<const Show> show);
 // The game's animation for the turn a move charges in (0x16 to 0x19); 0: it has no such turn
 int ChargeAnimation(const Show& show);
 

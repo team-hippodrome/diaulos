@@ -124,14 +124,10 @@ have, and the stats that the menus and the COM read all come from the rules. The
 They are played with stand-ins, and the simulator still decides everything about them:
 
 - A Pokémon without a model is shown as the Substitute doll: on the field, in the portraits, on the cards and in the
-<<<<<<< HEAD
-  results. Its name is cut to the ten letters the game has room for.
-- A move without an animation plays Pound's, unless a mod has [effects for it](MODS.md#a-moves-own-effects). A Pokémon with a model does its own Pound; the doll stands still while the
-=======
   results. Its name is cut to the ten letters the game has room for. The doll has no animations: when it is sent out or
   faints, it stands still for ten seconds (`STAND_IN_HOLD` in `fragment79_381170.c`).
-- A move without an animation plays Pound's. A Pokémon with a model does its own Pound; the doll stands still while the
->>>>>>> origin/modding-development
+- A move without an animation plays Pound's, unless a mod has [effects](MODS.md#a-moves-own-effects) or a
+  [clip](MODS.md#species) for it. A Pokémon with a model does its own Pound; the doll stands still while the
   effects play.
 - The move panels describe such a move with the simulator's own short description, in English, or
   with the `description` in a [`mod.json`](MODS.md#moves).

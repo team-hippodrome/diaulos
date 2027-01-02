@@ -78,6 +78,9 @@ bool LoadForShow(ShowPokemon& pokemon);
 // How `user`, by its id, shows a move (effects.json); null: as the game does. A mod changes a move the game has for its own
 // Pokémon only
 std::shared_ptr<const MoveEffects::Show> EffectsOf(const std::string& move, const std::string& user);
+// The record of 0x14 bytes `species` moves by in `move` (the simulator's id), for which it shows the game's move `shown`:
+// changed to its own animation for that move, or to the one for moves of that kind. false: it is right as it is
+bool LaterMoveRecord(int species, const std::string& move, int shown, unsigned char* record);
 // A file that a mod names, which has to be in its own folder (throws)
 std::string FileIn(const std::string& folder, const std::string& name);
 

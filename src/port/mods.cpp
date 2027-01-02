@@ -68,7 +68,8 @@ struct Mon {
     std::vector<Curve> curves;
     std::map<std::string, Animation> animations;
     Sounds sounds;
-    std::map<int, Animation> moveAnimations; // by the game's move whose animation is shown
+    std::map<int, Animation> moveAnimations; // for the game's moves, by number
+    std::map<std::string, Animation> laterMoveAnimations; // for moves it lacks and the mod's own, by the simulator's id
     float cameraDistance = 1, portraitScale = 1, portraitShift[3] = { 0, 0, 0 }, portraitTurn = 35;
 };
 
@@ -150,13 +151,6 @@ Animation ReadAnimation(const Model& model, const json& entry) {
     return a;
 }
 
-int MoveNumber(const Mod& mod, const std::string& id) {
-    const auto own = mod.moves.find(id);
-    const int number = ShowdownReplay::FindMove(own != mod.moves.end() ? own->second.at("base").get<std::string>() : id);
-    if (number < 1 || number > kMoves) Fail("the move \"" + id + "\" has no animation in the game");
-    return number;
-}
-
 // Without `mod` (the tech demo, src/tech_demo): the animations of single moves are left out, whose places are the game's
 void ReadModel(const fs::path& folder, const Mod* mod, const json& entry, Mon& mon) {
     static std::map<std::string, std::shared_ptr<Model>> files; // (kept: the renderer knows textures by their address)
@@ -192,9 +186,10 @@ void ReadModel(const fs::path& folder, const Mod* mod, const json& entry, Mon& m
     for (auto& a : animations.items()) mon.animations[a.key()] = ReadAnimation(model, a.value());
     for (auto& a : moveAnimations.items()) {
         if (mod == nullptr) break;
-        const int number = MoveNumber(*mod, a.key());
-        // (a move of the mod's shares its base's place, and goes first)
-        if (mod->moves.count(a.key()) || mon.moveAnimations.count(number) == 0) mon.moveAnimations[number] = ReadAnimation(model, a.value());
+        const Animation animation = ReadAnimation(model, a.value());
+        const int number = ShowdownReplay::FindMove(a.key());
+        if (number >= 1 && number <= kMoves) mon.moveAnimations[number] = animation;
+        else mon.laterMoveAnimations[Id(a.key())] = animation; // (Apply says if nobody knows it)
     }
     for (const char* looped : { "idle", "sleep" })
         if (mon.animations.count(looped)) model.loops[mon.animations[looped].clip] = true;
@@ -555,7 +550,13 @@ void Apply(ShowdownRules::Rules& rules) {
                 it = mod.moves.erase(it);
             }
         }
-        for (const Mon& mon : mod.species) rules.species[mon.id] = mon.rules;
+        for (const Mon& mon : mod.species) {
+            rules.species[mon.id] = mon.rules;
+            static std::set<std::string> said;
+            for (const auto& own : mon.laterMoveAnimations)
+                if (rules.moves.count(own.first) == 0 && rules.calledMoves.count(own.first) == 0 && said.insert(mod.id + "/" + mon.id + "/" + own.first).second)
+                    fprintf(stderr, "[mods] %s: %s has an animation for the move \"%s\", which does not exist in %s\n", mod.name.c_str(), mon.id.c_str(), own.first.c_str(), name.c_str());
+        }
     }
 }
 
@@ -739,15 +740,31 @@ static float MiddleOf(const Mon& mon) {
     return (low[1] + high[1]) / 2;
 }
 
+static const Animation& Named(const Mon& mon, const char* name, const Animation& instead) {
+    const auto it = mon.animations.find(name);
+    return it != mon.animations.end() ? it->second : instead;
+}
+
+// The one for a move that has none of its own
+static const Animation& AnimationFor(const Mon& mon, int power, bool isPhysical) {
+    const Animation& physical = Named(mon, "physical", mon.animations.at("idle"));
+    const Animation& special = Named(mon, "special", physical);
+    return power == 0 ? Named(mon, "status", special) : isPhysical ? physical : special;
+}
+
+static void SetImpact(unsigned char* record, const Animation& animation, int end, int impact) { // `end`, `impact`: the basis's
+    if (animation.impact < 0) return;
+    if (end != 0) record[10] = (unsigned char)std::clamp(end + animation.impact - impact, animation.impact, 255);
+    record[11] = (unsigned char)animation.impact;
+}
+
+static std::map<int, std::array<std::array<unsigned char, 2>, kMoves>> gBasisTimes; // by species: end and impact of its basis's moves
+
 extern "C" void Port_ModRecords(int species, unsigned char* records) {
     const Mon* mon = MonOf(species);
     if (mon == nullptr) return;
-    const auto named = [&](const char* name, const Animation& instead) {
-        const auto it = mon->animations.find(name);
-        return it != mon->animations.end() ? it->second : instead;
-    };
-    const Animation idle = mon->animations.at("idle"), sleep = named("sleep", idle), hit = named("hit", idle), faint = named("faint", idle), sendOut = named("sendOut", idle),
-                    physical = named("physical", idle), special = named("special", physical), status = named("status", special);
+    const Animation &idle = mon->animations.at("idle"), &sleep = Named(*mon, "sleep", idle), &hit = Named(*mon, "hit", idle), &faint = Named(*mon, "faint", idle),
+                    &sendOut = Named(*mon, "sendOut", idle), &physical = Named(*mon, "physical", idle), &special = Named(*mon, "special", physical);
     const float middle = MiddleOf(*mon);
     for (int row = 0; row < kRecords; row++) {
         unsigned char* r = records + row * kRecordSize;
@@ -756,7 +773,8 @@ extern "C" void Port_ModRecords(int species, unsigned char* records) {
             const uint8_t move = (uint8_t)(row + 1);
             const auto own = mon->moveAnimations.find(move);
             const int kind = gRules != nullptr && gRules->moveData[move] != nullptr ? gRules->moveData[move]->physical : -1;
-            a = own != mon->moveAnimations.end() ? &own->second : Move_GetPower(move) == 0 ? &status : (kind >= 0 ? kind != 0 : Move_GetType(move) < 20) ? &physical : &special;
+            a = own != mon->moveAnimations.end() ? &own->second : &AnimationFor(*mon, Move_GetPower(move), kind >= 0 ? kind != 0 : Move_GetType(move) < 20);
+            gBasisTimes[species][row] = { r[10], r[11] };
         } else if (row == 252) {
             a = &sendOut;
         } else if (row == 253 || row == 263) {
@@ -778,14 +796,45 @@ extern "C" void Port_ModRecords(int species, unsigned char* records) {
         if (row == 253 || row == 263) // the camera goes down with it, but not into the ground, if its basis falls from higher up
             for (int k : { 13, 17 }) r[k] = (unsigned char)(signed char)std::max<int>((signed char)r[k], -(int)middle);
         for (int k : { 15, 19 }) r[k] = (unsigned char)std::clamp(r[k] * mon->cameraDistance, 0.0f, 255.0f);
-        if (a->impact >= 0) {
-            if (r[10] != 0) r[10] = (unsigned char)std::clamp(r[10] + a->impact - r[11], a->impact, 255);
-            r[11] = (unsigned char)a->impact;
-        }
+        SetImpact(r, *a, r[10], r[11]);
         if (row == 252 && r[10] != 0) r[10] = (unsigned char)std::min<int>(r[10], mon->model->clips[a->clip].frames);
         if (row == 253 && a->thud >= 0) r[10] = (unsigned char)a->thud;
     }
 }
+
+namespace Mods {
+bool LaterMoveRecord(int species, const std::string& move, int shown, unsigned char* record) {
+    const Mon* mon = MonOf(species);
+    if (mon == nullptr || gRules == nullptr || shown < 1 || shown > kMoves || ShowdownReplay::FindMove(move) != 0) return false;
+    const auto times = gBasisTimes.find(species);
+    if (times == gBasisTimes.end()) return false;
+    const Animation* a = nullptr;
+    const auto own = mon->laterMoveAnimations.find(move);
+    if (own != mon->laterMoveAnimations.end()) a = &own->second;
+    for (const Mod& mod : gMods) { // a mod's move without one has its base's
+        const auto entry = mod.moves.find(move);
+        if (a != nullptr || entry == mod.moves.end() || mod.rules != "gen" + std::to_string(gRules->gen)) continue;
+        const std::string base = Id(entry->second.at("base"));
+        const auto game = mon->moveAnimations.find(ShowdownReplay::FindMove(base));
+        const auto later = mon->laterMoveAnimations.find(base);
+        if (game != mon->moveAnimations.end()) a = &game->second;
+        else if (later != mon->laterMoveAnimations.end()) a = &later->second;
+    }
+    if (a == nullptr) {
+        constexpr int kPound = 1; // what stands in for a move that looks like no other
+        if (shown != kPound && mon->moveAnimations.count(shown)) return false; // it looks like this one
+        auto rules = gRules->moves.find(move);
+        if (rules == gRules->moves.end() && (rules = gRules->calledMoves.find(move)) == gRules->calledMoves.end()) return false;
+        a = &AnimationFor(*mon, rules->second.power, rules->second.physical >= 0 ? rules->second.physical != 0 : rules->second.type < 20);
+    }
+    const auto& [end, impact] = times->second[shown - 1];
+    record[0] = (unsigned char)a->clip;
+    record[10] = end;
+    record[11] = impact;
+    SetImpact(record, *a, end, impact);
+    return true;
+}
+} // namespace Mods
 
 extern "C" void Port_ModView(int species, float* scales, float* closeUp) {
     const Mon* mon = MonOf(species);

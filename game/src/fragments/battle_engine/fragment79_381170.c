@@ -1162,12 +1162,9 @@ void BattleAnim_PlayMoveSfxOnly(ActivePokemon *arg0) {
 }
 
 /* Loads animation ID, event track, timing checkpoints, and attacker/defender anchor fields from cue table entry index. */
-void BattleAnim_ApplyAnimationRecord(ActivePokemon *arg0, s32 index) {
-    unk_D_84191210 *entry;
-
+static void Port_ApplyAnimationRecord(ActivePokemon *arg0, s32 index, const unk_D_84191210 *entry) { // PORT: with the record (was the function below)
     Port_XcheckAnimationRecord(arg0 == sSide0BattleActor, index);
 
-    entry = &arg0->animationRecords[index];
     arg0->unk_616 = entry->unk_00;
     arg0->unk_617 = *(u8 *)&entry->unk_01;
     arg0->unk_619 = entry->unk_0B[0];
@@ -1185,6 +1182,8 @@ void BattleAnim_ApplyAnimationRecord(ActivePokemon *arg0, s32 index) {
     ((ActivePokemon *)BattleActor_GetOpponent(arg0))->unk_62C = ((ActivePokemon *)BattleActor_GetOpponent(arg0))->animationRecords[index].unk_12;
     ((ActivePokemon *)BattleActor_GetOpponent(arg0))->unk_661 = ((ActivePokemon *)BattleActor_GetOpponent(arg0))->animationRecords[index].unk_13;
 }
+
+void BattleAnim_ApplyAnimationRecord(ActivePokemon *arg0, s32 index) { Port_ApplyAnimationRecord(arg0, index, &arg0->animationRecords[index]); }
 
 /* Selects the move's camera preset, assigns its model movement transform type unk_61F, and loads its cue record. */
 void BattleAnim_ConfigureMoveTransform(ActivePokemon *arg0) {
@@ -1208,7 +1207,7 @@ void BattleAnim_ConfigureMoveTransform(ActivePokemon *arg0) {
         else if (id == 0xBB) { arg0->unk_61F = 26; }
         else if (id == 0xC2) { arg0->unk_61F = 24; }
         else { arg0->unk_61F = 0xFF; }
-        BattleAnim_ApplyAnimationRecord(arg0, id - 1);
+        Port_ApplyAnimationRecord(arg0, id - 1, Port_MoveEffects_Record(arg0->unk_618, arg0->unk_658, &arg0->animationRecords[id - 1])); // PORT: a mod's Pokémon has its own for a move the game lacks
     }
 }
 
