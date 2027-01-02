@@ -24,6 +24,7 @@ void BattleAnimScript_Run(unsigned short script, unsigned short move);
 int Port_StartEffectCode(unsigned short word); // 0: a beam of this kind is there, so that one only has to add to it
 void BattleAnim_StartEffect4DoubleTextureTrail_Emit(void);
 uint64_t Port_RouteTick(void);
+void Gfx_GetDisplayListRange(void** list, s32* size); // what is written of this frame's own list
 }
 
 using namespace MoveEffects;
@@ -101,8 +102,13 @@ struct Painter {
         return to;
     }
 
-    // A list the commands call is the game's: they get a painted copy
+    // A list the commands call is the game's: they get a painted copy. Not so a place in the frame's own list, where the
+    // materials of a model branch to each other: that part is painted where it is, and its last branch is not set yet
     Gfx* Called(Gfx* list, int depth) {
+        void* own;
+        s32 size;
+        Gfx_GetDisplayListRange(&own, &size);
+        if ((uint8_t*)list >= (uint8_t*)own && (uint8_t*)list <= (uint8_t*)own + size) return list;
         constexpr size_t kLongest = 8192;
         size_t n = 0;
         while (n < kLongest && Op(list[n]) != (unsigned char)G_ENDDL && !(Op(list[n]) == (unsigned char)G_DL && (list[n].words.w0 >> 16 & 255) != 0)) n++;
