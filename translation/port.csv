@@ -7188,3 +7188,28 @@ PORT_DECOR_SUPER_FAMICOM,SUPER FAMICOM,SUPER FAMICOM,スーファミ,SUPER FAMIC
 PORT_DECOR_PIPPI_POSTER,PIPPI POSTER,PÓSTER PIPPI,PIPPIのポスター,PÔSTER PIPPI,PIPPI-POSTER,PIPPI 포스터,POSTER PIPPI,POSTER PIPPI,"My Room's list and the Mystery Gift girl: the Japanese version of a poster (an enhancement; it is the CLEFAIRY POSTER or JIGGLYPUFF POSTER in the Game Boy save). The poster itself reads PIPPI"
 PORT_DECOR_PURIN_POSTER,PURIN POSTER,PÓSTER PURIN,PURINのポスター,PÔSTER PURIN,PURIN-POSTER,PURIN 포스터,POSTER PURIN,POSTER PURIN,"My Room's list and the Mystery Gift girl: the Japanese version of a poster (an enhancement; it is the CLEFAIRY POSTER or JIGGLYPUFF POSTER in the Game Boy save). The poster itself reads PURIN"
 PORT_TYPE_FAIRY,FAIRY,HADA,フェアリー,FADA,FEE,페어리,FÉE,FOLLETTO,"The Fairy type, as the game writes the others (FIRE); only under battle rules that have it"
+PORT_GB_SAVE_CHANGED,"The Game Boy save has been
+modified by an external process
+and Diaulos cannot continue.
+Please restart Diaulos.","Un proceso externo ha modificado
+la partida de Game Boy y Diaulos
+no puede continuar.
+Reinicia Diaulos.","ゲームボーイの セーブデータが
+外部の プロセスによって
+変更されたため、続行できません。
+Diaulosを 再起動してください。","O save do Game Boy foi
+modificado por um processo
+externo e o Diaulos não pode
+continuar. Reinicie o Diaulos.","Der Game Boy-Spielstand wurde
+extern geändert. Diaulos kann
+nicht fortfahren.
+Bitte starte Diaulos neu.","외부 프로세스가
+게임보이 세이브를 변경하여
+Diaulos를 계속할 수 없습니다.
+Diaulos를 다시 시작해 주세요.","La sauvegarde Game Boy a été
+modifiée par un processus
+externe. Diaulos ne peut pas
+continuer. Relancez Diaulos.","Il salvataggio Game Boy è stato
+modificato da un processo
+esterno e Diaulos non può
+continuare. Riavvia Diaulos.","The Transfer Pak error screen, when another program changed the Game Boy save while the game was running. Game text: line breaks are real, up to 4 lines"

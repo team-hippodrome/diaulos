@@ -1,4 +1,5 @@
 #include "global.h"
+#include "DiaulosPort.h" // PORT: a Game Boy save another program changed
 #include "56F90.h"
 #include "585D0.h"
 #include "65820.h"
@@ -614,7 +615,9 @@ void GbPak_PollConnection(void) {
         if (osGbpakGetStatus(&gGbPakPfs[s_poll_port], &status) == 0) {
             D_80128560[s_poll_port] = 0;
         } else if (++D_80128560[s_poll_port] == 3) {
-            if (D_80128558 & (1 << s_poll_port)) {
+            // PORT: a save that another program changed stops the game in any case: a cartridge that is not in use would
+            // only vanish from the menus, without a word
+            if ((D_80128558 & (1 << s_poll_port)) || Port_GbSaveDisturbed(s_poll_port)) {
                 Game_ShutdownAndLoadFragment(s_poll_port, 1);
             } else {
                 D_80128557 &= ~(1 << s_poll_port);

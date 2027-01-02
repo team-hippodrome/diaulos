@@ -42,6 +42,16 @@ bool WriteNew(const fs::path& p, const uint8_t* data, size_t size, std::string& 
     if (!ok) { std::error_code ec; fs::remove(p, ec); error = "Could not finish writing: " + PathUtf8(p); }
     return ok;
 }
+constexpr size_t kWatchLimit = 1u << 20; // the largest Game Boy battery RAM is 128 KiB
+bool ReadAll(const fs::path& p, std::vector<uint8_t>& data) {
+    FILE* in = OpenFileUtf8(PathUtf8(p).c_str(), "rb");
+    if (!in) return false;
+    data.resize(kWatchLimit);
+    data.resize(fread(data.data(), 1, data.size(), in));
+    const bool ok = !ferror(in);
+    fclose(in);
+    return ok;
+}
 } // namespace
 
 bool WriteProtectedSave(const fs::path& source, const uint8_t* data, size_t size, std::string& error) {
@@ -83,6 +93,68 @@ bool WriteProtectedSave(const fs::path& source, const uint8_t* data, size_t size
 #endif
     backedUp.insert(path);
     return true;
+}
+
+bool SaveFileWatch::Stamp(fs::file_time_type& fileTime, uintmax_t& fileSize) const {
+    std::error_code ec;
+    if (!fs::is_regular_file(path, ec)) return false;
+    fileTime = fs::last_write_time(path, ec);
+    if (ec) return false;
+    fileSize = fs::file_size(path, ec);
+    return !ec;
+}
+
+const std::vector<uint8_t>& SaveFileWatch::Start(const fs::path& source) {
+    std::error_code ec;
+    path = fs::absolute(source, ec);
+    suspect = changed = false;
+    exists = Stamp(time, size); // before reading: a write in between shows up as a change
+    if (!ReadAll(path, known)) known.clear();
+    lastLook = std::chrono::steady_clock::now();
+    return known;
+}
+
+void SaveFileWatch::Wrote(const uint8_t* data, size_t length) {
+    known.assign(data, data + length);
+    exists = Stamp(time, size);
+    suspect = false;
+}
+
+bool SaveFileWatch::Changed() {
+    if (changed) return true;
+    const auto now = std::chrono::steady_clock::now();
+    if (now - lastLook < std::chrono::milliseconds(250)) return false;
+    lastLook = now;
+    return Look(false);
+}
+
+bool SaveFileWatch::ChangedNow() { return changed || Look(true); }
+
+bool SaveFileWatch::Look(bool now) {
+    fs::file_time_type newTime;
+    uintmax_t newSize = 0;
+    if (!Stamp(newTime, newSize)) { // no file: nothing to lose (or another program is just replacing it)
+        suspect = false;
+        return false;
+    }
+    const bool sameStamp = exists && newTime == time && newSize == size;
+    if (!now && sameStamp) {
+        suspect = false;
+        return false;
+    }
+    std::vector<uint8_t> data;
+    if (!ReadAll(path, data)) { // locked for a moment: look again later; only a file with a new time is not overwritten
+        return changed = now && !sameStamp;
+    }
+    if (exists && data == known) {
+        time = newTime;
+        size = newSize;
+        suspect = false;
+        return false;
+    }
+    changed = now || suspect;
+    suspect = true;
+    return changed;
 }
 
 void ReportSaveFailure(const std::string& error) { std::lock_guard<std::mutex> guard(failureMutex); if (saveFailure.empty()) saveFailure = error; }

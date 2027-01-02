@@ -1,4 +1,5 @@
 #include "global.h"
+#include <stdio.h>
 #include "fragment23.h"
 #include "44E70.h"
 #include "4F800.h"
@@ -11,6 +12,8 @@
 #include "3A00.h"
 #include "4EE50.h"
 #include "4420.h"
+#include "DiaulosPort.h" // PORT: Port_GbSaveDisturbed
+#include "language_rom.h" // PORT: Port_GameTextString
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 void UiTree_GetDrawOrigin(s16*);
@@ -256,6 +259,7 @@ s32 func_82A0083C(s32 arg0, UiNode *arg1) {
  * address into a base register. */
 
 static Vec2s sTextOrigin[1] = { 0 };
+static char sPortMessage[0x200]; // PORT
 
 // Widget callback. Mode 0 saves the position at +0x8 and stores
 // Font_GetHeight(+0x24) + D_82A018B4 at +0x26. Mode 1 sets flag 2 while
@@ -280,7 +284,15 @@ s32 func_82A0089C(s32 arg0, UiNode *arg1) {
                 arg1->status |= 2;
                 text->entry = sState.count - 1;
                 Text_FormatString(buffer, 0x200, text->archive, text->entry);
-                width = Text_CountLines(buffer);
+                // PORT: another program changed the Game Boy save while the game was running: the port's own message
+                // (with the tags of the archive's messages: line height 26, letter spacing 1)
+                if (Port_GbSaveDisturbed(sState.sel)) {
+                    snprintf(sPortMessage, sizeof(sPortMessage), "<LINE,26><DIST,1>%s", Port_GameTextString("PORT_GB_SAVE_CHANGED"));
+                    text->portText = sPortMessage;
+                    width = Text_CountLines((u8 *)sPortMessage);
+                } else {
+                    width = Text_CountLines(buffer);
+                }
                 diff = text->spacing * width - D_82A018B4;
                 arg1->x = sTextOrigin[i].x;
                 arg1->y = sTextOrigin[i].y - diff / 2;

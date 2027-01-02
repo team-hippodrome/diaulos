@@ -865,7 +865,11 @@ void func_815012FC(void* arg) {
                                 break;
                             }
                             emu->status &= ~1;
-                            osGbpakPower(&emu->pfs, 0);
+                            // PORT: an error here means that another program changed the save file (transfer_pak.cpp):
+                            // re-attaching the cartridge, as the "Unable to SAVE" screen asks, cannot help.
+                            if (osGbpakPower(&emu->pfs, 0) != 0) {
+                                goto disconnect;
+                            }
                             retries = 0x3C;
                             emu->unk_5D49 = 8;
                             goto retry;
