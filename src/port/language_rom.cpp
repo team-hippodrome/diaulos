@@ -1260,6 +1260,7 @@ static bool SwitchText(const std::string& code) {
     SetTextGbCharTable();
     SetNameOrders();
     Port_TextArchiveReload();
+    Port::ApplyAnnouncerVoice(); // (after the text: it is what the announcer voice says)
     return true;
 }
 
@@ -1271,7 +1272,6 @@ extern "C" void Port_TextLanguageSet(int choice) {
     }
     const std::string code = choices[choice] == "en" ? "" : choices[choice];
     if (!SwitchText(code)) return;
-    Port::ApplyAnnouncerVoice();
     CVarSetString("gPort.TextLanguage", code.c_str());
     CVarSave();
 }
@@ -2022,6 +2022,7 @@ std::string Port::AnnouncerScript(uint32_t id, const std::string& text, bool kan
     snprintf(row, sizeof row, "SUBTITLE_ANNOUNCER_%04X", (unsigned)id);
     const char* s = Port::FindPortString(row, text.c_str());
     if (s != nullptr && kana && text == "jp") s = Port::KanaString(row);
+    if (s != nullptr && gLang == nullptr && text == "pt" && PortugueseMovesOn()) return Port::PortugueseMovesInSubtitle(row, s);
     return s != nullptr ? s : "";
 }
 

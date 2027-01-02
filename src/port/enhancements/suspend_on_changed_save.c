@@ -6,13 +6,16 @@
 // again after a restart, from the start of the battle (the record has no place for a battle's turns).
 //
 // Only what that menu can suspend is: the Stadium cups and the Gym Leader Castle, whose drivers (Game_State08_Stadium,
-// Game_State09_GymLeaderCastle) call the hooks here.
+// Game_State09_GymLeaderCastle) call the hooks here. Like that menu, a run with a custom cup's Pokémon on the team is
+// left out: the save would hold only the number it has borrowed (src/port/mod_rentals.h). The custom cups keep their
+// own record (src/port/mod_cup_game.c).
 #include <stdio.h>
 
 #include "global.h"
 #include "6AA80.h"
 #include "517E0.h"
 #include "DiaulosPort.h"
+#include "mod_rentals.h"
 
 // 517E0.c; 517E0.h does not have them
 extern s32 Save_EnsureBankLoaded(s32 bank);
@@ -84,7 +87,8 @@ void Port_SuspendForChangedSave(int port) {
     s32 continues;
 
     sPoint = SUSPEND_NONE;
-    if (!Port_GbSaveDisturbed(port) || point == SUSPEND_NONE || D_8009DF70 == NULL || !HasTeam()) {
+    if (!Port_GbSaveDisturbed(port) || point == SUSPEND_NONE || D_8009DF70 == NULL || !HasTeam() ||
+        Port_ModRentals_OnTeam()) {
         return;
     }
     prep = (const u8*)D_8009DF70->unk_2C;

@@ -32,8 +32,8 @@ other battle stays the game's own.
 
 - Every Pokémon of the game stays where it is, in the list and on a Game Pak. The new ones come after them in both Pokédex orders,
   numbered from 252, and in their place in the A to Z.
-- They cannot be registered in a team that is saved, and a cup or castle run with one on the team cannot be suspended. If
-  Diaulos stops in such a battle, the battle cannot be resumed.
+- They cannot be registered in a team that is saved, and a cup or castle run with one on the team cannot be suspended, also not
+  when a changed Game Boy save stops the game. If Diaulos stops in such a battle, the battle cannot be resumed.
 - The "Uber rentals" can be on at the same time: Mewtwo, Mew, Lugia, Ho-Oh and Celebi are then in the list too, and can share
   a team with the new ones.
 - With cups of different rules files, only the Pokémon of the first such cup's rules are added.

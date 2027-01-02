@@ -4097,6 +4097,15 @@ PORT_DECOR_FAMICOM,ファミコン,
 PORT_DECOR_SUPER_FAMICOM,スーファミ,
 PORT_DECOR_PIPPI_POSTER,PIPPIの ポスター,
 PORT_DECOR_PURIN_POSTER,PURINの ポスター,
+PORT_SIMULATOR_TITLE,ポケモン ショーダウン,
+PORT_SIMULATOR_ASK,"この たいせんは ポケモン ショーダウンという
+シミュレーターが しんこうしますが
+まだ ここには ありません
+
+ダウンロードしますか?
+github.com/bike-noonwoodと nodejs.org
+(うごかすための Node.js)から とどきます
+ダウンロード: やく%d MB    ディスク: やく%d MB",
 PORT_GB_SAVE_CHANGED,"ゲームボーイの セーブデータが
 ほかの プログラムで かわったため、
 つづけられません。
