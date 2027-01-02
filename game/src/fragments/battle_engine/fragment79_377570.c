@@ -1,6 +1,7 @@
 #include "global.h"
 #include "enhancements/hue_choice.h" // PORT: LZ's shiny choice in battle
 #include "fragment79.h"
+#include "move_effects.h" // PORT: a mod's own move effects
 #include "641E0.h"
 #include "3E40.h"
 
@@ -332,6 +333,21 @@ void BattleAnimScript_CmdSetSingleAnchorMode(void) {
     sBattleAnimScriptCursor += 4;
 }
 
+// PORT: the commands that make something. A mod's effect may not want it, and starts it later; and the N64 went on with
+// nothing when none of the 64 emitters was free
+static void Port_RunScriptCommand(u8 command) {
+    s32 makes = (command >= 4 && command <= 8) || (command >= 13 && command <= 15), delay = 0, i = 0;
+    if (makes) {
+        while (i < 64 && (sParticleEmitterPool[i].flags & 1)) i++;
+        if (!Port_MoveEffects_WantsSpawn() || i == 64) {
+            sBattleAnimScriptCursor += sBattleAnimScriptCmdTable[command].size;
+            return;
+        }
+    }
+    sBattleAnimScriptCmdTable[command].callback();
+    if (makes && Port_MoveEffects_Current(&delay) != 0) sBattleAnimScriptEmitter->portWait = delay;
+}
+
 /* Executes bytecode move animation script sBattleAnimScriptTable[arg0] for move/event ID arg1 until a command sets the script cursor to NULL. */
 void BattleAnimScript_Run(u16 arg0, u16 arg1) {
     u8 *script;
@@ -342,9 +358,12 @@ void BattleAnimScript_Run(u16 arg0, u16 arg1) {
     script = sBattleAnimScriptCursor;
     if (script != NULL) {
         do {
-            sBattleAnimScriptCmdTable[*script].callback();
+            Port_RunScriptCommand(*script); // PORT: was the command's callback
             script = sBattleAnimScriptCursor;
         } while (script != NULL);
+        for (s32 i = 0; i < 64; i++) { // PORT: what this script made for a mod's effect
+            if (sParticleEmitterPool[i].portAnchorMode == 0xFF) sParticleEmitterPool[i].portAnchorMode = sBattleAnimSingleAnchorMode;
+        }
     }
 }
 

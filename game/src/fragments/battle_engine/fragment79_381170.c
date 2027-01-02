@@ -5,6 +5,7 @@
 #include "mod_sounds.h"
 #include "global.h"
 #include "fragment79.h"
+#include "move_effects.h" // PORT: a mod's own move effects
 #include "arena.h" // PORT: arena mods
 #include "port_endian.h"
 #include "24610.h"
@@ -1189,8 +1190,8 @@ void BattleAnim_ApplyAnimationRecord(ActivePokemon *arg0, s32 index) {
 void BattleAnim_ConfigureMoveTransform(ActivePokemon *arg0) {
     u8 id;
     if ((arg0->unk_7EC & 1) == 0) {
-        BattleAnim_SelectCameraPreset(sMainCamController, Port_ReadBE16(D_841849B6 + (arg0->unk_618 * 8))); // PORT: BE read (raw ROM bytes in the lifted sArenaOverviewCamPresets block; native reads gave 0x2800 for 40)
-        id = arg0->unk_618;
+        BattleAnim_SelectCameraPreset(sMainCamController, Port_ReadBE16(D_841849B6 + Port_MoveEffects_Camera(arg0->unk_618, PORT_EFFECTS_STARTUP) * 8)); // PORT: BE read (raw ROM bytes in the lifted sArenaOverviewCamPresets block; native reads gave 0x2800 for 40)
+        id = Port_MoveEffects_Motion(arg0->unk_618); // PORT: a mod's move may have another one's (was unk_618)
         if (id == 0x39) { arg0->unk_61F = 10; }
         else if (id == 0x42) { arg0->unk_61F = 4; }
         else if (id == 0x45) { arg0->unk_61F = 8; }
@@ -1200,14 +1201,14 @@ void BattleAnim_ConfigureMoveTransform(ActivePokemon *arg0) {
         else if (id == 0x6E && BattleScene_U16ArrayContains(arg0->displayObject.modelId, sWithdrawBuiltInShellSpecies, 6) == 0) {
             arg0->unk_61F = 12;
         }
-        else if (arg0->unk_618 == 0x7F) { arg0->unk_61F = 14; }
-        else if (arg0->unk_618 == 0xB9) { arg0->unk_61F = 25; }
-        else if (arg0->unk_618 == 0xE5) { arg0->unk_61F = 19; }
-        else if (arg0->unk_618 == 0x6B) { arg0->unk_61F = 9; }
-        else if (arg0->unk_618 == 0xBB) { arg0->unk_61F = 26; }
-        else if (arg0->unk_618 == 0xC2) { arg0->unk_61F = 24; }
+        else if (id == 0x7F) { arg0->unk_61F = 14; }
+        else if (id == 0xB9) { arg0->unk_61F = 25; }
+        else if (id == 0xE5) { arg0->unk_61F = 19; }
+        else if (id == 0x6B) { arg0->unk_61F = 9; }
+        else if (id == 0xBB) { arg0->unk_61F = 26; }
+        else if (id == 0xC2) { arg0->unk_61F = 24; }
         else { arg0->unk_61F = 0xFF; }
-        BattleAnim_ApplyAnimationRecord(arg0, arg0->unk_618 - 1);
+        BattleAnim_ApplyAnimationRecord(arg0, id - 1);
     }
 }
 
@@ -1229,13 +1230,15 @@ extern void Announcer_HandleMoveEvent(s32, s32, u32, s32);
 
 /* Advances a standard move's timeline: starts anim/announcer, triggers critical flash, VFX, camera shake, metallic env-map, movement transform, and completion. */
 void BattleAnim_UpdateMoveTimeline(ActivePokemon *arg0) {
+    // PORT: a mod's move moves and shakes like the ones it names (both were unk_618)
+    s32 motion = Port_MoveEffects_Motion(arg0->unk_618), camera = Port_MoveEffects_Camera(arg0->unk_618, PORT_EFFECTS_STARTUP);
     if (arg0->unk_7E8 == 0) {
         Announcer_HandleMoveEvent((u8)BattleActor_GetSideIndex(arg0), arg0->unk_618, arg0->displayObject.modelId, 0);
         BattleAnim_SetActorAnimation(arg0, arg0->unk_616);
         BattleAnim_SetActorEventTrack(arg0, arg0->unk_617);
         BattleAnim_SetActorEventFrame(arg0, arg0->unk_61B);
         BattleAnim_SetActorFrameWithVoice(arg0, arg0->unk_61B);
-        if (arg0->unk_618 == 185) BattleAnim_InitMovementByType(arg0, arg0->unk_61F);
+        if (motion == 185) BattleAnim_InitMovementByType(arg0, arg0->unk_61F);
         if (arg0->unk_618 == 173 && (((u16 (*)[8])(((u8 *)sActiveSnapshotPtr) + 16))[BattleActor_GetSideIndex(arg0)][0] & 7) != 0) BattleAnim_ApplySleepPose(arg0);
     }
     if (arg0->unk_7E8 == arg0->unk_620 && (sActiveSnapshotPtr->animFlags & 8) != 0) {
@@ -1249,12 +1252,12 @@ void BattleAnim_UpdateMoveTimeline(ActivePokemon *arg0) {
             BattleAnim_ResumeActorAnimation(arg0);
             BattleAnim_ReleaseOwnerPersistentEffects(arg0);
         }
-        if (arg0->unk_618 != 185 && arg0->unk_618 != 187) BattleAnim_InitMovementByType(arg0, arg0->unk_61F);
+        if (motion != 185 && motion != 187) BattleAnim_InitMovementByType(arg0, arg0->unk_61F);
         BattleCam_SetShakeAmplitude(0.0f);
-        if (arg0->unk_618 == 89 || arg0->unk_618 == 90) BattleCam_SetShakeAmplitude(45.0f);
-        if (arg0->unk_618 == 222 || arg0->unk_618 == 175 || arg0->unk_618 == 218 || arg0->unk_618 == 216) BattleCam_SetShakeAmplitude(55.0f);
-        if (arg0->unk_618 == 106) Model_SetEnvMapMode(&arg0->displayObject, 1);
-        if (BattleScene_U16ArrayContains(arg0->unk_618, sActorRenderFlag2Moves, 10) != 0) arg0->displayObject.unk_000.unk_02 |= 2;
+        if (camera == 89 || camera == 90) BattleCam_SetShakeAmplitude(45.0f);
+        if (camera == 222 || camera == 175 || camera == 218 || camera == 216) BattleCam_SetShakeAmplitude(55.0f);
+        if (motion == 106) Model_SetEnvMapMode(&arg0->displayObject, 1);
+        if (BattleScene_U16ArrayContains(motion, sActorRenderFlag2Moves, 10) != 0) arg0->displayObject.unk_000.unk_02 |= 2;
         if (arg0->unk_618 == 110) {
             if (BattleScene_U16ArrayContains(arg0->displayObject.modelId, sWithdrawBuiltInShellSpecies, 6) == 0) BattleAnim_TriggerMoveEffectAndSfx(arg0);
             else BattleAnim_PlayMoveSfxOnly(arg0);
@@ -1268,8 +1271,8 @@ void BattleAnim_UpdateMoveTimeline(ActivePokemon *arg0) {
             if ((sActiveSnapshotPtr->animFlags & 128) != 0) BattleAnim_TriggerMoveEffectAndSfx(arg0);
         } else BattleAnim_TriggerMoveEffectAndSfx(arg0);
     }
-    if (arg0->unk_619 + 15 == arg0->unk_7E8 && arg0->unk_618 == 243) Model_SetEnvMapMode(&arg0->displayObject, 2);
-    if (arg0->unk_619 + 1 == arg0->unk_7E8 && (arg0->unk_618 == 232 || arg0->unk_618 == 231 || arg0->unk_618 == 211)) Model_SetEnvMapMode(&arg0->displayObject, 2);
+    if (arg0->unk_619 + 15 == arg0->unk_7E8 && motion == 243) Model_SetEnvMapMode(&arg0->displayObject, 2);
+    if (arg0->unk_619 + 1 == arg0->unk_7E8 && (motion == 232 || motion == 231 || motion == 211)) Model_SetEnvMapMode(&arg0->displayObject, 2);
     if (BattleScene_U16ArrayContains(arg0->unk_618, sDelayedEventSignalMoves, 14) == 0) {
         if ((s32) arg0->unk_61A - 30 >= arg0->unk_619) {
             if (arg0->unk_619 == arg0->unk_7E8) BattleAnim_SignalPrimaryEventFlag(arg0);
@@ -1312,7 +1315,7 @@ void BattleAnim_UpdateMoveTimeline(ActivePokemon *arg0) {
             arg0->unk_7F4 &= 0xFFFE;
             arg0->unk_7F6 = 4;
             BattleAnim_FinishActorAction(arg0);
-            if (arg0->unk_618 == 185 || arg0->unk_618 == 104) arg0->displayObject.materialAlpha = 255;
+            if (motion == 185 || motion == 104) arg0->displayObject.materialAlpha = 255;
         }
     } else {
         if (arg0->unk_618 == 173 && (((u16 (*)[8])(((u8 *)sActiveSnapshotPtr) + 16))[BattleActor_GetSideIndex(arg0)][0] & 7) != 0) BattleAnim_LoopFullSleepAnim(arg0);
@@ -1324,12 +1327,12 @@ void BattleAnim_UpdateMoveTimeline(ActivePokemon *arg0) {
             arg0->unk_7F4 &= 0xFFFE;
             arg0->unk_7F6 = 4;
             BattleAnim_FinishActorAction(arg0);
-            if (arg0->unk_618 == 185 || arg0->unk_618 == 104) arg0->displayObject.materialAlpha = 255;
+            if (motion == 185 || motion == 104) arg0->displayObject.materialAlpha = 255;
         }
     }
-    if (arg0->unk_618 == 185) {
+    if (motion == 185) {
         if (arg0->unk_7E8 > 0) BattleAnim_UpdateMovementByType(arg0, arg0->unk_61F);
-    } else if (arg0->unk_618 == 187) {
+    } else if (motion == 187) {
         if (arg0->unk_619 + 51 == arg0->unk_7E8) BattleAnim_InitMovementByType(arg0, arg0->unk_61F);
         if (arg0->unk_7E8 >= arg0->unk_619 + 51) BattleAnim_UpdateMovementByType(arg0, arg0->unk_61F);
     } else {
@@ -1708,6 +1711,9 @@ void BattleAnim_ConfigureChargeMoveRecord(ActivePokemon *arg0) {
         if (sActiveSnapshotPtr->command == 0x19) {
             BattleAnim_SelectCameraPreset(sMainCamController, Port_ReadBE16((const u8 *)&sSkyAttackChargeCamPreset)); // PORT: BE read (raw ROM bytes in the lifted sArenaOverviewCamPresets block; native reads gave 0x2800 for 40)
         }
+        if (Port_MoveEffects_Camera(arg0->unk_618, PORT_EFFECTS_CHARGE) != 0) { // PORT
+            BattleAnim_SelectCameraPreset(sMainCamController, Port_ReadBE16(D_841849B6 + Port_MoveEffects_Camera(arg0->unk_618, PORT_EFFECTS_CHARGE) * 8));
+        }
         arg0->unk_61F = 0xFF;
         BattleAnim_ApplyAnimationRecord(arg0, index);
     }
@@ -1840,7 +1846,7 @@ void BattleAnim_SwapBeatUpAllyModel(ActivePokemon *arg0) {
         arg0->unk_7F6 = 1;
         arg0->unk_7E8 = 0;
         BattleAnim_SelectCameraPreset(sMainCamController,
-            Port_ReadBE16(D_841849B6 + (arg0->unk_618 << 3))); // PORT: BE read (raw ROM bytes in the lifted sArenaOverviewCamPresets block; native reads gave 0x2800 for 40)
+            Port_ReadBE16(D_841849B6 + Port_MoveEffects_Camera(arg0->unk_618, PORT_EFFECTS_STARTUP) * 8)); // PORT: BE read (raw ROM bytes in the lifted sArenaOverviewCamPresets block; native reads gave 0x2800 for 40)
         BattleAnim_SetMainCameraStageSet(arg0, 0);
 arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
     }
@@ -2011,16 +2017,17 @@ void BattleAnim_SetHitReactionDuration(ActivePokemon *arg0, s16 arg1) {
 
 /* Loads target hit-reaction timing/anchor fields, assigns target movement transform unk_61F, and selects the hit camera preset by command. */
 void BattleAnim_ConfigureAnimationCamera(ActivePokemon *arg0) {
+    s32 motion = Port_MoveEffects_Motion(arg0->unk_618); // PORT: a mod's move may have another one's (was unk_618)
     if (arg0->unk_7EC & 1) return;
-    arg0->unk_619 = arg0->animationRecords[arg0->unk_618 - 1].unk_07;
-    arg0->unk_61A = arg0->animationRecords[arg0->unk_618 - 1].unk_0A;
-    arg0->unk_620 = arg0->animationRecords[arg0->unk_618 - 1].unk_08;
+    arg0->unk_619 = arg0->animationRecords[motion - 1].unk_07;
+    arg0->unk_61A = arg0->animationRecords[motion - 1].unk_0A;
+    arg0->unk_620 = arg0->animationRecords[motion - 1].unk_08;
     arg0->unk_61C = arg0->animationRecords[254].unk_02;
     arg0->unk_61D = arg0->animationRecords[254].unk_03;
-    arg0->unk_628 = arg0->animationRecords[arg0->unk_618 - 1].unk_10;
-    arg0->unk_62A = arg0->animationRecords[arg0->unk_618 - 1].unk_11;
-    arg0->unk_62C = arg0->animationRecords[arg0->unk_618 - 1].unk_12;
-    arg0->unk_661 = arg0->animationRecords[arg0->unk_618 - 1].unk_13;
+    arg0->unk_628 = arg0->animationRecords[motion - 1].unk_10;
+    arg0->unk_62A = arg0->animationRecords[motion - 1].unk_11;
+    arg0->unk_62C = arg0->animationRecords[motion - 1].unk_12;
+    arg0->unk_661 = arg0->animationRecords[motion - 1].unk_13;
     if (arg0->unk_618 == 23 || arg0->unk_618 == 34) arg0->unk_61F = 15;
     else if (arg0->unk_618 == 205) arg0->unk_61F = 18;
     else if (BattleScene_U16ArrayContains(arg0->unk_618, sLassoSqueezeHitMoves, 10) != 0) arg0->unk_61F = 16;
@@ -2029,15 +2036,15 @@ void BattleAnim_ConfigureAnimationCamera(ActivePokemon *arg0) {
     switch (sActiveSnapshotPtr->command) {
     case 16: case 20: case 75: BattleAnim_SelectCameraPreset(sMainCamController, 40); break;
     case 17: sMainCamController->unk_98 = sCamPresetPoolStandard[Math_NextLcg() % 6]; break;
-    case 13: BattleAnim_SelectCameraPreset(sMainCamController, Port_ReadBE16(D_841849BA + arg0->unk_618 * 8)); break; // PORT: BE read (raw ROM bytes in the lifted sArenaOverviewCamPresets block; native reads gave 0x2800 for 40)
-    case 15: BattleAnim_SelectCameraPreset(sMainCamController, Port_ReadBE16(D_841849BA + arg0->unk_618 * 8)); break; // PORT: BE read (raw ROM bytes in the lifted sArenaOverviewCamPresets block; native reads gave 0x2800 for 40)
+    case 13: BattleAnim_SelectCameraPreset(sMainCamController, Port_ReadBE16(D_841849BA + Port_MoveEffects_Camera(arg0->unk_618, PORT_EFFECTS_IMPACT) * 8)); break; // PORT: BE read (raw ROM bytes in the lifted sArenaOverviewCamPresets block; native reads gave 0x2800 for 40)
+    case 15: BattleAnim_SelectCameraPreset(sMainCamController, Port_ReadBE16(D_841849BA + Port_MoveEffects_Camera(arg0->unk_618, PORT_EFFECTS_IMPACT) * 8)); break; // PORT: BE read (raw ROM bytes in the lifted sArenaOverviewCamPresets block; native reads gave 0x2800 for 40)
     case 21: sMainCamController->unk_98 = 3; break;
-    case 14: case 59: BattleAnim_SelectCameraPreset(sMainCamController, Port_ReadBE16(D_841849BA + arg0->unk_618 * 8)); break; // PORT: BE read (raw ROM bytes in the lifted sArenaOverviewCamPresets block; native reads gave 0x2800 for 40)
+    case 14: case 59: BattleAnim_SelectCameraPreset(sMainCamController, Port_ReadBE16(D_841849BA + Port_MoveEffects_Camera(arg0->unk_618, PORT_EFFECTS_IMPACT) * 8)); break; // PORT: BE read (raw ROM bytes in the lifted sArenaOverviewCamPresets block; native reads gave 0x2800 for 40)
     case 18: sMainCamController->unk_98 = 3; break;
-    case 11: BattleAnim_SelectCameraPreset(sMainCamController, Port_ReadBE16(D_841849BA + arg0->unk_618 * 8)); break; // PORT: BE read (raw ROM bytes in the lifted sArenaOverviewCamPresets block; native reads gave 0x2800 for 40)
-    case 12: BattleAnim_SelectCameraPreset(sMainCamController, Port_ReadBE16(D_841849BA + arg0->unk_618 * 8)); break; // PORT: BE read (raw ROM bytes in the lifted sArenaOverviewCamPresets block; native reads gave 0x2800 for 40)
+    case 11: BattleAnim_SelectCameraPreset(sMainCamController, Port_ReadBE16(D_841849BA + Port_MoveEffects_Camera(arg0->unk_618, PORT_EFFECTS_IMPACT) * 8)); break; // PORT: BE read (raw ROM bytes in the lifted sArenaOverviewCamPresets block; native reads gave 0x2800 for 40)
+    case 12: BattleAnim_SelectCameraPreset(sMainCamController, Port_ReadBE16(D_841849BA + Port_MoveEffects_Camera(arg0->unk_618, PORT_EFFECTS_IMPACT) * 8)); break; // PORT: BE read (raw ROM bytes in the lifted sArenaOverviewCamPresets block; native reads gave 0x2800 for 40)
     case 19: sMainCamController->unk_98 = 22; break;
-    default: BattleAnim_SelectCameraPreset(sMainCamController, Port_ReadBE16(D_841849BA + arg0->unk_618 * 8)); break; // PORT: BE read (raw ROM bytes in the lifted sArenaOverviewCamPresets block; native reads gave 0x2800 for 40)
+    default: BattleAnim_SelectCameraPreset(sMainCamController, Port_ReadBE16(D_841849BA + Port_MoveEffects_Camera(arg0->unk_618, PORT_EFFECTS_IMPACT) * 8)); break; // PORT: BE read (raw ROM bytes in the lifted sArenaOverviewCamPresets block; native reads gave 0x2800 for 40)
     }
 }
 
@@ -3726,7 +3733,7 @@ void BattleAnim_StartTransformMove(ActivePokemon *arg0) {
     if (BattleAnim_TryCommitLoadedResources(arg0)) {
         arg0->unk_7E8 = 0;
         BattleAnim_LoadTransformMoveParams(arg0);
-        BattleAnim_SelectCameraPreset(sMainCamController, Port_ReadBE16(D_841849B6 + arg0->unk_618 * 8)); // PORT: BE read (raw ROM bytes in the lifted sArenaOverviewCamPresets block; native reads gave 0x2800 for 40)
+        BattleAnim_SelectCameraPreset(sMainCamController, Port_ReadBE16(D_841849B6 + Port_MoveEffects_Camera(arg0->unk_618, PORT_EFFECTS_STARTUP) * 8)); // PORT: BE read (raw ROM bytes in the lifted sArenaOverviewCamPresets block; native reads gave 0x2800 for 40)
         BattleAnim_SetMainCameraStageSet(arg0, 0);
         BattleAnim_SetActorEventTrack(arg0, arg0->unk_617);
         BattleAnim_SetActorAnimation(arg0, arg0->unk_616);
@@ -3807,7 +3814,7 @@ void BattleAnim_StartSubstituteCreate(ActivePokemon *arg0) {
     arg0->unk_7E8 = 0;
     BattleAnim_PlayActorCueRecord(arg0, 0xFB);
     BattleAnim_SelectCameraPreset(sMainCamController,
-        Port_ReadBE16(D_841849B6 + (arg0->unk_618 << 3))); // PORT: BE read (raw ROM bytes in the lifted sArenaOverviewCamPresets block; native reads gave 0x2800 for 40)
+        Port_ReadBE16(D_841849B6 + Port_MoveEffects_Camera(arg0->unk_618, PORT_EFFECTS_STARTUP) * 8)); // PORT: BE read (raw ROM bytes in the lifted sArenaOverviewCamPresets block; native reads gave 0x2800 for 40)
     BattleAnim_SetMainCameraStageSet(arg0, 0);
     arg0->unk_7F6 = 1;
     Announcer_HandleMoveEvent(BattleActor_GetSideIndex(arg0) & 0xFF,

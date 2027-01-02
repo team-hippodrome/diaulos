@@ -3,6 +3,7 @@
 // PORT_MODS=<folder>[;<folder>...] loads mods from other places than <data>/mods. PORT_MOD_STANCE=<name> picks a stance
 // for every Pokémon that has one by that name.
 #include "mods.h"
+#include "move_effects.h"
 #include "announcer_voice.h"
 #include "mod_model.h"
 #include "mod_sounds.h"
@@ -76,6 +77,7 @@ struct Mod {
     std::vector<Mon> species;
     std::map<std::string, json> moves;
     std::map<std::string, Port::AnnouncerModLine> moveLines; // what the announcer says, by move
+    MoveEffects::Shows effects;                              // (effects.json)
 };
 
 std::vector<Mod> gMods;
@@ -340,7 +342,7 @@ Mod ReadMod(const fs::path& folder) {
     mod.folder = Utf8(folder);
     mod.rules = Must(file, "rules", "the mod");
     const json moves = file.value("moves", json::object()), species = file.value("species", json::object());
-    static const std::set<std::string> kKeys = { "base", "name", "type", "category", "power", "accuracy", "pp", "effectsFrom", "secondary", "announcer" };
+    static const std::set<std::string> kKeys = { "base", "name", "type", "category", "power", "accuracy", "pp", "effectsFrom", "secondary", "announcer", "animation" };
     for (auto& move : moves.items()) {
         const std::string name = Must(move.value(), "name", move.key());
         if (Id(name) != move.key()) Fail("the move \"" + move.key() + "\" has another name: \"" + name + "\"");
@@ -348,12 +350,14 @@ Mod ReadMod(const fs::path& folder) {
         Must(move.value(), "base", move.key());
         for (auto& key : move.value().items())
             if (kKeys.count(key.key()) == 0) Fail("the move \"" + move.key() + "\" has the key \"" + key.key() + "\", which is not known");
+        if (move.value().contains("animation")) fprintf(stderr, "[mods] %s: the \"animation\" of %s belongs in effects.json, and is not read here\n", mod.name.c_str(), move.key().c_str());
         mod.moves[move.key()] = move.value();
         if (move.value().contains("announcer")) {
             mod.moveLines[move.key()] = ReadLine(folder, move.value()["announcer"], move.key() + "'s announcer line");
         }
     }
     for (auto& mon : species.items()) mod.species.push_back(ReadSpecies(folder, mod, mon.key(), mon.value()));
+    mod.effects = MoveEffects::Read(mod.folder);
     return mod;
 }
 
@@ -634,6 +638,23 @@ std::vector<Port::AnnouncerModLine> AnnouncerLines() {
         }
     }
     return lines;
+}
+
+std::shared_ptr<const MoveEffects::Show> EffectsOf(const std::string& move, const std::string& user) {
+    std::shared_ptr<const MoveEffects::Show> found;
+    const bool known = ShowdownReplay::FindMove(move) != 0;
+    for (const Mod& mod : gMods) {
+        if (gRules == nullptr || mod.rules != "gen" + std::to_string(gRules->gen)) continue;
+        const auto show = mod.effects.find(move);
+        if (show == mod.effects.end()) continue;
+        if (std::any_of(mod.species.begin(), mod.species.end(), [&](const Mon& mon) { return mon.id == user; })) return show->second;
+        if (!known && found == nullptr) found = show->second;
+    }
+    return found;
+}
+
+std::string FileIn(const std::string& folder, const std::string& name) {
+    return Inside(fs::u8path(folder), name);
 }
 
 void BindMove(int number, const std::string& id) {

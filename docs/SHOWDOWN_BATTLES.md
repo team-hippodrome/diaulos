@@ -125,7 +125,7 @@ They are played with stand-ins, and the simulator still decides everything about
 
 - A Pokémon without a model is shown as the Substitute doll: on the field, in the portraits, on the cards and in the
   results. Its name is cut to the ten letters the game has room for.
-- A move without an animation plays Pound's. A Pokémon with a model does its own Pound; the doll stands still while the
+- A move without an animation plays Pound's, unless a mod has [effects for it](MODS.md#a-moves-own-effects). A Pokémon with a model does its own Pound; the doll stands still while the
   effects play.
 
 The game keeps a Pokémon and a move in one byte, so in a battle such a Pokémon or move borrows a number of the game's that

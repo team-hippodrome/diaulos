@@ -1,5 +1,6 @@
 #include "global.h"
 #include "fragment79.h"
+#include "move_effects.h" // PORT: a mod's own move effects
 #include "geo.h"
 
 /* mkdraft:BattleAnim_Initialize begin */
@@ -22,6 +23,7 @@ extern s32 sDigMoundEventPending;
 void BattleAnim_Initialize(void) {
     u8 *c = (u8 *)(&sBattleStageLightTints);
 
+    Port_MoveEffects_Reset(); // PORT
     sPrimaryAnimQueuedId = 0;
     sPrimaryAnimPending = 0;
     sSecondaryAnimPending = 0;
@@ -99,6 +101,28 @@ static u16 *Port_EffectList(s32 word) {
     return sMoveAnimWordLists[word - 0x8000];
 }
 
+// PORT: for src/port/move_effects.cpp: what a move plays in a phase (-1: it has no such phase), and the Pokémon that is for
+int Port_EffectWords(int move, int phase, unsigned short *words, int most) {
+    s32 value = phase == PORT_EFFECTS_IMPACT ? sMoveAnimRecords[move].mode2Word : sMoveAnimRecords[move].animWord;
+    s32 pair = phase != PORT_EFFECTS_IMPACT && !(value & 0x8000) && (value & 0x4000) != 0, count = 0;
+    const u16 *list;
+    if (phase == PORT_EFFECTS_CHARGE && !pair) return -1;
+    if (pair) value = Port_EffectPair(value)[phase == PORT_EFFECTS_CHARGE];
+    if (!(value & 0x8000)) {
+        words[0] = value;
+        return 1;
+    }
+    for (list = Port_EffectList(value); *list != 0 && count < most; list++) words[count++] = *list;
+    return count;
+}
+
+void Port_EffectOwner(f32 *place, int *yaw) {
+    place[0] = sBattleAnimCurrentOwner->displayObject.unk_024.x;
+    place[1] = 0.0f;
+    place[2] = sBattleAnimCurrentOwner->displayObject.unk_024.z;
+    *yaw = sBattleAnimCurrentOwner->displayObject.unk_01E.y;
+}
+
 /* Processes the pending primary move animation request sPrimaryAnimQueuedId according to phase mode sPrimaryAnimPhaseMode (0 attack, 1 charge, 2 impact), resolving list and indirect words. */
 void BattleAnim_ProcessPrimaryQueue(void) {
     s32 index;
@@ -106,6 +130,12 @@ void BattleAnim_ProcessPrimaryQueue(void) {
     s32 value;
 
     if (sPrimaryAnimPending == 0) return;
+    if (Port_MoveEffects_Play(sPrimaryAnimQueuedId, sPrimaryAnimPhaseMode == 2   ? PORT_EFFECTS_IMPACT // PORT
+                                                    : sPrimaryAnimPhaseMode == 1 ? PORT_EFFECTS_CHARGE
+                                                                                 : PORT_EFFECTS_STARTUP)) {
+        sPrimaryAnimPending = 0;
+        return;
+    }
     switch (sPrimaryAnimPhaseMode) {
     case 0:
         index = sPrimaryAnimQueuedId;
@@ -254,6 +284,12 @@ extern unk_D_84190074 *sParticleMatrixPool; // PORT: a pointer (was s32)
 // PORT: the effects in the world, without the flat ones on the screen. Their matrices go into a buffer of their own, or
 // the ordinary drawing after this would find its 364 places used up.
 extern Mtx *gPortMirrorMatrix; // 39C70.c
+// (behind Particle_RenderWorld: in the world, with the camera in the projection matrix)
+static void Port_DrawModEffects(void) {
+    Gfx *list = Port_MoveEffects_Models();
+    if (list != NULL) gSPDisplayList(D_800D0510++, list);
+}
+
 static void Port_DrawMirroredEffects(S1_unk_D_86002F34_00C *scene) {
     unk_D_84190074 *matrices = sParticleMatrixPool;
     s32 used = sParticleMatrixPoolIndex;
@@ -265,6 +301,7 @@ static void Port_DrawMirroredEffects(S1_unk_D_86002F34_00C *scene) {
     gSPMatrix(D_800D0510++, gPortMirrorMatrix, G_MTX_NOPUSH | G_MTX_MUL | G_MTX_PROJECTION);
     gSPDisplayList(D_800D0510++, sParticleRenderSetupDL);
     Particle_RenderWorld(scene);
+    Port_DrawModEffects();
     gSPDisplayList(D_800D0510++, sParticleRenderCleanupDL);
     sParticleMatrixPool = matrices;
     sParticleMatrixPoolIndex = used;
@@ -297,6 +334,7 @@ void BattleAnim_RenderPass(S1_unk_D_86002F34_00C *arg0, s32 arg1) { // PORT: a c
         gSPMatrix(D_800D0510++, PORT_PHYS(scene->unk_60.p_mtxf), G_MTX_NOPUSH | G_MTX_MUL | G_MTX_PROJECTION);
         gSPDisplayList(D_800D0510++, sParticleRenderSetupDL);
         Particle_RenderWorld(scene);
+        Port_DrawModEffects(); // PORT
         gSPDisplayList(D_800D0510++, sParticleRenderCleanupDL);
         // Projection matrix occupies the last 0x60 bytes of the 0x5BE0-byte buffer.
         guOrtho((Mtx *)((u8 *)sParticleMatrixPool + 0x5B80), 0.0f, 320.0f, 0.0f, 240.0f, -2.0f, 2.0f, 1.0f);

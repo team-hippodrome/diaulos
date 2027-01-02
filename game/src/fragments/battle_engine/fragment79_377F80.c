@@ -1,5 +1,6 @@
 #include "global.h"
 #include "fragment79.h"
+#include "move_effects.h" // PORT: a mod's own move effects
 #include "moves.h"
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
@@ -127,7 +128,7 @@ void BattleAnim_TriggerDigMoundEvent(s32 arg0) {
 }
 
 /* Stops active move animations by clearing emitters, active particles, and procedural effect callbacks, and triggering the Dig mound event if pending. */
-void BattleAnim_StopAllEffects(s32 arg0){ ParticleEmitter_ClearAll(); /* PORT: takes no argument */ Particle_ClearActiveForMoveEnd(arg0); BattleAnim_CleanupEffectCallbacks(arg0); BattleAnim_TriggerDigMoundEvent(arg0); }
+void BattleAnim_StopAllEffects(s32 arg0){ Port_MoveEffects_Stop(); /* PORT */ ParticleEmitter_ClearAll(); /* PORT: takes no argument */ Particle_ClearActiveForMoveEnd(arg0); BattleAnim_CleanupEffectCallbacks(arg0); BattleAnim_TriggerDigMoundEvent(arg0); }
 
 /* mkdraft:BattleAnim_ReleaseOwnerPersistentEffects begin */
 extern float sqrtf(float value);
@@ -387,12 +388,29 @@ void BattleAnim_StartProceduralEffect(s32 arg0) {
     sEffectCallbackSlotCursor += 1;
 }
 
+// PORT: starts code for a mod's effect (src/port/move_effects.cpp). The game never has the same one running twice, and a
+// second one shares everything with the first: it takes the first one's place. 0: a beam, which has room for another
+s32 BattleAnim_DispatchAnimWord(u16 arg0, u16 arg1);
+int Port_StartEffectCode(unsigned short word) {
+    s32 i, effect = word - ((word & MOVE_ANIM_WORD_EFFECT_PERSIST) ? MOVE_ANIM_WORD_EFFECT | MOVE_ANIM_WORD_EFFECT_PERSIST : MOVE_ANIM_WORD_EFFECT);
+    if (effect >= 30) return 1;
+    for (i = 0; i < 8; i++) {
+        if (sEffectUpdateCallbacks[i] != sProceduralEffectUpdateTable[effect]) continue;
+        if (effect == 0) return 0;
+        sEffectUpdateCallbacks[i] = NULL;
+        sEffectDrawCallbacks[i] = NULL;
+    }
+    BattleAnim_DispatchAnimWord(word, 0);
+    return 1;
+}
+
 /* mkdraft:BattleAnim_StartProceduralEffect end */
 
 /* mkdraft:BattleAnim_UpdateEffectCallbacks begin */
 void BattleAnim_UpdateEffectCallbacks(S1_unk_D_86002F34_00C *arg0) {
     s32 i;
 
+    Port_MoveEffects_Tick(); // PORT
     for (i = 0; i < 8; i++) {
         if ((sEffectUpdateCallbacks[i] != NULL) && (sEffectUpdateCallbacks[i]() != 0)) {
             sEffectUpdateCallbacks[i] = NULL;

@@ -639,6 +639,10 @@ void *PokeIcon_GetLoadedGeometry(SceneLoadContext *context) {
     return ((SceneProcessedModel *)context->loadedModel)->geometry[0];
 }
 
+// PORT: was 0x18000, which the game's largest move fills up to 87568 bytes. A mod's move can borrow from as many others as
+// the list of files has room for (15): the 15 largest are 819600 bytes
+#define EFFECT_FILES_SIZE 0xD0000
+
 SceneLoadContext *PokeIcon_AllocLoadContext(u32 flags) {
     SceneLoadContext *context = (SceneLoadContext *)main_pool_alloc(sizeof(SceneLoadContext), 1);
     s32 doubleBuffered;
@@ -661,7 +665,7 @@ SceneLoadContext *PokeIcon_AllocLoadContext(u32 flags) {
             }
         }
         if (flags & 2) {
-            context->backgroundBuffer = (void *)main_pool_alloc(0x18000, 1);
+            context->backgroundBuffer = (void *)main_pool_alloc(EFFECT_FILES_SIZE, 1);
         }
         if (flags & 0x10) {
             doubleBuffered = flags & 4;
@@ -835,7 +839,7 @@ s32 SceneLoader_RequestResourceListLoad(SceneLoadContext *arg0, intptr_t arg1, v
                 msg->data = arg2;
                 msg->source = arg1;
                 msg->destination = arg0->backgroundBuffer;
-                msg->size = 0x18000;
+                msg->size = EFFECT_FILES_SIZE;
                 osSendMesg(&D_80126F00, (OSMesg)msg, 1);
                 arg0->pending |= 2;
                 result = 1;

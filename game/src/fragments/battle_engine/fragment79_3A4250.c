@@ -5,6 +5,7 @@
 #include "enhancements/enhancements.h" // PORT: Earl's battle remarks (glc_extra_trainers.c)
 #include "global.h"
 #include "fragment79.h"
+#include "move_effects.h" // PORT: a mod's own move effects
 #include "enhancements/order_queue.h" // PORT: order queueing hooks
 #include "enhancements/combo_button.h" // PORT: combo button hooks
 #include "enhancements/cheats_battle.h" // PORT: the launcher's battle cheats
@@ -420,6 +421,7 @@ void BattleSnapshot_DequeueNext(void) {
     } else {
         sActiveSnapshot = sBattleSnapshotQueue.records[sBattleSnapshotQueue.readIndex];
         Port_EnhRecordPresented(sBattleSnapshotQueue.readIndex); // PORT: summary cards: which record sActiveSnapshot now holds
+        Port_MoveEffects_RecordPresented(sBattleSnapshotQueue.readIndex); // PORT: a mod's own move effects
         Port_BattleRecordShown(sBattleSnapshotQueue.readIndex); // PORT: and LZ's shiny choice beside its DVs
         PortCheat_RecordPresented(sBattleSnapshotQueue.readIndex); // PORT: cheat Status always good: the HUD drops a cured status
         BattleSnapshot_CheckSwitchInReset(&sActiveSnapshot);
@@ -1221,6 +1223,7 @@ void BattleSnapshot_FlushAllImmediate(void) {
             sBattleSnapshotQueue.readIndex = 0;
         }
         *destination = sBattleSnapshotQueue.records[sBattleSnapshotQueue.readIndex];
+        Port_MoveEffects_RecordPresented(sBattleSnapshotQueue.readIndex); // PORT: a mod's own move effects
         Port_BattleRecordShown(sBattleSnapshotQueue.readIndex); // PORT: LZ's shiny choice beside its DVs
     }
     BattleSnapshot_ApplySideChanges(destination);

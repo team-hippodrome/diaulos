@@ -346,6 +346,11 @@ typedef struct BattleEffectSpawn {
     /* 0x08 */ u8 flags;  // 1: in use
     /* 0x09 */ u8 kind;
     /* 0x0A */ s16 moveId;
+    // PORT: the mod's effect it belongs to (src/port/move_effects.h; 0: none), the frames that one waits, and its script's
+    // anchor mode (sBattleAnimSingleAnchorMode, which belongs to the last script run; 0xFF: that script is still running)
+    u32 portEffect;
+    s16 portWait;
+    u8 portAnchorMode;
 } BattleEffectSpawn; // N64 size 0xC
 extern BattleEffectSpawn *sParticleEmitterPool;
 extern BattleEffectSpawn *sBattleAnimScriptEmitter; // the spawn the script command being run made

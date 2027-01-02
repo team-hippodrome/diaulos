@@ -2,6 +2,8 @@
 #include "39C70.h"
 #include "interp_hooks.h"
 #include "mods.h" // PORT: Pokémon from outside the game
+#include "move_effects.h" // PORT: a mod's own move effects
+extern u32 Port_EffectOfModel(const void *node); // PORT: fragment79_373F70.c
 extern f32 Port_BattleActorSize(const void *node); // PORT: fragment79_381170.c
 
 
@@ -729,6 +731,7 @@ void Geo_NodeAnimatedPart(void *root) { // PORT: a node pointer (was s32)
     scaling = node->unk_24;
     Vec3f_FromVec3s((Vec3f *)&position, (Vec3s *)&node->unk_18);
     ModelAnim_EvaluateJointTransform(&position, &rotation, &scaling, node->unk_32 * 3);
+    Port_MoveEffects_TurnPart(node->unk_30, &rotation.x); // PORT: a mod's effect may turn a part
     if (node->unk_31 & 2) {
         MtxF_BuildTransform(&matrix, &position, &rotation, &scaling, &((S1_unk_D_86002F34_00C *)D_80094908)->unk_60.mtxf, &D_80124F68.matrices[D_80124F68.top]);
         D_80124F68.top++;
@@ -765,6 +768,7 @@ void Geo_NodeAnimatedPart(void *root) { // PORT: a node pointer (was s32)
     if (reuse == 0) {
         D_80124D68[node->unk_30] = D_80124F68.stack[D_80124F68.top]; // PORT: a pointer (was s32)
     }
+    Port_MoveEffects_PartAt(node->unk_30, D_80124F68.matrices[D_80124F68.top].mf[3]); // PORT: and start a beam there
     Geo_ProcessNodeChildren(root);
     D_80124F68.top--;
     if (pushed != 0) {
@@ -896,10 +900,15 @@ void Geo_NodeModelPart(void *root) {
             if (Port_ModPose(node, node->modelId, node->unk_040.unk_00, node->unk_040.unk_08 >> 16)) { // PORT
                 Port_DrawModModel(node);
             } else {
+                u32 effect = Port_EffectOfModel(node); // PORT: a mod's own effect is turned and painted
+                Gfx *start = D_800D0510;
                 if (node->modelId >= 0) {
                     ModelRenderer_AdvanceFrame(node);
                 }
+                Port_MoveEffects_DrawingModel(effect);
                 Geo_ProcessNodeChildren(root);
+                Port_MoveEffects_DrawingModel(0);
+                Port_MoveEffects_PaintList(effect, start, 1);
                 if (node->modelId >= 0) {
                     func_80070860(node);
                 }
