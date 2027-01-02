@@ -124,9 +124,17 @@ have, and the stats that the menus and the COM read all come from the rules. The
 They are played with stand-ins, and the simulator still decides everything about them:
 
 - A Pokémon without a model is shown as the Substitute doll: on the field, in the portraits, on the cards and in the
+<<<<<<< HEAD
   results. Its name is cut to the ten letters the game has room for.
 - A move without an animation plays Pound's, unless a mod has [effects for it](MODS.md#a-moves-own-effects). A Pokémon with a model does its own Pound; the doll stands still while the
+=======
+  results. Its name is cut to the ten letters the game has room for. The doll has no animations: when it is sent out or
+  faints, it stands still for ten seconds (`STAND_IN_HOLD` in `fragment79_381170.c`).
+- A move without an animation plays Pound's. A Pokémon with a model does its own Pound; the doll stands still while the
+>>>>>>> origin/modding-development
   effects play.
+- The move panels describe such a move with the simulator's own short description, in English, or
+  with the `description` in a [`mod.json`](MODS.md#moves).
 
 The game keeps a Pokémon and a move in one byte, so in a battle such a Pokémon or move borrows a number of the game's that
 neither team uses (`Rules::FindSpecies` and `FindMove` in `src/port/showdown_rules.cpp`). `suspend.json` keeps who has
@@ -172,6 +180,7 @@ A move in a rules file says only what is not as in Stadium 2, besides its type:
 | Key | What it is |
 | --- | --- |
 | `name` | For a move Stadium 2 does not have: what the screen calls it |
+| `description` | What the move panels say about a move that Stadium 2 does not have, or a mod's move based on this one |
 | `category` | `Physical` or `Special`. Without it the move's type decides, as before Gen 4 |
 | `power`, `accuracy` (in %), `pp` | As in Showdown, `pp` without PP Ups |
 | `effects` | Up to two of the game's effect numbers (pokecrystal's `move_effect_constants.asm`); 0 is none |

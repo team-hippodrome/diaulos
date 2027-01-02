@@ -201,6 +201,7 @@ static Move ReadMove(const json& entry) {
     const auto of255 = [&](const char* key) { return entry.contains(key) ? entry[key].get<int>() * 255 / 100 : -1; };
     Move move;
     move.name = entry.value("name", "");
+    move.description = entry.value("description", "");
     move.type = (uint8_t)TypeId(entry.at("type"));
     move.power = entry.value("power", -1);
     move.pp = entry.value("pp", -1);

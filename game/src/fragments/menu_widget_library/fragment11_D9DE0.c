@@ -1,6 +1,8 @@
 #include "mod_rentals.h" // PORT
+#include "showdown_battle.h" // PORT: a rules file's moves
 #include "global.h"
 #include "fragment11.h"
+#include "47580.h" // PORT
 #include "fairy_type.h" // PORT: the Fairy type of some battle rules
 
 extern Gfx *D_800D0510; // PORT: the display list head (was declared u32 here, which read half of the host pointer)
@@ -792,6 +794,7 @@ void func_81606304(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
     f32 ratio;
     s32 val;
     s32 width;
+    char wrapped[0x80]; // PORT
 
     idx = (u8)arg4;
     if (idx == 0) {} // FAKE
@@ -820,7 +823,11 @@ void func_81606304(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
             pct = (f32)(u32)Move_GetAccuracy(idx) * 100.0f / 255.0f;
             Font_Printf(arg0 + 0x95, arg1 + 0x26, "%s%s%3.0f", Text_GetString(0xD, 0x10), Text_GetString(0xD, 0x16), (f64)pct);
             Font_SetLineHeight(0x14);
-            Font_Printf(arg0 + 0xE, arg1 + 0x3E, Text_GetString(7, arg4 - 1));
+            if (Port_ShowdownBattle_MoveDescription(idx) != NULL) { // PORT: a rules file's move goes by the number of another (224: the widest of the game's)
+                Font_Printf(arg0 + 0xE, arg1 + 0x3E, "%s", Port_TextWrap(Port_ShowdownBattle_MoveDescription(idx), wrapped, sizeof(wrapped), 224, 3));
+            } else {
+                Font_Printf(arg0 + 0xE, arg1 + 0x3E, Text_GetString(7, arg4 - 1));
+            }
             Font_EndDraw();
             Fragment11_SetClippedScissor(&D_800D0510, 0, 0, 0x280, 0x1E0);
         }

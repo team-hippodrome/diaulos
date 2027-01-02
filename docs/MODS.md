@@ -87,10 +87,16 @@ A move is always another move with changes, and can take the effects of others. 
 ```json
 "fairypound": {
   "base": "pound", "name": "FAIRY POUND", "type": "Fairy",
+  "description": "20% chance to flinch. Power doubles if the foe is switching out.",
   "effectsFrom": ["pursuit"],
   "secondary": [{ "effect": "flinch", "chance": 20 }]
 }
 ```
+
+`description` is what the move panels say about the move, in battle and on the rental screens: at most three lines of 27
+letters, which the game breaks at the spaces itself. Without one it is
+Showdown's short description of the base move. To give a move of Showdown's that Stadium 2 lacks a text of your own, write an
+entry for it with itself as the base: `"bugbite": { "base": "bugbite", "name": "BUG BITE", "description": "..." }`.
 
 Other keys: `category`, `power`, `accuracy`, `pp`. If two moves in `effectsFrom` change the same thing, the simulator
 stops with an error that names it.

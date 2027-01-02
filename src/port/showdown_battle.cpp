@@ -26,6 +26,7 @@
 // PORT_SHOWDOWN_SCRIPT=<file> plays a battle written down before (tools/showdown_rules/sweep.mjs): its rules, teams and every
 // command. What is picked in the game does not count, and the program ends with the battle.
 #include "announcer_voice.h"
+#include "language_rom.h"
 #include "showdown_gimmicks.h"
 #include "showdown_battle.h"
 #include "showdown_legality.h"
@@ -1810,6 +1811,13 @@ const char* Port_ShowdownBattle_SpeciesName(int species) {
 
 const char* Port_ShowdownBattle_MoveName(int move) {
     return !sHidden && sRules.moveStandIns.count(move) ? sRules.moveData[move]->name.c_str() : nullptr;
+}
+
+const char* Port_ShowdownBattle_MoveDescription(int move) {
+    static std::string text;
+    if (sHidden || sRules.moveStandIns.count(move) == 0) return nullptr;
+    text = Port::GameText(sRules.moveData[move]->description);
+    return text.c_str();
 }
 
 const char* Port_ShowdownBattle_ItemName(int item) {
