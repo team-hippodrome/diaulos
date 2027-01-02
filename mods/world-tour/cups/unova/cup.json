@@ -1,0 +1,27 @@
+{
+ "format": 1, "type": "cup", "id": "unova-cup", "name": "UNOVA CUP", "version": "1.0.0",
+ "description": "Battles go by the rules of Generation 5.",
+ "rules": "gen5", "level": 50,
+
+ "rentals": [
+  { "species": "snivy", "moves": ["leafblade", "slam", "leechseed", "coil"] },
+  { "species": "tepig", "moves": ["flamethrower", "takedown", "bodyslam", "defensecurl"] },
+  { "species": "oshawott", "moves": ["surf", "xscissor", "icebeam", "razorshell"] },
+  { "species": "sewaddle", "moves": ["bugbite", "razorleaf", "stringshot"] },
+  { "species": "pidove", "moves": ["airslash", "quickattack", "roost", "swagger"] },
+  { "species": "emolga", "moves": ["thunderbolt", "acrobatics", "quickattack", "doubleteam"] }
+ ],
+
+ "trainers": [
+  {
+   "class": "TRAINER", "name": "UNOVA", "picture": 64,
+   "lines": { "before": "Welcome to Unova!", "win": "Come back any time!", "lose": "Good battle! Safe travels!" },
+   "team": [
+    { "species": "snivy", "moves": ["leafblade", "slam", "leechseed", "coil"] },
+    { "species": "sewaddle", "moves": ["bugbite", "razorleaf", "stringshot"] },
+    { "species": "pidove", "moves": ["airslash", "quickattack", "roost", "swagger"] },
+    { "species": "emolga", "moves": ["thunderbolt", "acrobatics", "quickattack", "doubleteam"] }
+   ]
+  }
+ ]
+}

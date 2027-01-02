@@ -4,6 +4,7 @@
 #include "global.h"
 #include "audio_lib.h"
 #include "audio_functions.h"
+#include "mod_music.h" // PORT: Port_ModMusic_Stopped
 
 // Same code as Majora's Mask AudioScript_GetScriptControlFlowArgument.
 s32 AudioScript_GetScriptControlFlowArgument(u8 **arg0, u8 arg1) {
@@ -314,6 +315,9 @@ void AudioScript_SequencePlayerDisable(SequencePlayer *seqPlayer) {
 
     seqPlayer->enabled = FALSE;
     seqPlayer->finished = TRUE;
+    if (seqPlayer == &gAudioContext.seqPlayers[0]) {
+        Port_ModMusic_Stopped(); // PORT: mod_music.h
+    }
 
     if (AudioLoad_IsSeqLoadComplete(seqPlayer->seqId)) {
         AudioLoad_SetSeqLoadStatus(seqPlayer->seqId, 3);

@@ -3,7 +3,9 @@
 // has the same number from the rental screen to the last battle.
 #include "mod_cups.h"
 #include "com_weights.h"
+#include "cup_select.h"
 #include "language_rom.h"
+#include "mod_music.h"
 #include "mod_rentals.h"
 #include "mods.h"
 #include "saved_mons.h"
@@ -76,6 +78,7 @@ struct Trainer {
     std::map<int, Line> lines; // by the game's place for them
     std::vector<Mon> team;
     ComWeights::Settings ai;
+    int music = 0; // mod_music.h
 };
 
 struct Cup {
@@ -228,12 +231,17 @@ Mon ReadMon(const json& entry, int level, const std::string& whose, Whose of) {
     return mon;
 }
 
-// A picture file of the cup's
-Face OwnFace(Cup& cup, const std::string& name) {
+// A file in the mod's folder, as a full path
+std::string OwnFile(const fs::path& folder, const std::string& name) {
     const fs::path file = fs::u8path(name);
     if (name.empty() || file.is_absolute() || file.has_root_name() || std::find(file.begin(), file.end(), "..") != file.end()) Fail("the file \"" + name + "\" is not in the mod's folder");
-    const auto path = (cup.folder / file).u8string();
-    const std::string full(path.begin(), path.end());
+    const auto path = (folder / file).u8string();
+    return std::string(path.begin(), path.end());
+}
+
+// A picture file of the cup's
+Face OwnFace(Cup& cup, const std::string& name) {
+    const std::string full = OwnFile(cup.folder, name);
     const auto at = std::find(cup.faces.begin(), cup.faces.end(), full);
     const int index = (int)(at - cup.faces.begin());
     if (at == cup.faces.end()) cup.faces.push_back(full);
@@ -270,7 +278,7 @@ void ReadLines(Cup& cup, const json& lines, Trainer& trainer) {
 }
 
 Trainer ReadTrainer(Cup& cup, const json& entry, int level, int index) {
-    static const std::set<std::string> kKeys = { "class", "name", "picture", "lines", "team", "ai" };
+    static const std::set<std::string> kKeys = { "class", "name", "picture", "music", "lines", "team", "ai" };
     Trainer trainer;
     trainer.name = Must(entry, "name", "trainer " + std::to_string(index + 1)).get<std::string>();
     Known(entry, kKeys, trainer.name);
@@ -285,6 +293,10 @@ Trainer ReadTrainer(Cup& cup, const json& entry, int level, int index) {
     for (const json& mon : Must(entry, "team", trainer.name)) trainer.team.push_back(ReadMon(mon, level, trainer.name, Whose::Trainer));
     if (trainer.team.size() < 3 || trainer.team.size() > 6) Fail(trainer.name + " has to have three to six Pokémon");
     if (std::count_if(trainer.team.begin(), trainer.team.end(), [](const Mon& mon) { return mon.extra.ace; }) > 3) Fail(trainer.name + " has more than three aces");
+    if (entry.contains("music")) {
+        const auto folder = cup.folder.u8string();
+        trainer.music = ModCups::ReadMusic(entry["music"], std::string(folder.begin(), folder.end()), trainer.name);
+    }
     if (entry.contains("ai")) trainer.ai = ComWeights::Read(entry["ai"], trainer.name);
     trainer.name = Port::GameText(trainer.name);
     return trainer;
@@ -486,7 +498,13 @@ void LoadAll() {
         for (const json& id : cleared)
             if (id.is_string()) gCleared.insert(id.get<std::string>());
     gMissing = ShowdownCup::Missing();
+    std::vector<std::string> folders;
     for (const std::string& name : Mods::Folders()) {
+        folders.push_back(name);
+        const auto own = CupSelect::CupFolders(name);
+        folders.insert(folders.end(), own.begin(), own.end());
+    }
+    for (const std::string& name : folders) {
         std::error_code error;
         const fs::path folder = fs::u8path(name);
         if (!fs::exists(folder / "cup.json", error)) continue;
@@ -507,6 +525,15 @@ void LoadAll() {
         ShowdownCup::Release();
         gCups.push_back(std::move(cup));
     }
+    CupSelect::Load(Mods::Folders(), [](const std::string& id, const std::string& folder) {
+        int found = -1;
+        for (size_t i = 0; i < gCups.size(); i++) {
+            if (gCups[i].id != id) continue;
+            if (gCups[i].folder.parent_path().parent_path() == fs::u8path(folder)) return (int)i;
+            if (found < 0) found = (int)i;
+        }
+        return found;
+    });
 }
 
 const Trainer* TrainerOf(int index) {
@@ -654,6 +681,11 @@ void Port_ComWeights_LogChosen(int side, const unsigned char* places) {
     if (log) fprintf(stderr, "[com] side %d brings %d %d %d\n", side, places[0] + 1, places[1] + 1, places[2] + 1);
 }
 
+int ModCups::ReadMusic(const json& music, const std::string& folder, const std::string& whose) {
+    if (!music.is_string()) return InRange(music, 1, MOD_MUSIC_SONGS, whose + "'s music");
+    return ModMusic::File(OwnFile(fs::u8path(folder), music));
+}
+
 int ModCups::LevelOf(int cup) {
     return gCups.at(cup).level;
 }
@@ -747,6 +779,11 @@ int Port_ModCup_Active(void) {
 
 const char* Port_ModCup_Arena(void) {
     return gPlaying != nullptr && !gPlaying->arena.empty() ? gPlaying->arena.c_str() : nullptr;
+}
+
+int Port_ModCup_Music(void) {
+    const Trainer* trainer = TrainerOf(gBattle);
+    return trainer != nullptr ? trainer->music : 0;
 }
 
 int Port_ModCup_Trainers(void) {
