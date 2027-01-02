@@ -27,6 +27,7 @@ int Port_ModCup_Begin(int cup, int resume); // 0: it cannot be played. resume: w
 void Port_ModCup_End(void);
 int Port_ModCup_Active(void);
 const char* Port_ModCup_Arena(void); // the id of the arena mod its battles are in. null: the game's own stage
+int Port_ModCup_Music(void); // the music of the battle's trainer (mod_music.h). 0: the game's own choice
 int Port_ModCup_Trainers(void);
 void Port_ModCup_SetBattle(int battle); // the trainer whose team is on the other side
 void Port_ModCup_Cleared(void);
@@ -83,6 +84,8 @@ void Port_CupSaves_Bring(int cup); // the next Port_ModCup_Begin of this cup has
 #include <string>
 #include <vector>
 
+#include <nlohmann/json_fwd.hpp>
+
 namespace ComWeights {
 struct Settings;
 }
@@ -91,6 +94,10 @@ struct Rules;
 }
 
 namespace ModCups {
+// "music" of a cup's trainer or a select screen: the number of one of the game's songs, or an .ogg file in the folder (mod_music.h).
+// Throws std::runtime_error
+int ReadMusic(const nlohmann::json& music, const std::string& folder, const std::string& whose);
+
 // What a Pokémon of the cup has that the game's rows do not hold
 struct Extra {
     std::string ability;

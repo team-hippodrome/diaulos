@@ -14,6 +14,7 @@ its Gyms. The picture is your own or one of Stadium 2's, and you say which place
 my-tour/
   cup-select.json
   world.png
+  world.ogg
   johto-banner.png
   cups/
     kanto/cup.json
@@ -35,7 +36,7 @@ shown is gray there, with the reason below it, and its cups are in the list.
   "description": "Two lines at most.",
   "screens": [
     {
-      "id": "world", "title": "CHOOSE A REGION", "picture": "world.png", "shape": "16:9",
+      "id": "world", "title": "CHOOSE A REGION", "picture": "world.png", "shape": "16:9", "music": "world.ogg",
       "places": [
         {
           "id": "kanto", "x": 1223, "y": 388, "name": "KANTO", "description": "The land around Tokyo.",
@@ -70,6 +71,7 @@ The first screen in the list is the one that opens. Each needs an `id`, `places`
 | `picture` | a .png or .jpg in the folder, of at most 8192 x 8192. It is scaled to fill `shape` |
 | `shape` | `"16:9"` or `"4:3"`. Left out, the one nearer to the picture's own. A picture of another shape is stretched |
 | `gamePicture` | instead of `picture`, one of the game's: `johto-castle`, `kanto-castle`, `elite-four` or `stadium` |
+| `music` | optional. The number of one of the game's songs, or an .ogg file in the folder, as for [a trainer](CUP_MODS.md#music). Left out, the main menu's song plays |
 | `places` | at least one. The cursor starts on the first |
 
 A 16:9 picture fills a widescreen window, and has bars above and below it in a 4:3 one. A 4:3 picture, as all of the game's are, has bars at
@@ -127,4 +129,4 @@ The log (`[cups]`) names places that nothing leads to.
 
 - Cups that open only once others are won. Every cup on a screen can be played from the start.
 - Pictures or animations for the divisions, in place of the text window.
-- Markers, a cursor or music of your own.
+- Markers or a cursor of your own.

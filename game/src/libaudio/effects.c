@@ -4,6 +4,7 @@
 #include "audio_lib.h"
 #include "audio_functions.h"
 #include "../../src/port/DiaulosPort.h" // PORT: Port_SoundPartGainQ15
+#include "mod_music.h" // PORT: Port_ModMusic_Gain
 
 // Same code as Majora's Mask AudioScript_SequenceChannelProcessSound (six layers in Stadium 2).
 void AudioScript_SequenceChannelProcessSound(SequenceChannel *channel, s32 recalculateVolume, s32 applyBend) {
@@ -87,6 +88,9 @@ static s32 Port_SeqPlayerGainQ15(SequencePlayer *seqPlayer, s32 *changed) {
         return 32768;
     }
     gain = Port_SoundPartGainQ15(sPart[index]);
+    if (index == 0 && Port_ModMusic_Gain(seqPlayer->fadeVolume)) { // a mod's music file is heard instead
+        gain = 0;
+    }
     if (gain != sLast[index]) {
         sLast[index] = gain;
         *changed = TRUE;

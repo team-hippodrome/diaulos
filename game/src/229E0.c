@@ -2,6 +2,7 @@
 #include "25B20.h"
 #include "26CC0.h"
 #include "enhancements/enhancements.h" // PORT: Port_RocketExecutive_Song
+#include "mod_music.h" // PORT: Port_ModMusic_Battle
 
 
 /* Returns the volume (0.0-1.0) of music id arg0: byte D_80090137[arg0] / 127, where a byte >= 0x80 redirects to
@@ -106,6 +107,7 @@ void Audio_PlayMusic(s32 arg0) {
                 }
                 arg0 = Port_RocketExecutive_Song(D_80090B94, D_80090B98, D_800900B0[index]); // PORT: enhancement (rocket_executive_music.c)
             }
+            arg0 = Port_ModMusic_Battle(arg0); // PORT: the music of a custom cup's trainer (mod_music.h)
             break;
         }
         if (arg0 != 0x3E) {

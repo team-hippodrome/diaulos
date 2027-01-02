@@ -60,7 +60,7 @@ struct Place {
 
 struct Screen {
     std::string id, title, image;
-    int gamePicture = -1;
+    int gamePicture = -1, music = 0;
     bool wide = false;
     std::vector<Place> places;
 };
@@ -164,7 +164,7 @@ Place ReadPlace(const json& entry, const std::string& folder, const std::string&
 }
 
 Screen ReadScreen(const json& entry, const std::string& folder, int index) {
-    static const std::set<std::string> kKeys = { "id", "title", "picture", "gamePicture", "shape", "places" };
+    static const std::set<std::string> kKeys = { "id", "title", "picture", "gamePicture", "shape", "music", "places" };
     Screen screen;
     screen.id = Must(entry, "id", "screen " + std::to_string(index + 1));
     const std::string what = "the screen \"" + screen.id + "\"";
@@ -184,6 +184,7 @@ Screen ReadScreen(const json& entry, const std::string& folder, int index) {
         if (shape != "16:9" && shape != "4:3") Fail(what + "'s \"shape\" has to be \"4:3\" or \"16:9\"");
         screen.wide = shape == "16:9";
     }
+    if (entry.contains("music")) screen.music = ModCups::ReadMusic(entry["music"], folder, what);
     std::set<std::string> ids;
     for (const json& place : Must(entry, "places", what)) {
         Place& read = screen.places.emplace_back(ReadPlace(place, folder, what));
@@ -461,7 +462,7 @@ void Port_CupSelect_Info(int index, CupSelectInfo* info) {
 
 void Port_CupSelect_Screen(int select, int index, CupSelectScreen* info) {
     const Screen& screen = gSelects.at(select).screens.at(index);
-    *info = { screen.title.empty() ? gSelects[select].name.c_str() : screen.title.c_str(), screen.gamePicture, (int)screen.places.size() };
+    *info = { screen.title.empty() ? gSelects[select].name.c_str() : screen.title.c_str(), screen.gamePicture, (int)screen.places.size(), screen.music };
 }
 
 void Port_CupSelect_Place(int select, int screen, int index, CupSelectPlace* info) {

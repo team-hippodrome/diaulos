@@ -55,6 +55,10 @@ To download the game, please see the [latest release](https://github.com/team-hi
 - The [libultraship contributors](https://github.com/Kenix3/libultraship).
 - [Harbour Masters](https://github.com/HarbourMasters) for the porting framework and tooling used by this project.
 
+## License
+
+Diaulos's own code is under the [MIT license](LICENSE). The music of the World Tour mod is not: see [its credits](mods/world-tour/README.md#credits).
+
 ---
 
 Part of the [R.A.I.D. (Retro AI Development) Community](https://discord.gg/tCpZzcFwv8)

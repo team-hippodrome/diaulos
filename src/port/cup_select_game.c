@@ -30,6 +30,7 @@ extern u8 StageContext_GetFadeMode(void);
 extern void StageFade_StartFromOpaque(s32);
 extern void StageFade_StartFromTransparent(s32);
 extern void Audio_PlayCue(u32 sound);
+extern void Audio_FadeOutMusic(s32 frames);
 extern void Font_DrawAlignedText(s32 x, s32 y, s32 mode, const char* text);
 extern void Font_SetActive(s32 a0, s32 a1);
 extern void Font_SetEnvColor(s32 r, s32 g, s32 b, s32 a);
@@ -46,6 +47,16 @@ static s32 sTimer;
 
 // Where the picture is on the 640 x 480 of the menu, and how large its pixels are there
 static f32 sX, sY, sSize;
+
+static s32 MusicOf(s32 index) {
+    CupSelectScreen screen;
+    Port_CupSelect_Screen(sSelect, index, &screen);
+    return screen.music;
+}
+
+void CupSelect_StartMusic(void) {
+    CupMenu_SetMusic(MusicOf(sScreen));
+}
 
 void CupSelect_Open(int select) {
     if (select != sSelect) {
@@ -65,6 +76,9 @@ static void GoTo(s32 screen, s32 place) {
     sNextScreen = screen;
     sNextPlace = place;
     sState = LEAVING;
+    if (MusicOf(screen) != MusicOf(sScreen)) {
+        Audio_FadeOutMusic(FADE);
+    }
     StageFade_StartFromTransparent(FADE);
 }
 
@@ -121,6 +135,7 @@ int CupSelect_Update(int* cup) {
         if (sState == LEAVING && StageContext_GetFadeMode() == 1) {
             sScreen = sNextScreen;
             sPlace = sNextPlace;
+            CupSelect_StartMusic();
             sState = ENTERING;
             StageFade_StartFromOpaque(FADE);
         } else if (sState == ENTERING && StageContext_GetFadeMode() == 0) {

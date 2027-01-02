@@ -21,6 +21,7 @@ typedef struct CupSelectScreen {
     const char* title; // the select's name if the screen has none
     int gamePicture;   // one of the game's (ResourceManager_LoadImage), or -1: its own (Port_CupSelect_Picture)
     int places;
+    int music; // mod_music.h. 0: the main menu's
 } CupSelectScreen;
 void Port_CupSelect_Screen(int select, int screen, CupSelectScreen* info);
 
@@ -68,6 +69,8 @@ enum { CUP_SELECT_STAYS, CUP_SELECT_BACK, CUP_SELECT_CUP };
 void CupSelect_Open(int select);      // shows its first screen, or the one the player left last
 int CupSelect_Update(int* cup);       // reads the pad. CUP_SELECT_CUP: A on a place with the cup in *cup
 void CupSelect_Draw(void);
+void CupSelect_StartMusic(void);      // that of the screen it is on
+void CupMenu_SetMusic(int music);     // (mod_cup_game.c) plays this from now on, if it does not already. 0: the main menu's
 void CupMenu_DrawLines(int y, const char* text); // (mod_cup_game.c) in the menu's panels, closer than the font has them
 
 #ifdef __cplusplus

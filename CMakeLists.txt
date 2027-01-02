@@ -348,7 +348,18 @@ add_library(port_os STATIC src/port/os_thread.cpp src/port/os_devices.cpp src/po
   src/port/sound_settings.cpp src/port/audio_hle.cpp src/port/jpeg_task.cpp src/port/gfx_translate.cpp src/port/mod_model.cpp src/port/arena_draw.cpp
   src/port/transfer_pak.cpp src/port/boot_scene.cpp src/port/gb_jp_save.cpp src/port/gb_kr_names.cpp src/port/gb_gen2_save.cpp src/port/gb_mon_origin.cpp src/port/gb_audio_out.cpp src/port/language_rom.cpp
   src/port/cheats.cpp src/port/announcer_voice.cpp src/port/announcer_system_voice.cpp src/port/announcer_tts.cpp
-  src/port/announcer_recordings.cpp src/port/mod_sounds.cpp)
+  src/port/announcer_recordings.cpp src/port/mod_sounds.cpp src/port/mod_music.cpp)
+# stb_vorbis, the .ogg decoder for the music of mods: the stb commit libultraship has stb_image.h from
+set(PORT_STB_VORBIS_DIR ${CMAKE_BINARY_DIR}/_deps/stb_vorbis)
+file(DOWNLOAD "https://raw.githubusercontent.com/nothings/stb/0bc88af4de5fb022db643c2d8e549a0927749354/stb_vorbis.c"
+  ${PORT_STB_VORBIS_DIR}/stb_vorbis.c
+  EXPECTED_HASH SHA256=4c7cb2ff1f7011e9d67950446b7eb9ca044f2e464d76bfbb0b84dd2e23e65636
+  TLS_VERIFY ON)
+add_library(stb_vorbis STATIC ${PORT_STB_VORBIS_DIR}/stb_vorbis.c)
+target_compile_definitions(stb_vorbis PRIVATE STB_VORBIS_NO_STDIO)
+target_compile_options(stb_vorbis PRIVATE -w)
+target_include_directories(stb_vorbis INTERFACE ${PORT_STB_VORBIS_DIR})
+target_link_libraries(port_os PRIVATE stb_vorbis)
 target_include_directories(port_os PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/src/port
   ${CMAKE_CURRENT_SOURCE_DIR}/src/port/sdk
@@ -383,7 +394,7 @@ if(ANDROID)
 else()
   find_path(PORT_SDL3_INCLUDE SDL3/SDL.h HINTS /opt/homebrew/include /usr/local/include)
   set_source_files_properties(src/port/audio_out.cpp src/port/gb_audio_out.cpp src/port/announcer_voice.cpp
-    src/port/announcer_system_voice.cpp src/port/announcer_tts.cpp src/port/mod_sounds.cpp PROPERTIES INCLUDE_DIRECTORIES "${PORT_SDL3_INCLUDE}")
+    src/port/announcer_system_voice.cpp src/port/announcer_tts.cpp src/port/mod_sounds.cpp src/port/mod_music.cpp PROPERTIES INCLUDE_DIRECTORIES "${PORT_SDL3_INCLUDE}")
 endif()
 target_link_libraries(port_os PRIVATE hippodrome_utils) # os_devices.cpp: the combo button
 target_link_libraries(diaulos PRIVATE port_os diaulos_game port_os)

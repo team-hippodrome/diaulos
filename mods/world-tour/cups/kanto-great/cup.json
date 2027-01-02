@@ -14,7 +14,7 @@
 
  "trainers": [
   {
-   "class": "TRAINER", "name": "KANTO", "picture": 64,
+   "class": "TRAINER", "name": "KANTO", "picture": 64, "music": 2,
    "lines": { "before": "Back for more?", "win": "Come back any time!", "lose": "Good battle! Safe travels!" },
    "team": [
     { "species": "ivysaur", "moves": ["razorleaf", "bodyslam", "leechseed", "sleeppowder"] },

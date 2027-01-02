@@ -22,6 +22,7 @@
 #include "enhancements/enhancements.h"
 #include "language_rom.h"
 #include "mod_cups.h"
+#include "mod_music.h"
 #include "showdown_battle.h"
 #include "simulator_setup.h"
 
@@ -31,6 +32,7 @@
 #define PRIME_CUP_RULES 12  // the game's rule set the cups' begins as
 #define CUP_STAGE 26        // the Prime Cup's
 #define CUP_MUSIC 8         // the Prime Cup's (func_8006A51C)
+#define MENU_SONG 0x25      // the main menu's (65820.c)
 
 extern u8 fragment15_ROM_START[];
 extern u8 fragment27_ROM_START[];
@@ -75,11 +77,13 @@ extern void Font_SetPrimColor(s32 r, s32 g, s32 b, s32 a);
 extern void Font_ResetDrawState(void);
 extern void Font_EndDraw(void);
 extern void Audio_ResetModeSelector(void);
+extern void Audio_ResetRequestId(void);
 
 static s32 sRequested;
 static s32 sCursor, sTop, sSuspended;
 static s32 sSelect = -1; // the select screen that is open (cup_select.h); -1: none
 static s32 sCup;         // the cup picked last, in the list or on a select screen
+static s32 sMusic;       // what the menu plays (mod_music.h); -1: nothing yet
 static s32 sOffered; // the simulator's download, once by itself
 // The player's saves for the cup, and the Pokémon in one of them (cup_saves.cpp)
 static s32 sSaveCount, sSaveCursor, sSaveTop, sMonCursor, sMonTop;
@@ -95,6 +99,13 @@ int Port_ModCups_Take(void) {
 }
 
 // ---- the menu ----
+
+void CupMenu_SetMusic(int music) {
+    if (music != sMusic) {
+        sMusic = music;
+        Port_ModMusic_Play(music, MENU_SONG);
+    }
+}
 
 static void FillRect(s32 x, s32 y, s32 w, s32 h, u16 rgba5551) {
     gDPPipeSync(D_800D0510++);
@@ -415,6 +426,7 @@ static s32 Update(s32 state, s32* picked) {
             if (select.problem[0] == '\0') {
                 sSelect = at;
                 CupSelect_Open(at);
+                CupSelect_StartMusic();
                 state = PICKING_PLACE;
             }
             Audio_PlayCue(select.problem[0] == '\0' ? 2 : 4);
@@ -424,6 +436,7 @@ static s32 Update(s32 state, s32* picked) {
         at = CupSelect_Update(&cup);
         if (at == CUP_SELECT_BACK) {
             sSelect = -1;
+            CupMenu_SetMusic(0);
             state = PICKING;
             Audio_PlayCue(3);
         } else if (at == CUP_SELECT_CUP) {
@@ -489,7 +502,13 @@ static s32 Pick(void) {
     Cont_EnableStickAsDpad(D_80087200);
     StageContext_Activate(config);
     sSuspended = Port_ModCups_Suspended();
-    Audio_SetModeBlocking(2, 0, 0); // the main menu's music
+    Audio_SetModeBlocking(2, 0, 0); // the main menu's sounds
+    sMusic = -1;
+    if (sSelect >= 0) {
+        CupSelect_StartMusic();
+    } else {
+        CupMenu_SetMusic(0);
+    }
     StageLoader_RunFrames(2);
     StageContext_SetClearColor(1); // black: the parade leaves the fades white
     StageFade_StartFromOpaque(5);
@@ -506,6 +525,7 @@ static s32 Pick(void) {
         }
         state = Update(state, &picked);
     } while (state != DONE);
+    Audio_ResetRequestId(); // (the main menu starts its song again)
     StageContext_Deactivate();
     Cont_ResetInputModes();
     func_80047610();

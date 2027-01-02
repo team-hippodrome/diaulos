@@ -5,6 +5,7 @@
  "screens": [
   {
    "id": "world", "title": "WORLD TOUR", "picture": "world.png", "shape": "16:9",
+   "music": "music/Muriel-Nguyen-Xuan-Brahms-rhapsody-opus79-1.ogg",
    "places": [
     { "id": "kanto", "x": 1223, "y": 388, "name": "KANTO - Kanto, Japan",
       "description": "The land around Tokyo.",
