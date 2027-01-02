@@ -1,0 +1,27 @@
+{
+ "format": 1, "type": "cup", "id": "paldea-cup", "name": "PALDEA CUP", "version": "1.0.0",
+ "description": "Battles go by the rules of Generation 9.",
+ "rules": "gen9", "level": 50,
+
+ "rentals": [
+  { "species": "sprigatito", "moves": ["seedbomb", "bite", "quickattack", "honeclaws"] },
+  { "species": "fuecoco", "moves": ["flamethrower", "bite", "hypervoice", "yawn"] },
+  { "species": "quaxly", "moves": ["surf", "wingattack", "aquajet", "workup"] },
+  { "species": "tarountula", "moves": ["bugbite", "headbutt", "stringshot", "block"] },
+  { "species": "wattrel", "moves": ["thunderbolt", "airslash", "quickattack", "roost"] },
+  { "species": "pawmi", "moves": ["thunderbolt", "dig", "quickattack", "nuzzle"] }
+ ],
+
+ "trainers": [
+  {
+   "class": "TRAINER", "name": "PALDEA", "picture": 64,
+   "lines": { "before": "Welcome to Paldea!", "win": "Come back any time!", "lose": "Good battle! Safe travels!" },
+   "team": [
+    { "species": "sprigatito", "moves": ["seedbomb", "bite", "quickattack", "honeclaws"] },
+    { "species": "tarountula", "moves": ["bugbite", "headbutt", "stringshot", "block"] },
+    { "species": "wattrel", "moves": ["thunderbolt", "airslash", "quickattack", "roost"] },
+    { "species": "pawmi", "moves": ["thunderbolt", "dig", "quickattack", "nuzzle"] }
+   ]
+  }
+ ]
+}

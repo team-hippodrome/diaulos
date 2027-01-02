@@ -1,0 +1,27 @@
+{
+ "format": 1, "type": "cup", "id": "sinnoh-cup", "name": "SINNOH CUP", "version": "1.0.0",
+ "description": "Battles go by the rules of Generation 4.",
+ "rules": "gen4", "level": 50,
+
+ "rentals": [
+  { "species": "turtwig", "moves": ["razorleaf", "crunch", "synthesis", "bodyslam"] },
+  { "species": "chimchar", "moves": ["flamethrower", "furyswipes", "facade", "slackoff"] },
+  { "species": "piplup", "moves": ["surf", "icebeam", "drillpeck", "bubblebeam"] },
+  { "species": "kricketot", "moves": ["bugbite", "growl", "bide"] },
+  { "species": "starly", "moves": ["aerialace", "quickattack", "doubleteam", "return"] },
+  { "species": "pachirisu", "moves": ["thunderbolt", "superfang", "quickattack", "sweetkiss"] }
+ ],
+
+ "trainers": [
+  {
+   "class": "TRAINER", "name": "SINNOH", "picture": 64,
+   "lines": { "before": "Welcome to Sinnoh!", "win": "Come back any time!", "lose": "Good battle! Safe travels!" },
+   "team": [
+    { "species": "turtwig", "moves": ["razorleaf", "crunch", "synthesis", "bodyslam"] },
+    { "species": "kricketot", "moves": ["bugbite", "growl", "bide"] },
+    { "species": "starly", "moves": ["aerialace", "quickattack", "doubleteam", "return"] },
+    { "species": "pachirisu", "moves": ["thunderbolt", "superfang", "quickattack", "sweetkiss"] }
+   ]
+  }
+ ]
+}

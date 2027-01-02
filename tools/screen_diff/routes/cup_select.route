@@ -1,0 +1,19 @@
+# Custom Cups -> World Tour (docs/CUP_SELECT_SCREENS.md): along its map, Kanto's divisions, then into the cup at Hawaii.
+# Run with --port-only --port-env "PORT_MODS=<full path of mods/world-tour>" (and PORT_SHOWDOWN_DIR, for the cups).
+@rng 1234
+2050
+50 START
+350
+50 A
+300 CL 200 shot:list
+A 60 shot:kanto
+A 30 shot:divisions
+DOWN 30 shot:division2
+B 30 UP 30 shot:sinnoh
+LEFT 30 shot:galar
+DOWN 30 shot:kalos
+DOWN 30 shot:paldea
+RIGHT 30 shot:hoenn
+RIGHT 30 RIGHT 30 RIGHT 30 shot:unova
+DOWN 30 shot:alola
+A 300 shot:entry

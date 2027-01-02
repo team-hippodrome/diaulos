@@ -17,6 +17,7 @@
 // order; the rate is printed as "[audio] rate"), plus <file>.frames with the VI frame of each buffer.
 #include <SDL3/SDL.h>
 #include "announcer_voice.h"
+#include "mod_music.h"
 #include "mod_sounds.h"
 #include "sound_settings.h"
 
@@ -315,13 +316,14 @@ int32_t port_osAiSetNextBuffer(void* buf, uint32_t size) {
     } else {
         gNext = size;
     }
-    // The announcer's line, if a speech engine says it, and the sounds of mods' Pokémon. On a copy: the driver reads its
+    // The announcer's line, if a speech engine says it, the sounds of mods' Pokémon and the music of mods. On a copy: the driver reads its
     // buffers back for its random numbers (AudioThread_NextRandom), which must not depend on them.
-    if (Port_AnnouncerVoice_Active() || Port_ModSounds_Active()) {
+    if (Port_AnnouncerVoice_Active() || Port_ModSounds_Active() || Port_ModMusic_Active()) {
         static std::vector<int16_t> mixed;
         mixed.assign((const int16_t*)buf, (const int16_t*)buf + size / 2);
         Port_AnnouncerVoice_Mix(mixed.data(), size / 4, gFreq);
         Port_ModSounds_Mix(mixed.data(), size / 4, gFreq);
+        Port_ModMusic_Mix(mixed.data(), size / 4, gFreq);
         buf = mixed.data();
     }
     Dump(buf, size);

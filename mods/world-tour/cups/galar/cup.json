@@ -1,0 +1,27 @@
+{
+ "format": 1, "type": "cup", "id": "galar-cup", "name": "GALAR CUP", "version": "1.0.0",
+ "description": "Battles go by the rules of Generation 8.",
+ "rules": "gen8", "level": 50,
+
+ "rentals": [
+  { "species": "grookey", "moves": ["razorleaf", "woodhammer", "uproar", "screech"] },
+  { "species": "scorbunny", "moves": ["flamethrower", "doublekick", "quickattack", "agility"] },
+  { "species": "sobble", "moves": ["surf", "uturn", "suckerpunch", "bind"] },
+  { "species": "blipbug", "moves": ["strugglebug", "stickyweb", "recover"] },
+  { "species": "rookidee", "moves": ["drillpeck", "uturn", "honeclaws", "powertrip"] },
+  { "species": "morpeko", "moves": ["aurawheel", "crunch", "quickattack", "partingshot"] }
+ ],
+
+ "trainers": [
+  {
+   "class": "TRAINER", "name": "GALAR", "picture": 64,
+   "lines": { "before": "Welcome to Galar!", "win": "Come back any time!", "lose": "Good battle! Safe travels!" },
+   "team": [
+    { "species": "grookey", "moves": ["razorleaf", "woodhammer", "uproar", "screech"] },
+    { "species": "blipbug", "moves": ["strugglebug", "stickyweb", "recover"] },
+    { "species": "rookidee", "moves": ["drillpeck", "uturn", "honeclaws", "powertrip"] },
+    { "species": "morpeko", "moves": ["aurawheel", "crunch", "quickattack", "partingshot"] }
+   ]
+  }
+ ]
+}
