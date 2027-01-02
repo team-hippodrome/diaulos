@@ -29,6 +29,7 @@ struct Move {
     std::vector<std::string> weights; // what else the COM weighs about it (com_weights.h)
     int looks = 0;                  // the game's move whose animation it has; 0: its own, or Pound's
     std::vector<int> failsOn;       // types its status does nothing to
+    std::string description;        // for one the game does not have: what the move panels say about it
 };
 
 struct Rules {

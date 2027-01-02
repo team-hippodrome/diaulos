@@ -178,6 +178,7 @@ function newRuleOf(dex, move) {
 	else if (rule.effects[0] === kNoEffect.Status && !kNoUse.includes(move.id)) throw new Error(`${move.id}: the COM would see no use in it`);
 	const fails = failsOn(dex, move);
 	if (fails.length) rule.failsOn = fails;
+	rule.description = dex.text.get(move).shortDesc.replaceAll('|', '/').replaceAll(' > ', ' over '); // (the game's font has no | and >)
 	return rule;
 }
 

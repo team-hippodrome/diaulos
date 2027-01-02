@@ -402,6 +402,7 @@ ShowdownRules::Move RulesOf(const std::string& id, const json& entry, const Show
         if (move.effects.empty()) move.effects = { Move_GetEffect(n) };
     }
     move.name = entry.at("name");
+    move.description.clear(); // (its base's, which the changes can make wrong)
     if (entry.contains("type")) {
         const int type = ShowdownRules::TypeId(entry["type"]);
         if (type < 0) Fail("the move \"" + id + "\" has no such type");
