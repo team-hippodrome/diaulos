@@ -69,6 +69,7 @@ int Port_ShowdownBattle_BaseStat(int species, int stat); // -1: the game's own
 // (null: the number is the game's own), and whether the Pokémon is shown as the Substitute's doll for want of a model
 const char* Port_ShowdownBattle_SpeciesName(int species);
 const char* Port_ShowdownBattle_MoveName(int move);
+const char* Port_ShowdownBattle_MoveDescription(int move); // the same for what the move panels say; "": nothing is known
 int Port_ShowdownBattle_NoModel(int species);
 const char* Port_ShowdownBattle_ItemName(int item); // (a Mega Stone or Z-Crystal)
 // A move that Taunt, a Choice item or the like forbids now, and the PP that the menu shows (HideDisabledPp)

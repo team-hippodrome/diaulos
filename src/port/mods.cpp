@@ -329,6 +329,26 @@ Mon ReadSpecies(const fs::path& folder, const Mod& mod, const std::string& id, c
     return mon;
 }
 
+// The move panels have room for three lines of 27 letters. They break the text at its spaces themselves
+void CheckDescription(const json& value, const std::string& id) {
+    constexpr size_t kLetters = 27, kLines = 3;
+    if (!value.is_string()) Fail("the description of the move \"" + id + "\" is not a text");
+    const std::string text = value;
+    if (text.find_first_of("<\\\n") != std::string::npos) Fail("the description of the move \"" + id + "\" cannot have <, \\ or line breaks");
+    size_t lines = 1, line = 0;
+    for (size_t at = 0; at < text.size();) {
+        const size_t end = std::min(text.find(' ', at), text.size());
+        const size_t letters = std::count_if(text.begin() + at, text.begin() + end, [](char c) { return (c & 0xC0) != 0x80; });
+        if (line > 0 && line + 1 + letters > kLetters) {
+            lines++;
+            line = 0;
+        }
+        line += (line > 0) + letters;
+        if (line > kLetters || lines > kLines) Fail("the description of the move \"" + id + "\" does not fit in three lines of 27 letters");
+        at = end + 1;
+    }
+}
+
 Mod ReadMod(const fs::path& folder) {
     std::ifstream in(folder / "mod.json", std::ios::binary);
     if (!in) Fail("there is no mod.json");
@@ -340,7 +360,7 @@ Mod ReadMod(const fs::path& folder) {
     mod.folder = Utf8(folder);
     mod.rules = Must(file, "rules", "the mod");
     const json moves = file.value("moves", json::object()), species = file.value("species", json::object());
-    static const std::set<std::string> kKeys = { "base", "name", "type", "category", "power", "accuracy", "pp", "effectsFrom", "secondary", "announcer" };
+    static const std::set<std::string> kKeys = { "base", "name", "type", "category", "power", "accuracy", "pp", "effectsFrom", "secondary", "announcer", "description" };
     for (auto& move : moves.items()) {
         const std::string name = Must(move.value(), "name", move.key());
         if (Id(name) != move.key()) Fail("the move \"" + move.key() + "\" has another name: \"" + name + "\"");
@@ -348,6 +368,7 @@ Mod ReadMod(const fs::path& folder) {
         Must(move.value(), "base", move.key());
         for (auto& key : move.value().items())
             if (kKeys.count(key.key()) == 0) Fail("the move \"" + move.key() + "\" has the key \"" + key.key() + "\", which is not known");
+        if (move.value().contains("description")) CheckDescription(move.value()["description"], move.key());
         mod.moves[move.key()] = move.value();
         if (move.value().contains("announcer")) {
             mod.moveLines[move.key()] = ReadLine(folder, move.value()["announcer"], move.key() + "'s announcer line");
@@ -402,6 +423,7 @@ ShowdownRules::Move RulesOf(const std::string& id, const json& entry, const Show
         if (move.effects.empty()) move.effects = { Move_GetEffect(n) };
     }
     move.name = entry.at("name");
+    move.description = entry.value("description", move.description); // (else Showdown's, of its base)
     if (entry.contains("type")) {
         const int type = ShowdownRules::TypeId(entry["type"]);
         if (type < 0) Fail("the move \"" + id + "\" has no such type");

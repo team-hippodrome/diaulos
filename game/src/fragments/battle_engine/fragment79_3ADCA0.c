@@ -2117,12 +2117,17 @@ extern s32 Font_DrawString(u8 *state, s32 x, s32 y, const char *text, s32 draw);
 extern void Font_SetEnvColor(s32, s32, s32, s32);
 extern void Font_SetLineHeight(s32);
 
+// PORT: the room for a description in the move detail panel: three lines as wide as the widest of the game's own
+#define MOVE_DETAIL_WIDTH 166
+#define MOVE_DETAIL_LINES 3
+
 /* Draws the selected move's name and drop-shadowed cached description string inside widget 10. */
 void BattleUi_DrawMoveDetailText(BattlePanel *arg0)
 {
     u8 id;
     u8 *text; // PORT: a pointer (was s32)
     u8 index;
+    char wrapped[0x80]; // PORT
 
     index = ((u8 *)arg0)[1];
     id = (*(s32 *)((u8 *)arg0 + 4) + ((u8 *)sBattleActiveMons[index]))[5];
@@ -2131,6 +2136,10 @@ void BattleUi_DrawMoveDetailText(BattlePanel *arg0)
     // PORT: the 2026-12-03 decomp-sync merge (1bbee97) turned this call into a local prototype, so text
     // was never set and the move-info panel drew from a stale register (crash on Windows).
     text = BattleUi_GetCachedMoveDescription(id);
+    // PORT: a rules file's move goes by the number of another, whose description is not its own
+    if (Port_ShowdownBattle_MoveDescription(id) != NULL) {
+        text = (u8 *)Port_TextWrap(Port_ShowdownBattle_MoveDescription(id), wrapped, sizeof(wrapped), MOVE_DETAIL_WIDTH, MOVE_DETAIL_LINES);
+    }
     Font_SetLineHeight(D_84186CD0);
     Font_SetEnvColor(20, 20, 20, 255);
     Font_DrawString(sBattleHudFontHandle, arg0->x + D_84186CC8 + 1, arg0->y + D_84186CCC + 1, text, 1);

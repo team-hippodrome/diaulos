@@ -3346,6 +3346,29 @@ void BattleAnim_ClampFaintFinalFrame(ActivePokemon *arg0) {
     }
 }
 
+// PORT: the Substitute's doll stands in for a Pokémon without a model, and has no animation to be sent out or faint with:
+// both were over at once. It stands still this long instead (10 s, at the battle's 30 frames a second)
+#define STAND_IN_HOLD 300
+
+static s32 Port_StandInHold(ActivePokemon *arg0) {
+    return arg0->unk_65C == 0xFC ? STAND_IN_HOLD : 0; // (not for a Substitute in front of a Pokémon)
+}
+
+static s32 sPortRevealHeld;
+
+static void Port_StartReveal(ActivePokemon *arg0) {
+    sPortRevealHeld = 0;
+    BattleAnim_PlayActorCueRecord(arg0, 252);
+}
+
+// Whether arg0's send-out animation is over; asked once a frame until it is
+static s32 Port_RevealIsOver(ActivePokemon *arg0) {
+    if (Port_StandInHold(arg0) == 0) return ModelAnim_IsFinished(&arg0->displayObject);
+    if (sPortRevealHeld++ >= Port_StandInHold(arg0)) return 1;
+    BattleSnapshot_SetDuration(800); // (it would end the sequence)
+    return 0;
+}
+
 /* Selects one of three faint camera presets from sFaintCamPresetPool and loads faint thud/recall cue frames (unk_619, unk_61A, unk_620) from unk_2D4[253] when not in debug step mode. */
 void BattleAnim_InitFaintTimingAndCamera(ActivePokemon *arg0) {
     extern u8 sFaintCamPresetPool;
@@ -3404,7 +3427,7 @@ void BattleAnim_StartFaintAnimation(ActivePokemon *arg0) {
     Audio_PlayCry(arg0->unk_658, 1);
     BattleAnim_InitFaintTimingAndCamera(arg0);
     arg0->unk_7E8 = 0;
-    BattleSnapshot_SetDuration(0x258);
+    BattleSnapshot_SetDuration(0x258 + Port_StandInHold(arg0)); // PORT: the hold
     if (sMainCamController->unk_98 != 0x21) BattleAnim_SetMainCameraStageSet(arg0, 0xB);
     arg0->unk_7EA = 0;
     BattleAnim_PlayActorCueRecord(arg0, 0xFD);
@@ -3444,7 +3467,7 @@ void BattleAnim_UpdateFaintSequence(ActivePokemon *arg0) {
                 }
                 BattleAnim_SignalSecondaryEventFlag(arg0);
             }
-            if (arg0->unk_61A == arg0->unk_7E8) {
+            if (arg0->unk_61A + Port_StandInHold(arg0) == arg0->unk_7E8) { // PORT: the hold
                 Audio_PlayBattleSfx(6, 0, 0);
                 BattleAnim_QueueEventAnim(0x11A, arg0);
                 BattleSnapshot_SetDuration(0);
@@ -4172,7 +4195,7 @@ void BattleAnim_UpdateCategoryCameraSequence(ActivePokemon *arg0) {
         break;
     case 3:
         if (sActiveSnapshotPtr->command == 33 || sActiveSnapshotPtr->command == 34 || sActiveSnapshotPtr->command == 41 || sActiveSnapshotPtr->command == 56) {
-            BattleAnim_PlayActorCueRecord(arg0, 252);
+            Port_StartReveal(arg0); // PORT
             Audio_PlayCry(arg0->unk_658, 4);
         }
         arg0->unk_7E8 = 0;
@@ -4185,7 +4208,7 @@ void BattleAnim_UpdateCategoryCameraSequence(ActivePokemon *arg0) {
     case 5:
         switch (sActiveSnapshotPtr->command) {
         case 33: case 34: case 41: case 56:
-            if (ModelAnim_IsFinished(&arg0->displayObject)) {
+            if (Port_RevealIsOver(arg0)) { // PORT
                 BattleAnim_ClearActorTransformState(arg0);
                 BattleSnapshot_SetDuration(0);
                 BattleAnim_PlayActorCueRecord(arg0, 251);
@@ -4271,7 +4294,7 @@ void BattleAnim_InitIntroSendOutRow(ActivePokemon *arg0) {
 
 /* Row 24 slot 1 callback that reveals side 0's lead Pokémon with send-out animation 0xFC and cry while keeping side 1 hidden on camera 1, configures camera mode 0x1A, and signals HUD. */
 void BattleAnim_StartIntroFirstMonReveal(ActivePokemon *arg0) {
-    BattleAnim_PlayActorCueRecord(sSide0BattleActor, 0xFC);
+    Port_StartReveal(sSide0BattleActor); // PORT
     Audio_PlayCry(sSide0BattleActor->displayObject.modelId, 4);
     BattleAnim_PlayActorCueRecord(sSide1BattleActor, 0xFB);
     sSide0BattleActor->unk_7EA = 0;
@@ -4299,7 +4322,7 @@ extern s32 Pokemon_IsShinyDvs(s32);
 void BattleAnim_UpdateSideTrackViewportTransition(ActivePokemon *arg0) {
     switch (arg0->unk_7F6) {
     case 1:
-        if (ModelAnim_IsFinished(&sSide0BattleActor->displayObject)) {
+        if (Port_RevealIsOver(sSide0BattleActor)) { // PORT
             BattleAnim_PlayActorCueRecord(sSide0BattleActor, 251);
             BattleAnim_PlayRecordAlignedFrame(sSide1BattleActor, 251, 31);
             BattleCam_SetViewportRect(sMainCamController, 0, 0, 320, 240);
@@ -4348,7 +4371,7 @@ void BattleAnim_UpdateSideTrackViewportTransition(ActivePokemon *arg0) {
             BattleAnim_SetSubCameraStageSet(sSide1BattleActor, 26);
             sMainCamController->unk_98 = 0;
             BattleAnim_SetMainCameraStageSet(sSide1BattleActor, 26);
-            BattleAnim_PlayActorCueRecord(sSide1BattleActor, 252);
+            Port_StartReveal(sSide1BattleActor); // PORT
             Audio_PlayCry(sSide1BattleActor->unk_658, 4);
             BattleAnim_SignalPrimaryEventFlag(sSide1BattleActor);
             BattleSnapshot_SetDuration(800);
@@ -4356,7 +4379,7 @@ void BattleAnim_UpdateSideTrackViewportTransition(ActivePokemon *arg0) {
         }
         break;
     case 5:
-        if (ModelAnim_IsFinished(&sSide1BattleActor->displayObject)) {
+        if (Port_RevealIsOver(sSide1BattleActor)) { // PORT
             BattleAnim_ReleaseOwnerPersistentEffects(sSide0BattleActor);
             BattleAnim_ReleaseOwnerPersistentEffects(sSide1BattleActor);
             arg0->unk_7E8 = 0;
@@ -4470,7 +4493,7 @@ void BattleAnim_InitTrack5SendOutRow(ActivePokemon *arg0) {
 
 /* Row 34 slot 1 callback that reveals side 0's lead Pokémon with animation 0xFC and cry on track 5, loads camera track resource 4 for side 1's camera, hides side 1, and signals HUD. */
 void BattleAnim_StartTrack5FirstMonReveal(ActivePokemon *arg0) {
-    BattleAnim_PlayActorCueRecord(sSide0BattleActor, 0xFC);
+    Port_StartReveal(sSide0BattleActor); // PORT
     Audio_PlayCry(sSide0BattleActor->displayObject.modelId, 4);
     BattleAnim_PlayActorCueRecord(sSide1BattleActor, 0xFB);
     sSide0BattleActor->unk_7EA = 0;
@@ -4499,7 +4522,7 @@ extern s32 Pokemon_IsShinyDvs(s32);
 void BattleAnim_UpdateSideViewportTransition(ActivePokemon *arg0) {
     switch (arg0->unk_7F6) {
     case 1:
-        if (ModelAnim_IsFinished(&sSide0BattleActor->displayObject)) {
+        if (Port_RevealIsOver(sSide0BattleActor)) { // PORT
             BattleAnim_PlayActorCueRecord(sSide0BattleActor, 251);
             BattleAnim_PlayRecordAlignedFrame(sSide1BattleActor, 251, 31);
             BattleCam_SetViewportRect(sMainCamController, 0, 0, 320, 240);
@@ -4547,7 +4570,7 @@ void BattleAnim_UpdateSideViewportTransition(ActivePokemon *arg0) {
             BattleActor_ShowModel(sSide1BattleActor);
             sSide1BattleActor->displayObject.materialAlpha = 0;
             BattleAnim_SetSubCameraStageSet(sSide1BattleActor, 26);
-            BattleAnim_PlayActorCueRecord(sSide1BattleActor, 252);
+            Port_StartReveal(sSide1BattleActor); // PORT
             Audio_PlayCry(sSide1BattleActor->unk_658, 4);
             BattleAnim_SignalPrimaryEventFlag(sSide1BattleActor);
             BattleSnapshot_SetDuration(800);
@@ -4555,7 +4578,7 @@ void BattleAnim_UpdateSideViewportTransition(ActivePokemon *arg0) {
         }
         break;
     case 5:
-        if (ModelAnim_IsFinished(&sSide1BattleActor->displayObject)) {
+        if (Port_RevealIsOver(sSide1BattleActor)) { // PORT
             BattleAnim_ReleaseOwnerPersistentEffects(sSide0BattleActor);
             BattleAnim_ReleaseOwnerPersistentEffects(sSide1BattleActor);
             arg0->unk_7E8 = 0;

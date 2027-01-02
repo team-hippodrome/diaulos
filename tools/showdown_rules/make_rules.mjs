@@ -164,6 +164,9 @@ const weightsOf = move => Object.keys(kWeights).filter(weight => kWeights[weight
 
 const nameOf = thing => thing.name.normalize('NFD').replace('\u2019', "'").replace(/[^ -~]/g, '').toUpperCase();
 
+// (the game's font has no | and >)
+const descriptionOf = (dex, move) => dex.text.get(move).shortDesc.replaceAll('|', '/').replaceAll(' > ', ' over ');
+
 function newRuleOf(dex, move) {
 	const effects = newEffectsOf(move);
 	const rule = {
@@ -178,6 +181,7 @@ function newRuleOf(dex, move) {
 	else if (rule.effects[0] === kNoEffect.Status && !kNoUse.includes(move.id)) throw new Error(`${move.id}: the COM would see no use in it`);
 	const fails = failsOn(dex, move);
 	if (fails.length) rule.failsOn = fails;
+	rule.description = descriptionOf(dex, move);
 	return rule;
 }
 
@@ -202,7 +206,7 @@ function failsOn(dex, move) {
 
 function ruleOf(dex, move) {
 	const old = kStadium2.moves.get(move.id);
-	const rule = { type: move.type };
+	const rule = { type: move.type, description: descriptionOf(dex, move) }; // (for a mod's move based on it: the game has its own text)
 	if (dex.gen >= 4 && move.category !== 'Status') rule.category = move.category; // (before, the type decides it)
 	if (move.id === 'struggle') return rule;
 	if (dex.gen >= 8 && move.id === 'teleport') rule.weights = ['pivot'];
