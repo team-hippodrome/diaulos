@@ -116,11 +116,18 @@ int Port_EffectWords(int move, int phase, unsigned short *words, int most) {
     return count;
 }
 
-void Port_EffectOwner(f32 *place, int *yaw) {
+extern S1_Vec3f *GeoRender_FindAnchorPosition(u8 *object, s16 id, S1_Vec3f *out);
+void Port_EffectOwner(int anchor, f32 *place, int *yaw) {
+    S1_Vec3f at;
     place[0] = sBattleAnimCurrentOwner->displayObject.unk_024.x;
     place[1] = 0.0f;
     place[2] = sBattleAnimCurrentOwner->displayObject.unk_024.z;
     *yaw = sBattleAnimCurrentOwner->displayObject.unk_01E.y;
+    if (anchor < 0) return;
+    if (!GeoRender_FindAnchorPosition((u8 *)sBattleAnimCurrentOwner, anchor, &at)) BattleActor_GetDefaultAnchorPosition(sBattleAnimCurrentOwner, &at.x);
+    place[0] = at.x;
+    place[1] = at.y;
+    place[2] = at.z;
 }
 
 /* Processes the pending primary move animation request sPrimaryAnimQueuedId according to phase mode sPrimaryAnimPhaseMode (0 attack, 1 charge, 2 impact), resolving list and indirect words. */
@@ -285,8 +292,8 @@ extern unk_D_84190074 *sParticleMatrixPool; // PORT: a pointer (was s32)
 // the ordinary drawing after this would find its 364 places used up.
 extern Mtx *gPortMirrorMatrix; // 39C70.c
 // (behind Particle_RenderWorld: in the world, with the camera in the projection matrix)
-static void Port_DrawModEffects(void) {
-    Gfx *list = Port_MoveEffects_Models();
+static void Port_DrawModEffects(S1_unk_D_86002F34_00C *scene) {
+    Gfx *list = Port_MoveEffects_Models(scene->unk_60.mtxf.mf);
     if (list != NULL) gSPDisplayList(D_800D0510++, list);
 }
 
@@ -301,7 +308,7 @@ static void Port_DrawMirroredEffects(S1_unk_D_86002F34_00C *scene) {
     gSPMatrix(D_800D0510++, gPortMirrorMatrix, G_MTX_NOPUSH | G_MTX_MUL | G_MTX_PROJECTION);
     gSPDisplayList(D_800D0510++, sParticleRenderSetupDL);
     Particle_RenderWorld(scene);
-    Port_DrawModEffects();
+    Port_DrawModEffects(scene);
     gSPDisplayList(D_800D0510++, sParticleRenderCleanupDL);
     sParticleMatrixPool = matrices;
     sParticleMatrixPoolIndex = used;
@@ -334,7 +341,7 @@ void BattleAnim_RenderPass(S1_unk_D_86002F34_00C *arg0, s32 arg1) { // PORT: a c
         gSPMatrix(D_800D0510++, PORT_PHYS(scene->unk_60.p_mtxf), G_MTX_NOPUSH | G_MTX_MUL | G_MTX_PROJECTION);
         gSPDisplayList(D_800D0510++, sParticleRenderSetupDL);
         Particle_RenderWorld(scene);
-        Port_DrawModEffects(); // PORT
+        Port_DrawModEffects(scene); // PORT
         gSPDisplayList(D_800D0510++, sParticleRenderCleanupDL);
         // Projection matrix occupies the last 0x60 bytes of the 0x5BE0-byte buffer.
         guOrtho((Mtx *)((u8 *)sParticleMatrixPool + 0x5B80), 0.0f, 320.0f, 0.0f, 240.0f, -2.0f, 2.0f, 1.0f);

@@ -171,9 +171,14 @@ An entry of `effects` has `from` (a move of Stadium 2) or `model` (a .glb in the
 | `color` | `#RRGGBB`. Black stays black, white stays white, what is between takes the color. Colors inside a texture stay |
 | `scale` | 0.01 to 1000. A borrowed effect is drawn larger, where it is |
 | `rotate` | turns parts of a borrowed effect's models, in degrees |
+| `place` | with `model`: one of the names of `attachPoints`, such as `mouth`. The effect begins there and stays. Without it: where the Pokémon stands |
 | `id`, `at` | a beam can start at a part of another effect, named by its `id` |
 
-Your own model stands where the Pokémon stands and plays its first clip once; without a clip it stays for 30 frames. Materials can
+`model` can also be an effect of another game that Hippikon-stable recorded, such as one from your own Pokémon Colosseum. `scale` is
+then how many of the game's units a meter has (45 fits Stadium 2), and the recording is played so that its attack strikes when the
+phase begins. Keep mods with such recordings to yourself.
+
+Your own model is turned as the Pokémon is and plays its first clip once; without a clip it stays for 30 frames. Materials can
 be see-through (`BLEND`), cut out (`MASK`) and unlit. Glowing (additive) blending is not possible.
 
 A mistake never stops a battle. An entry that can't be used is left out, with a `[mods]` line in the log, and the rest plays. A move

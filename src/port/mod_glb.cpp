@@ -1,6 +1,7 @@
 // Reads a mod's .glb file (glTF 2.0, binary) into a Mods::Model: nodes, one skin, triangles, base color textures and
 // animation clips. Mod files come from anywhere, so every offset, count and index is checked before it is used.
 #include "app_file.h"
+#include "effect_film.h"
 #include "mod_model.h"
 
 #include <algorithm>
@@ -429,6 +430,116 @@ bool ReadModFile(const std::string& path, std::string& out) {
     out.resize((size_t)in.tellg());
     in.seekg(0);
     return (bool)in.read(out.data(), (std::streamsize)out.size());
+}
+
+namespace {
+
+// The numbers of a film (effect_film.h) in a buffer view, one after the other, little-endian as all of a .glb
+struct Stream {
+    const uint8_t* at;
+    size_t left;
+
+    template <class T> T Next() {
+        T v;
+        if (left < sizeof v) Fail("ends too early");
+        memcpy(&v, at, sizeof v);
+        at += sizeof v, left -= sizeof v;
+        return v;
+    }
+    float Real() {
+        const float v = Next<float>();
+        if (!std::isfinite(v) || std::abs(v) > 1e6f) Fail("a number that is out of reach");
+        return v;
+    }
+    Film::Color Color() { return Next<Film::Color>(); }
+};
+
+void ReadFilm(const File& file, const json& about, Film& film) {
+    constexpr size_t kMostFrames = 1800, kMostGrains = 2000000, kMostPoints = 200000, kGrain = 32, kPoint = 24, kMoment = 72;
+    const auto view = [&](const json& which) {
+        const auto [data, length] = file.View(which.get<size_t>());
+        return Stream{ data, length };
+    };
+    if (about.at("version").get<int>() != 1) Fail("was made by a newer Hippikon");
+    const json images = file.doc.value("images", json::array());
+    if (images.size() > 255) Fail("has too many pictures");
+    for (const json& image : images) {
+        const Stream data = view(image.at("bufferView"));
+        int w, h, n;
+        if (!stbi_info_from_memory(data.at, (int)data.left, &w, &h, &n) || w < 1 || h < 1 || w > 1024 || h > 1024) Fail("has a picture that is not read");
+        const std::unique_ptr<stbi_uc, void (*)(void*)> pixels(stbi_load_from_memory(data.at, (int)data.left, &w, &h, &n, 4), stbi_image_free);
+        if (pixels == nullptr) Fail("has a picture that is not read");
+        Image& picture = film.pictures.emplace_back();
+        picture.width = w, picture.height = h;
+        picture.rgba.assign(pixels.get(), pixels.get() + (size_t)w * (size_t)h * 4);
+    }
+    const size_t frames = about.at("frames");
+    const float step = about.at("step");
+    if (frames > kMostFrames || !(step > 0 && step <= 1)) Fail("has too many frames, or too large a step");
+    film.frames.resize(frames);
+    film.length = (int)frames;
+    film.lead = std::clamp(about.at("lead").get<int>(), 0, (int)kMostFrames);
+    if (about.contains("grains")) {
+        Stream counts = view(about.at("counts")), grains = view(about["grains"]);
+        if (grains.left / kGrain > kMostGrains) Fail("has too many particles");
+        const auto part = [&] { return (float)grains.Next<int16_t>() * step; };
+        for (auto& frame : film.frames) {
+            const size_t count = counts.Next<uint32_t>();
+            if (count > grains.left / kGrain) Fail("ends too early");
+            frame.resize(count);
+            for (Film::Grain& g : frame) {
+                for (float& v : g.pos) v = part();
+                for (float& v : g.along) v = part();
+                for (float& v : g.aside) v = part();
+                g.size = part(), g.turn = (float)grains.Next<int16_t>() * 3.14159265f / 32767;
+                g.light = grains.Color(), g.dark = grains.Color();
+                const Film::Color rest = grains.Color();
+                g.picture = rest[0], g.look = rest[1], g.tail = rest[2];
+                if (g.picture >= film.pictures.size()) Fail("names a picture it does not have");
+            }
+        }
+    }
+    for (const json& from : about.at("sheets")) {
+        Film::Sheet& sheet = film.sheets.emplace_back();
+        sheet.adds = from.value("adds", false), sheet.doubleSided = from.value("doubleSided", false);
+        sheet.clamp = from.at("clamp").get<std::array<bool, 2>>();
+        sheet.first = std::clamp(from.at("first").get<int>(), 0, (int)kMostFrames);
+        Stream points = view(from.at("points")), triangles = view(from.at("triangles")), moments = view(from.at("moments"));
+        if (points.left / kPoint > kMostPoints || triangles.left / 12 > kMostPoints || moments.left / kMoment > kMostFrames) Fail("has a sheet that is too large");
+        sheet.points.resize(points.left / kPoint), sheet.triangles.resize(triangles.left / 12 * 3), sheet.moments.resize(moments.left / kMoment);
+        for (Film::Point& p : sheet.points) {
+            for (float& v : p.pos) v = points.Real();
+            for (float& v : p.uv) v = points.Real();
+            p.color = points.Color();
+        }
+        for (uint32_t& t : sheet.triangles) {
+            t = triangles.Next<uint32_t>();
+            if (t >= sheet.points.size()) Fail("names a point it does not have");
+        }
+        for (Film::Moment& m : sheet.moments) {
+            for (float& v : m.at) v = moments.Real();
+            for (float& v : m.uv) v = moments.Real();
+            m.tint = moments.Color(), m.picture = moments.Next<int32_t>();
+            if (m.picture < -1 || m.picture >= (int)film.pictures.size()) Fail("names a picture it does not have");
+        }
+        film.length = std::max(film.length, sheet.first + (int)sheet.moments.size());
+    }
+}
+
+} // namespace
+
+std::shared_ptr<Film> LoadFilm(const std::string& path, std::string& error) {
+    try {
+        const File file = Open(path);
+        const json extensions = file.doc.value("extensions", json::object());
+        if (!extensions.contains("HIPPIKON_film")) return nullptr;
+        auto film = std::make_shared<Film>();
+        ReadFilm(file, extensions["HIPPIKON_film"], *film);
+        return film;
+    } catch (const std::exception& e) { // (json's too)
+        error = path + ": " + e.what();
+        return nullptr;
+    }
 }
 
 std::shared_ptr<Model> LoadGlb(const std::string& path, std::string& error) {

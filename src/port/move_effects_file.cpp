@@ -1,5 +1,6 @@
 // Reads a mod's effects.json (docs/MODS.md; move_effects.h). Hippikon's editor writes these files and shows them by the
 // same rules (stable/src/move_show.cpp there).
+#include "effect_film.h"
 #include "mod_model.h"
 #include "mods.h"
 #include "move_effects.h"
@@ -107,7 +108,10 @@ class Reader {
             effect->plays = effect->phase = phase;
             effect->delay = (int)Number(entry, "delay", 0, 0, 1000);
             effect->scale = (float)Number(entry, "scale", 1, 0.01, 1000);
-            if (entry.contains("model")) effect->model = Load(entry["model"]);
+            if (entry.contains("model")) {
+                Load(*effect, entry["model"]);
+                if (entry.contains("place")) effect->anchor = Anchor(entry["place"]);
+            }
             else Borrow(*effect, entry);
             const std::string id = entry.contains("id") ? entry["id"].get<std::string>() : "";
             std::string beam;
@@ -146,12 +150,28 @@ class Reader {
         }
     }
 
-    std::shared_ptr<Mods::Model> Load(const std::string& name) const {
-        static std::map<std::string, std::shared_ptr<Mods::Model>> files; // (kept: the renderer knows textures by their address)
+    // The names a mod's attachPoints have (mods.cpp), and the game's number for each
+    static int Anchor(const std::string& place) {
+        static const std::map<std::string, int> kPlaces = { { "rightHand", 1 }, { "leftHand", 2 }, { "feet", 3 }, { "mouth", 7 }, { "tail", 8 },
+                                                            { "head", 9 }, { "body", 10 }, { "headTop", 11 }, { "center", 100 } };
+        const auto known = kPlaces.find(place);
+        if (known == kPlaces.end()) Fail("\"" + place + "\" is not an attach point");
+        return known->second;
+    }
+
+    void Load(Effect& effect, const std::string& name) const {
+        struct Own {
+            std::shared_ptr<Mods::Film> film;
+            std::shared_ptr<Mods::Model> model;
+        };
+        static std::map<std::string, Own> files; // (kept: the renderer knows textures by their address)
         const std::string path = Mods::FileIn(mFolder, name);
-        std::shared_ptr<Mods::Model>& model = files[path];
+        auto& [film, model] = files[path];
         std::string error;
-        if (model == nullptr) model = Mods::LoadGlb(path, error);
+        if (film == nullptr && model == nullptr) film = Mods::LoadFilm(path, error);
+        effect.film = film;
+        if (film != nullptr) return;
+        if (model == nullptr && error.empty()) model = Mods::LoadGlb(path, error);
         if (model == nullptr) Fail("\"" + name + "\": " + error);
         if (model->clips.empty()) { // it stands there for a second
             Mods::Clip still;
@@ -160,7 +180,7 @@ class Reader {
                 for (const Mods::Node& node : model->nodes) still.samples.push_back(node.rest);
             model->clips.push_back(still);
         }
-        return model;
+        effect.model = model;
     }
 };
 

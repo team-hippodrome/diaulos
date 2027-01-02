@@ -38,7 +38,8 @@ void Port_MoveEffects_PartAt(int part, const float* place);
 void Port_MoveEffects_BeamsReset(void);
 void Port_MoveEffects_BeamSpawned(int slot, unsigned char* prim, unsigned char* env, unsigned char* glow);
 int Port_MoveEffects_BeamFrom(int slot, float* place);
-void* Port_MoveEffects_Models(void); // the mod's own models that are playing, as a display list; null: none
+// The mod's own models that are playing, as a display list; null: none. `view` is the camera's matrix
+void* Port_MoveEffects_Models(const float view[4][4]);
 
 #ifdef __cplusplus
 }
@@ -50,6 +51,7 @@ void* Port_MoveEffects_Models(void); // the mod's own models that are playing, a
 
 namespace Mods {
 struct Model;
+struct Film;
 }
 
 namespace MoveEffects {
@@ -59,7 +61,10 @@ struct Effect {
     int plays = PORT_EFFECTS_STARTUP; // when
     int delay = 0;                   // frames
     float scale = 1;
-    std::shared_ptr<Mods::Model> model; // the mod's own; otherwise:
+    std::shared_ptr<Mods::Model> model; // the mod's own
+    std::shared_ptr<Mods::Film> film;   // or a recorded one (effect_film.h)
+    int anchor = -1;                    // where it is, by the game's number for a place of a Pokémon; -1: where that stands
+    // otherwise:
     int from = 0, phase = 0;         // a move of the game's and which of its phases
     unsigned layers = ~0u;           // a bit for each that is wanted
     int color = -1;                  // 0xRRGGBB; -1: as it is

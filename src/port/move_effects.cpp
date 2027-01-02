@@ -3,6 +3,7 @@
 #include <ultra64.h>
 #include <port_compat.h>
 
+#include "effect_film.h"
 #include "mod_model.h"
 #include "move_effects.h"
 
@@ -19,7 +20,7 @@ extern Gfx* D_800D0510; // the display list being built
 int Port_EffectWords(int move, int phase, unsigned short* words, int most); // -1: the move has no such phase
 int Port_EffectFiles(int move, short* files, int most);
 int Port_EffectFileEntry(const void* table, int index, int* id, void** data); // 0: no more
-void Port_EffectOwner(float* place, int* yaw);                               // the Pokémon the effect is for
+void Port_EffectOwner(int anchor, float* place, int* yaw); // where the Pokémon the effect is for stands, or a place of it
 void BattleAnimScript_Run(unsigned short script, unsigned short move);
 int Port_StartEffectCode(unsigned short word); // 0: a beam of this kind is there, so that one only has to add to it
 void BattleAnim_StartEffect4DoubleTextureTrail_Emit(void);
@@ -63,6 +64,10 @@ const Effect* gBeams[kBeams];
 std::set<const Effect*> gNoRoom;   // effects whose files can't be loaded with the others
 std::map<std::pair<const Effect*, int>, void*> gAssets; // what two of the loaded files have under one number
 
+bool IsOwn(const Effect& effect) { // not one of the game's
+    return effect.model != nullptr || effect.film != nullptr;
+}
+
 const Show* Of(int move) {
     return gNow.show != nullptr && gNow.move == move ? gNow.show.get() : nullptr;
 }
@@ -73,7 +78,7 @@ bool HasPhase(int move, int phase) {
 }
 
 bool HasCharge(const Show& show) {
-    return std::any_of(show.effects.begin(), show.effects.end(), [](const auto& e) { return e->plays == PORT_EFFECTS_CHARGE && (e->model != nullptr || HasPhase(e->from, e->phase)); });
+    return std::any_of(show.effects.begin(), show.effects.end(), [](const auto& e) { return e->plays == PORT_EFFECTS_CHARGE && (IsOwn(*e) || HasPhase(e->from, e->phase)); });
 }
 
 // ---- color ----
@@ -161,9 +166,9 @@ struct Painter {
 
 void Start(const Effect& effect) {
     if (gNoRoom.count(&effect) != 0) return;
-    if (effect.model != nullptr) {
-        Playing p{ &effect, -effect.delay, {}, 0 };
-        Port_EffectOwner(p.place, &p.yaw);
+    if (IsOwn(effect)) { // (a film knows when the attack strikes in it: that is at the beginning of the phase)
+        Playing p{ &effect, (effect.film != nullptr ? effect.film->lead : 0) - effect.delay, {}, 0 };
+        Port_EffectOwner(effect.anchor, p.place, &p.yaw);
         gPlaying.push_back(p);
         return;
     }
@@ -253,7 +258,7 @@ extern "C" int Port_MoveEffects_Resources(int move, short* files) {
         return true;
     };
     for (const auto& effect : show->effects) {
-        if (effect->model != nullptr || add(effect->from)) continue;
+        if (IsOwn(*effect) || add(effect->from)) continue;
         gNoRoom.insert(effect.get());
         fprintf(stderr, "[mods] %s: an effect is left out: the move borrows from too many others\n", show->name.c_str());
     }
@@ -274,7 +279,7 @@ extern "C" void Port_MoveEffects_Loaded(void* const* tables, const short* files)
     for (int i = 0; files[i] != -1 && tables[i] != nullptr; i++) each(tables[i], [&](int id, void*) { times[id]++; });
     for (const auto& effect : gNow.show->effects) {
         short own[kMostFiles + 1];
-        const int n = effect->model == nullptr ? Port_EffectFiles(effect->from, own, kMostFiles) : 0;
+        const int n = !IsOwn(*effect) ? Port_EffectFiles(effect->from, own, kMostFiles) : 0;
         for (int i = 0; files[i] != -1 && tables[i] != nullptr; i++) {
             if (std::find(own, own + n, files[i]) == own + n) continue;
             each(tables[i], [&](int id, void* data) {
@@ -302,7 +307,7 @@ extern "C" int Port_MoveEffects_Play(int move, int phase) {
 
 extern "C" void Port_MoveEffects_Tick(void) {
     for (Playing& p : gPlaying) p.frame++;
-    const auto over = [](const Playing& p) { return p.frame >= p.effect->model->clips[0].frames; };
+    const auto over = [](const Playing& p) { return p.frame >= (p.effect->film != nullptr ? p.effect->film->length : p.effect->model->clips[0].frames); };
     gPlaying.erase(std::remove_if(gPlaying.begin(), gPlaying.end(), over), gPlaying.end());
     std::vector<Code> waiting;
     waiting.swap(gCode);
@@ -387,11 +392,14 @@ extern "C" int Port_MoveEffects_BeamFrom(int slot, float* place) {
     return 1;
 }
 
-extern "C" void* Port_MoveEffects_Models(void) {
+extern "C" void* Port_MoveEffects_Models(const float view[4][4]) {
+    static std::vector<Mods::Screening> films; // (they come last, and are drawn together: one sees through them)
     void* list = nullptr;
+    films.clear();
     for (const Playing& p : gPlaying) {
         if (p.frame < 0) continue;
-        if (void* const own = Mods::DrawEffect(p.effect, *p.effect->model, p.frame, p.place, (float)p.yaw * 6.2831853f / 65536, p.effect->scale, list)) list = own;
+        if (p.effect->film != nullptr) films.push_back({ p.effect->film.get(), p.frame, { p.place[0], p.place[1], p.place[2] }, (float)p.yaw * 6.2831853f / 65536, p.effect->scale });
+        else if (void* const own = Mods::DrawEffect(p.effect, *p.effect->model, p.frame, p.place, (float)p.yaw * 6.2831853f / 65536, p.effect->scale, list)) list = own;
     }
-    return list;
+    return films.empty() ? list : Mods::DrawFilms(films, view, list);
 }
