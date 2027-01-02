@@ -61,10 +61,12 @@
 
  "moves": {
   "shellroll": { "base": "rollout", "name": "SHELL ROLL", "type": "Ground", "power": 40,
+                 "description": "Rolls for 5 turns. Power doubles with each hit.",
                  "announcer": { "text": { "en": "Here comes a Shell Roll!" } } },
   "fairypound": {
    "base": "pound",
    "name": "FAIRY POUND",
+   "description": "20% chance to flinch. Power doubles if the foe is switching out.",
    "type": "Fairy",
    "effectsFrom": ["pursuit"],
    "secondary": [{ "effect": "flinch", "chance": 20 }]

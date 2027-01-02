@@ -128,7 +128,8 @@ They are played with stand-ins, and the simulator still decides everything about
   faints, it stands still for ten seconds (`STAND_IN_HOLD` in `fragment79_381170.c`).
 - A move without an animation plays Pound's. A Pokémon with a model does its own Pound; the doll stands still while the
   effects play.
-- The move panels describe such a move with the simulator's own short description, in English. A mod's move has none.
+- The move panels describe such a move with the simulator's own short description, in English, or
+  with the `description` in a [`mod.json`](MODS.md#moves).
 
 The game keeps a Pokémon and a move in one byte, so in a battle such a Pokémon or move borrows a number of the game's that
 neither team uses (`Rules::FindSpecies` and `FindMove` in `src/port/showdown_rules.cpp`). `suspend.json` keeps who has
@@ -174,7 +175,7 @@ A move in a rules file says only what is not as in Stadium 2, besides its type:
 | Key | What it is |
 | --- | --- |
 | `name` | For a move Stadium 2 does not have: what the screen calls it |
-| `description` | The same: what the move panels say about it |
+| `description` | What the move panels say about a move that Stadium 2 does not have, or a mod's move based on this one |
 | `category` | `Physical` or `Special`. Without it the move's type decides, as before Gen 4 |
 | `power`, `accuracy` (in %), `pp` | As in Showdown, `pp` without PP Ups |
 | `effects` | Up to two of the game's effect numbers (pokecrystal's `move_effect_constants.asm`); 0 is none |
