@@ -1105,7 +1105,7 @@ void CupSelect_InitScreen(s32 arg0, s32 arg1) {
     CupSelectCupLabelSlideHeader *hdr = &gCupSelect.transition;
     CupSelectCupLabelSlideTracks *tracks = &gCupSelect.rows;
 
-    // Constants written through `one` so uopt does not colour 1/-1 across the stores.
+    // Constants written through `one` so uopt does not color 1/-1 across the stores.
     one = 1;
     switch (arg0) {
         default:
@@ -1339,7 +1339,7 @@ extern s32 BattleSetup_GetRulesForRoom(s32 arg0, s32 arg1, s32 arg2);
 extern void *D_80087200;
 
 // Movement-table walk for one entry of sCupEntries (0x24 bytes per entry). The four
-// direction bits of the button word at D_80087200+8 select one neighbour index each
+// direction bits of the button word at D_80087200+8 select one neighbor index each
 // (0x10/0x12/0x14/0x16, negative = not a legal move); the walked index is compared
 // against the function-entry value to decide whether the menu position moved.
 // The index and the button-word base are read through pointer locals so they stay in

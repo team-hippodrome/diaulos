@@ -1,4 +1,5 @@
 #include "global.h"
+#include "DiaulosPort.h" // PORT: a Game Boy save another program changed
 #include "674D0.h"
 #include "66990.h"
 #include "6DDA0.h"
@@ -197,6 +198,7 @@ void Game_State08_Stadium(void) {
     }
     do {
         main_pool_push_state(0x62746C70);
+        Port_SuspendRunState(state); // PORT: suspended if the Game Boy save changes (suspend_on_changed_save.c)
         switch (state) {
         case 1:
         case 3:
@@ -237,6 +239,7 @@ void Game_State08_Stadium(void) {
             Audio_SetModeBlocking(0xA, 0, 0);
             sp2A4 = func_8006C644();
             if (sp2A4 != NULL) {
+                Port_SuspendBattleResult(sp2A4); // PORT: as above
                 temp_s0 = Fragment_LoadAndCall((((u32)D_82600000 & 0x0FF00000) >> 20) - 0x10, fragment20_ROM_START, fragment21_ROM_START, 2, sp2A4);
                 func_8006B7D8(*(s16 *)(sp2A4 + 0x8C));
                 if (func_8006D268(0x102) != 0) {
@@ -292,6 +295,7 @@ void Game_State08_Stadium(void) {
         }
         main_pool_pop_state(0x62746C70);
     } while (state != 0);
+    Port_SuspendRunState(0); // PORT
     func_8006A2EC();
     main_pool_pop_state(0x62747063);
     if (sp290 != 0) {

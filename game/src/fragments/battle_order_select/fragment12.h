@@ -44,7 +44,7 @@ typedef struct Fragment12ChoicePanel {
     /* 0x0D */ u8 layout;       // the selection's position (D_81407968's third index)
     /* 0x0E */ s8 kind;         // which panel: 0 choice, 1 compact choice, 2 message, 3/4 value message; -1 none
     /* 0x0F */ s8 controller;   // the controller that answers it, -1 for the CPU
-    /* 0x10 */ s8 cursor;       // the highlighted row; -2 cancelled
+    /* 0x10 */ s8 cursor;       // the highlighted row; -2 canceled
     /* 0x11 */ s8 countdown;    // CPU answer delay (func_814028F0)
     /* 0x12 */ u8 pad12[2];
     /* 0x14 */ s32 compact;     // D_81407968's first index
@@ -57,7 +57,7 @@ typedef struct Fragment12Selection {
     /* 0x0000 */ f32 transition;         // 0..16 frames of the panel animation
     /* 0x0004 */ u16 timer;              // level-sum limit (BattleRules.levelSumLimit, 600 when none)
     /* 0x0006 */ u8 state;               // func_81405514's handler
-    /* 0x0007 */ u8 player;              // the player number (colours, func_81602D70)
+    /* 0x0007 */ u8 player;              // the player number (colors, func_81602D70)
     /* 0x0008 */ s8 controller;          // -1 for the CPU
     /* 0x0009 */ s8 position;            // the panel's screen corner (0..3)
     /* 0x000A */ s8 order[6];            // the picked entries, -1 empty

@@ -76,7 +76,7 @@ json MakeMon(const json& request) {
     return gGen == 2 ? gen2::MakeMonRequest(request) : MakeMonRequest(request);
 }
 
-// Launcher.swift's colours (as launcher.cpp's Theme)
+// Launcher.swift's colors (as launcher.cpp's Theme)
 constexpr uint32_t kCard = 0x1A1F27, kBorder = 0x2A313C, kText = 0xE6E9EE, kDim = 0x8B95A3, kGreen = 0x2EA043,
                    kRed = 0xE5484D, kButton = 0x2A313C, kButtonHover = 0x353D4A, kSelected = 0x23406B, kWarn = 0xD29922,
                    kWindow = 0x12161D;

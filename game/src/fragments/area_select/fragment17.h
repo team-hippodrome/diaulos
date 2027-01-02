@@ -225,7 +225,7 @@ typedef struct AreaSelectConfirmBurstHeader {
 
 // The star-glint burst that plays when the cursor flies into the chosen painting (AreaSelect_StartConfirmBurst starts it,
 // AreaSelect_DrawConfirmBurst draws it with texture file 0x93 entry 0, the six-pointed star glint). On the N64 this is the block at
-// 0x822109C0 (sConfirmBurstState header, sConfirmBurstAlpha alpha, sConfirmBurstPrimColor/CF colours, sConfirmBurstTexture texture, sConfirmBurstParticles glints).
+// 0x822109C0 (sConfirmBurstState header, sConfirmBurstAlpha alpha, sConfirmBurstPrimColor/CF colors, sConfirmBurstTexture texture, sConfirmBurstParticles glints).
 // PORT: one C-owned object (fragment17_11A7F0.c). The decomp's file-static header and the lifted symbols the draw code
 // read were two copies, so the burst started in one and was never drawn from the other. Offsets are the N64's; the
 // texture pointer lives in sConfirmBurstTexture (C-owned) instead of at 0x14.

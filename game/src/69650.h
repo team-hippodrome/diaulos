@@ -43,11 +43,11 @@ _Static_assert(sizeof(FreeBattleSetup) == 0x5C, "FreeBattleSetup is the N64's 0x
 
 #define FREE_BATTLE_SETUP_BF00(s) ((s)->flags[0] >> 3)        // passed to BattleSetup_SetStage (D_831038E0 by list row)
 #define FREE_BATTLE_SETUP_BF05(s) (((s)->flags[0] >> 1) & 3)  // passed to func_80064CD0
-#define FREE_BATTLE_SETUP_CANCELLED(s) ((s)->flags[0] & 1)    // B pressed on the first screen
+#define FREE_BATTLE_SETUP_CANCELED(s) ((s)->flags[0] & 1)     // B pressed on the first screen
 #define FREE_BATTLE_SETUP_BF08(s) ((s)->flags[1] >> 7)        // uses unk_54..57 as four entries
 static inline void FreeBattleSetup_SetBF00(FreeBattleSetup *s, u32 v) { s->flags[0] = (s->flags[0] & 0x07) | ((v & 0x1F) << 3); }
 static inline void FreeBattleSetup_SetBF05(FreeBattleSetup *s, u32 v) { s->flags[0] = (s->flags[0] & 0xF9) | ((v & 3) << 1); }
-static inline void FreeBattleSetup_SetCancelled(FreeBattleSetup *s, u32 v) { s->flags[0] = (s->flags[0] & 0xFE) | (v & 1); }
+static inline void FreeBattleSetup_SetCanceled(FreeBattleSetup *s, u32 v) { s->flags[0] = (s->flags[0] & 0xFE) | (v & 1); }
 static inline void FreeBattleSetup_SetBF08(FreeBattleSetup *s, u32 v) { s->flags[1] = (s->flags[1] & 0x7F) | ((v & 1) << 7); }
 
 typedef FreeBattleSetup Unk68B78;

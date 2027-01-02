@@ -324,7 +324,7 @@ extern char *Text_CopySpeciesName(char *arg0, s32 arg1);
 extern s32 HAL_Strcmp(const s8 *a, const s8 *b);
 
 
-// The same icon tint as Model_ComputeNicknameColorVariant, with the species given separately: Transform (BattleEffect_ApplyTransform) recolours the
+// The same icon tint as Model_ComputeNicknameColorVariant, with the species given separately: Transform (BattleEffect_ApplyTransform) recolors the
 // user's form with the target's species and the user's own nickname and trainer. Returns the struct by value like
 // Model_ComputeNicknameColorVariant (IDO passed the result through a hidden pointer in a0; was typed SizeResult).
 /* Computes a Pokemon's nickname hue shift like Model_ComputeNicknameColorVariant (sum of OT id, nickname and OT name bytes scaled into the

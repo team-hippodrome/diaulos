@@ -199,7 +199,7 @@ void BattleAnim_SixSlotTrail_ComputeRotatedOffset(f32 arg0, f32* arg1, f32* arg2
 
 extern f32 __sinf(f32);
 // Retail reads an uninitialized stack word in UpdateSlot. Preserve the word
-// left by its actual caller ABI (colour interpolation, audio projection and
+// left by its actual caller ABI (color interpolation, audio projection and
 // emitter arguments), rather than depending on the host compiler's stack.
 // Independent traces match all 1,157 reads across Ice Beam / Hyper Beam and a
 // second Ice Beam seed; this is ordinary retail state, not a fixture override.

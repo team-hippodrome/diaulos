@@ -1,5 +1,6 @@
 #include "global.h"
 #include "fragment79.h"
+#include "rules/port_rules.h" // PORT: the battle rules (src/port/rules)
 #include "638E0.h"
 #include "moves.h"
 
@@ -594,7 +595,7 @@ void BattleEffects_AddMoveTypeResponse(Frag79Eval *view, u8 side) {
     const u8 *selected;
 
     selected = (const u8 *)view + side;
-    if (selected[2] == 0x44 && func_800630C0(view->moves[(u8)(1 - side)]) != 0) {
+    if (selected[2] == 0x44 && PortRule_UsersMoveIsPhysical(BattleCom_GetSimActiveMon((u8)(1 - side))->species, view->moves[(u8)(1 - side)]) != 0) { // PORT: rule: Pixilate, was func_800630C0(view->moves[(u8)(1 - side)])
         other = 1 - side;
         if (BattleCom_SimMonHasType(BattleCom_GetSimActiveMon(other), 0x8) == 0) {
             view->unk1A[other] = view->unk0A[other] * 2 + view->unk1A[other];
@@ -602,7 +603,7 @@ void BattleEffects_AddMoveTypeResponse(Frag79Eval *view, u8 side) {
                 view->flags |= 2;
             }
         }
-    } else if (selected[2] == 0xF3 && func_800630C0(view->moves[(u8)(1 - side)]) == 0) {
+    } else if (selected[2] == 0xF3 && PortRule_UsersMoveIsPhysical(BattleCom_GetSimActiveMon((u8)(1 - side))->species, view->moves[(u8)(1 - side)]) == 0) { // PORT: rule: Pixilate, was func_800630C0(view->moves[(u8)(1 - side)])
         other = 1 - side;
         if (BattleCom_SimMonHasType(BattleCom_GetSimActiveMon(other), 0x1B) == 0) {
             view->unk1A[other] = view->unk0A[other] * 2 + view->unk1A[other];
@@ -764,7 +765,7 @@ void BattleCom_PredictCounterRetaliation(u8 *arg0, u8 arg1, s32 arg2) {
     if (opponent->subStatus5 & SUBSTATUS5_ENCORED) {
         return;
     }
-    if (func_800630C0(base->moves[record_index])) {
+    if (PortRule_UsersMoveIsPhysical(BattleCom_GetSimActiveMon(record_index)->species, base->moves[record_index])) { // PORT: rule: Pixilate, was func_800630C0(base->moves[record_index])
         if (BattleCom_GetTurnRandomByte() < 0x80 || arg2 != 0 || (arg0[1] & 2)) {
             if (BattleCom_HasMonTrackedFlag(other_index, BattleCom_GetSimSideState(other_index)->unk_01, 4)) {
                 if (base->unk06[other_index] * base->unk0A[other_index] <
@@ -996,7 +997,7 @@ void BattleCom_ApplyOppFlyDigImmunity(u8 *arg0) {
     other = 1 - side;
     BattleCom_GetSimActiveMon(side);
     mon = BattleCom_GetSimActiveMon(other);
-    // FAKE: the mask is a no-op; without it IDO rematerialises view from the stack slot after
+    // FAKE: the mask is a no-op; without it IDO rematerializes view from the stack slot after
     // the branch instead of keeping arg0 in a3 (diff score 552).
     view = (Fragment79EffectView *)(arg0 + 4);
     entry = (u8 *)view + side;

@@ -2,7 +2,7 @@
 # Challenge Cup (Poke Ball) -> win battle 1 -> Suspend (suspended data saved, back to the title) -> main menu "No"
 # (keep it) -> Challenge Cup again -> win battle 1 (Continue = 1) -> QUIT battle 2 (a loss) -> Suspend -> "Suspended
 # battle data exists" -> Continue w/o suspending -> QUIT the rematch: `end_menu` shows Continue = 1 with the glitch
-# (PORT_CONTINUE_GLITCH_FIX=0, the game's own behaviour) and Continue = 0 with the fix.
+# (PORT_CONTINUE_GLITCH_FIX=0, the game's own behavior) and Continue = 0 with the fix.
 # ares needs a flash chip to keep the suspended data: any @save gives it one (this edit changes nothing)
 @save round1.challengecup=0
 @rng 1234

@@ -706,7 +706,7 @@ class TUScan:
         elif elem.kind in INT_KINDS or elem.kind == TK.VOID:
             # an untyped base: a pointer-typed access at an N64 offset
             if acc is not None and acc.kind == TK.POINTER and not r['var'] and r.get('first_cast') is not None and off % 8 != 0:
-                self.emit(CLS_OFFSET, n, 'pointer-typed access (%s) at N64 byte offset 0x%X of an untyped block: an 8-byte host pointer at a 4-byte aligned offset overlaps its neighbour' % (acc.spelling, off),
+                self.emit(CLS_OFFSET, n, 'pointer-typed access (%s) at N64 byte offset 0x%X of an untyped block: an 8-byte host pointer at a 4-byte aligned offset overlaps its neighbor' % (acc.spelling, off),
                           'medium', sub='slot_offset')
             elif acc is not None and acc.kind == TK.POINTER and any(s == 4 for s in strides):
                 self.emit(CLS_OFFSET, n, 'pointer array indexed with the N64 stride 4 (element %s is 8 bytes on the host)' % acc.spelling, 'high', sub='stride')

@@ -58,7 +58,7 @@ NO_LINE_END = "「『（"
 
 
 def units(text, cjk):
-    """The pieces a line may break between, each a list of (character, colour): words for spaced scripts (a word
+    """The pieces a line may break between, each a list of (character, color): words for spaced scripts (a word
     holding the title keeps it whole, as in German "...金銀-ROM"), characters for Japanese, with the title whole and
     no line starting with a closing mark or small kana or ending with an opening one."""
     chars = []
@@ -70,8 +70,8 @@ def units(text, cjk):
     out = []
     if not cjk:
         word = []
-        for ch, colour in chars:
-            word.append((ch, colour))
+        for ch, color in chars:
+            word.append((ch, color))
             if ch == " ":
                 out.append(word)
                 word = []
@@ -127,9 +127,9 @@ def draw(text, lang, fonts, w, h):
         lw = fonts.width(text_of(ln).rstrip(" "), size)
         x = MARGIN * SS + (inner_w - lw) / 2
         y = top + n * step + size  # baseline
-        for ch, colour in ln:
+        for ch, color in ln:
             f = fonts.get(ch, size)
-            d.text((x, y), ch, font=f, fill=colour, anchor="ls")
+            d.text((x, y), ch, font=f, fill=color, anchor="ls")
             x += f.getlength(ch)
     return im.resize((w, h), Image.LANCZOS)
 

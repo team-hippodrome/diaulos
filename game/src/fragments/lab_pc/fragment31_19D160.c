@@ -193,7 +193,7 @@ void func_8822A534(void) {
     _bzero(menu->listFlags, 8);
     menu->listSelected = 0;
 
-    // The filter in effect is greyed out: choice 4 (no filter), a built-in set, or a custom set.
+    // The filter in effect is grayed out: choice 4 (no filter), a built-in set, or a custom set.
     if ((*(u16 *)D_88234758 & 0x20) == 0) {
         state.enabled = 1;
         menu->flags[4] = 1;

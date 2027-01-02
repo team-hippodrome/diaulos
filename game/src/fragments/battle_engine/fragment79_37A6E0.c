@@ -1286,7 +1286,7 @@ void BattleCam_UpdateOverShoulderPan(S1_unk_D_86002F34_00C *arg0, u8 *arg1) {
 
     sActiveCamController = BattleCam_GetController(arg0);
     // FAKE: empty test of distance before it is assigned grows the stack frame; diff score 42 without it.
-    // PORT: decomp FAKE dropped: it reads an uninitialised local (UB; clang may compile the path into a trap)
+    // PORT: decomp FAKE dropped: it reads an uninitialized local (UB; clang may compile the path into a trap)
     BattleAnim_ApproachF((u8 *)&sActiveCamController->unk_44, 0.3f, 0.005f);
     BattleAnim_ApproachF(&arg0->unk_60.at.y, sActiveCamController->unk_54, sActiveCamController->unk_44);
     distance = arg0->unk_60.at.y - sActiveCamController->unk_54;

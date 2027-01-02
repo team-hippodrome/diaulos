@@ -44,7 +44,7 @@ void func_87F023B0(void *arg0, F2684State *arg1) {
     }
 }
 
-// Resets a slot's model: no rotation or position, unit scale, white colours, no animation.
+// Resets a slot's model: no rotation or position, unit scale, white colors, no animation.
 // PORT: typed (the decomp wrote the model at N64 offsets, which miss the host fields; scale stayed 0)
 void func_87F0242C(void *arg0) {
     S1_unk_D_86002F58_004_000 *model = arg0;

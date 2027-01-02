@@ -473,7 +473,7 @@ loop_2:
         var_s7 += US_JP(0x4D40, 0x4D28);
         // FAKE: dead read of the copy cursor at the outer loop tail. It emits
         // no instruction and has no runtime effect; the read only makes the
-        // copy web live here, which colours the copy cursor s2 and the counter
+        // copy web live here, which colors the copy cursor s2 and the counter
         // s3 as retail does. Without it they are s4 and s2.
         if (var_s2 == 0) {
         }

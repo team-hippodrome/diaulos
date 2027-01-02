@@ -51,7 +51,7 @@ typedef struct unk_D_82911E50 {
 // three fields place the camera when a Pokemon appears (func_82903058), the next three are the orbit it then follows
 // (func_8290430C). ROM row 0: 1536, 0, 3.0, -910, -9102, 1.8, 45.0, 0.8, 0.001.
 // PORT: the first eight bytes and fovy were char padding, so the lifter left them big-endian (a ~0 fovy and distance:
-// the camera saw one flat colour).
+// the camera saw one flat color).
 typedef struct Rec28_82912DB8 {
     /* 0x00 */ s16 startPitch;
     /* 0x02 */ s16 startYawOffset; // subtracted from the Pokemon's yaw
@@ -85,7 +85,7 @@ extern F67CupClearRow D_82911FD0[10];
 // D_82919CCA sit at their N64 offsets in its storage). The retail code reached these fields as D_82919C38 + 0x50 and
 // up, because the N64 block at D_82919C38 runs on into D_82919C88.
 typedef struct F67ChampionCameraState {
-    /* 0x00 */ Vec3f pivot;      // D_82919C88: the orbit's centre (func_829043B4)
+    /* 0x00 */ Vec3f pivot;      // D_82919C88: the orbit's center (func_829043B4)
     /* 0x0C */ Vec3f startAt;    // D_82919C94: where the camera looks when the Pokemon appears
     /* 0x18 */ u8 unk_18[0xC];
     /* 0x24 */ f32 distance;     // the species row's distance times the shot's startDistanceScale
@@ -93,7 +93,7 @@ typedef struct F67ChampionCameraState {
     /* 0x2C */ f32 unk_2C;       // the species row's +0x0C, +0x1C and +0x20
     /* 0x30 */ f32 unk_30;
     /* 0x34 */ f32 unk_34;
-    /* 0x38 */ f32 fovyTarget;   // the camera's fovy eases towards it (func_829043B4)
+    /* 0x38 */ f32 fovyTarget;   // the camera's fovy eases toward it (func_829043B4)
     /* 0x3C */ u8 unk_3C[4];
     /* 0x40 */ s16 pitch;
     /* 0x42 */ s16 yaw;          // D_82919CCA

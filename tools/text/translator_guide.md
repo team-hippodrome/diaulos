@@ -41,7 +41,7 @@ it again until it prints `0 problems`.
 1. **Markup stays exactly.** Copy every tag (`<LINE,24>`, `<DIST,1>`, `<COL1,PUSH,146,195,255,255>`, `<COL1,POP>`,
    `<FACE,21,0>`, `<TEX,3>`), every placeholder (`#01`, `#26`, `#29`, the `#nn` in `BOX#02`), every printf
    conversion (`%d`, `%s`), every backslash escape (`\CU`, `\R`, `\CR`, `\B`, `\n` written as two characters) and
-   every `\xNN` byte escape. Same count of each. A colour tag pair wraps the translated word it wrapped in the source.
+   every `\xNN` byte escape. Same count of each. A color tag pair wraps the translated word it wrapped in the source.
 2. **Same number of line breaks** as the source. Text boxes are small: re-break the lines where they read naturally
    and keep each line about as long as the source's lines. Keep a trailing space or an empty last line if the source
    has one. A cell that is a single space stays a single space.

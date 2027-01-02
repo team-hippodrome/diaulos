@@ -110,7 +110,7 @@ s32 func_87F0E84C(void *arg0, void *arg1, u8 arg2) {
                 read = Deck_ReadEntries((u8 *) block, cap, handle);
                 if (func_87F0E6B8((u8 *) arg1, (s8) i, (u8 *) block, read, arg2) != 0) {
                     // FAKE: the do/while gives the assignment its own basic block, which
-                    // makes IDO 7.1 colour the callee-saved registers as retail does
+                    // makes IDO 7.1 color the callee-saved registers as retail does
                     // (i=$s0, cap=$s1, block=$s2, handle=$s3, res=$s4, count=$s5,
                     // 0x58=$s6, arg0=$s7, arg1=$fp) and spill the u8 arg2 to 0x53($sp),
                     // reloaded after Deck_ReadEntries. Written as a plain `res = 1;`

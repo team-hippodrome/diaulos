@@ -140,7 +140,7 @@ _Static_assert(offsetof(ParticleTextureSettings26, animation) == offsetof(Dispat
 DispatchLayers26 *Port_PdlDecodeLayers(const void *data);
 DispatchTrack26 *Port_PdlDecodeTrack(const void *data);
 
-// PORT: the particle a part draws for (fragment79's BattleParticle, prim colour at N64 0x84, env at 0x8B); was a flat
+// PORT: the particle a part draws for (fragment79's BattleParticle, prim color at N64 0x84, env at 0x8B); was a flat
 // view with the N64 offsets, which miss the fields on the host, where the particle's leading pointers are wider
 typedef BattleParticle DispatchObject26;
 

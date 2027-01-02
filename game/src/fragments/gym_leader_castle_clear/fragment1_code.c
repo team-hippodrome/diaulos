@@ -930,7 +930,7 @@ void func_83503324(void) {
             var_fv1 = -0.5f;
         }
         // The (u32) cast is load-bearing: plain (u8 *) &D_83503AD4 folds the store into
-        // lui at,%hi + sw %lo, while the cast keeps the base in $v1 and re-materialises it
+        // lui at,%hi + sw %lo, while the cast keeps the base in $v1 and re-materializes it
         // after the call (diff score 340 without it).
         *((s32 *) (((u8 *) &D_83503AD4) + 0x14)) = (s32) (var_fv1 + var_fa0); // PORT: no (u32) cast of the address
         D_83503AF4 = 0;

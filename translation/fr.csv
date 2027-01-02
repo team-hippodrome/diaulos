@@ -23487,7 +23487,7 @@ delle statistiche su tutti i POKéMON.
 Fate attenzione a non far perdere
 i bonus assegnati ai vostri
 POKéMON.",
-T037_172,ef2118cc8ad61dbb4ea09b97b264608c,01DA342F,"<LINE,33>By the way! Any stat change will be cancelled
+T037_172,ef2118cc8ad61dbb4ea09b97b264608c,01DA342F,"<LINE,33>By the way! Any stat change will be canceled
 if the POKéMON is switched out. You can
 prevent a change with moves like
 <COL1,PUSH,146,195,255,255>SPIDER WEB<COL1,POP> or <COL1,PUSH,146,195,255,255>MEAN LOOK<COL1,POP>.","<LINE,33>¡Por cierto! Cualquier cambio de estadísticas se cancelará
@@ -24717,7 +24717,7 @@ Effekten wie <COL1,PUSH,146,195,255,255>FLUCH<COL1,POP>,
 여러 가지 변화를 동시에 겪을 수 있어요.","<LINE,33>Un POKéMON può subire contemporaneamente
 cambiamenti come <COL1,PUSH,146,195,255,255>MALEDIZIONE<COL1,POP>,
 <COL1,PUSH,146,195,255,255>INCUBO<COL1,POP>, la confusione e <COL1,PUSH,146,195,255,255>ATTRAZIONE<COL1,POP>.",
-T037_240,293aeeb829c001fd88be5b7e2537ec45,01DA5F7B,"<LINE,33>However, these effects are cancelled
+T037_240,293aeeb829c001fd88be5b7e2537ec45,01DA5F7B,"<LINE,33>However, these effects are canceled
 if the POKéMON is switched out.
 Never forget that.","<LINE,33>Sin embargo, estos cambios se anulan
 si el POKéMON es cambiado.
@@ -27321,7 +27321,7 @@ dalla VELOCITÀ o dal colpire per primi.
 Vediamo la questione più da vicino.",
 T037_393,212565e46a34976ef2db4d493975f80c,01DAB7BD,"<LINE,33>The move <COL1,PUSH,146,195,255,255>PERISH SONG<COL1,POP> forces both POKéMON to
 faint 3 turns later. However,
-its effect is cancelled if the POKéMON is
+its effect is canceled if the POKéMON is
 switched out. So it is essential to prevent the
 target from being switched out first.","<LINE,33>El ataque <COL1,PUSH,146,195,255,255>CANTO MORTAL<COL1,POP> obliga a ambos POKéMON a
 debilitarse 3 turnos después. Sin embargo,
@@ -28261,7 +28261,7 @@ danno abituale, ma <COL1,PUSH,146,195,255,255>TUONO<COL1,POP>
 non manca mai.",
 T037_445,5b2ab61eedaeeaa952a14dccd27533cc,01DADA91,"<LINE,33>If your POKéMON is weak to
 FIRE-type moves, you can use this
-move for extra defence. Also, a move
+move for extra defense. Also, a move
 that changes the weather never
 misses. So you can use it
 whenever you like.","<LINE,33>Si su POKéMON es débil frente a los
@@ -28425,7 +28425,7 @@ portarne uno immune agli attacchi
 dell'avversario. È lo stile di cambio
 più di moda in questo momento.
 Ti ho già insegnato tutto questo, no?",
-T037_450,1fb3cfcbd812292bf5f2c58b317c23d7,01DADFB7,"<LINE,33>Anyway, good defence never wins
+T037_450,1fb3cfcbd812292bf5f2c58b317c23d7,01DADFB7,"<LINE,33>Anyway, good defense never wins
 a battle. Think about attack too
 when you switch.","<LINE,33>De todos modos, una buena defensa nunca
 gana un combate. Piense también en el ataque
@@ -28488,7 +28488,7 @@ un POKéMON di tipo VOLANTE immune agli
 attacchi di tipo TERRA... Hmmm!
 Vediamo la questione.",
 T037_456,855b246a9930820ac85acc21591e9f9e,01DAE185,"<LINE,33>Although defensively there are clear
-advantages, on offence the type matchup
+advantages, on offense the type matchup
 of FLYING on GROUND is
 neutral. In other words, you cannot
 deal big damage.","<LINE,33>Aunque en defensa hay ventajas
@@ -28583,7 +28583,7 @@ wirkungslos werden.","<LINE,33>하지만 상대의 기술은 약해질 뿐,
 기억해 두세요.","<LINE,33>Ricorda comunque che gli attacchi
 dell'avversario vengono ridotti, non
 annullati.",
-T037_461,ec062d2b4eb1722e837636cb159e8a45,01DAE429,"<LINE,33>Do you prefer defence or attack by
+T037_461,ec062d2b4eb1722e837636cb159e8a45,01DAE429,"<LINE,33>Do you prefer defense or attack by
 sacrificing HP? Analyze the situation
 carefully before you choose.","<LINE,33>¿Prefiere la defensa o el ataque
 sacrificando PS? Analice bien la situación
@@ -31322,7 +31322,7 @@ stato, tu...",
 T038_076,45ad2bafacf2b009d126d358152bb9d2,01DB446A,"<LINE,24>Try harder if you want to beat me.","<LINE,24>Esfuérzate más si quieres vencerme.","<LINE,24>わたしに勝ちたいなら、もっとがんばりなさい。","<LINE,24>Se quiser me vencer, se esforce mais.","<LINE,24>Streng dich mehr an, wenn du mich besiegen willst.","<LINE,24>나를 이기고 싶다면 더 노력해.","<LINE,24>Impegnati di più se vuoi battermi.",
 T038_077,1e77f41d30e69223ee35351145d9cf06,01DB449D,"<LINE,24>Hmm... You chose your
 POKéMON too ""nicely""
-towards your opponent.
+toward your opponent.
 That's bad!","<LINE,24>Hmm... Eligieron a sus
 POKéMON demasiado ""amablemente""
 hacia el rival.
@@ -43122,7 +43122,7 @@ T09B_018,5295517b6ef26462bf25cfcd2eceaeef,01DE4C75,"<FACE,24,1>Well, well...","<
 T09B_019,baa74d0ac33948ad61c29a8b0ed39235,01DE4C8C,"<FACE,24,1>I'm in a good mood!","<FACE,24,1>¡Estoy de buen humor!","<FACE,24,1>今日はご機嫌なんだ！","<FACE,24,1>Tô de bom humor!","<FACE,24,1>Ich bin bester Laune!","<FACE,24,1>나 기분 좋아!","<FACE,24,1>Sono di buon umore!",
 T09B_020,952a8f93addeaafe5f8684a33c987707,01DE4CB4,"<FACE,24,0>Nooooo! Darn it!","<FACE,24,0>¡Nooooo! ¡Maldición!","<FACE,24,0>ああーっ！ くそっ！","<FACE,24,0>Nãaaao! Droga!","<FACE,24,0>Neeeein! Verflixt!","<FACE,24,0>안 돼! 젠장!","<FACE,24,0>Nooooo! Accidenti!",
 T09B_021,dd8fb428238970faafaf118efcc48e5c,01DE4CCF,"<FACE,24,1>My acting is way too good.","<FACE,24,1>Mi actuación es demasiado buena.","<FACE,24,1>オレの演技は、なかなかのもんだろ。","<FACE,24,1>Minha atuação é ótima demais.","<FACE,24,1>Meine Schauspielkunst ist einfach zu gut.","<FACE,24,1>내 연기 실력, 정말 괜찮지?","<FACE,24,1>La mia interpretazione è davvero ottima.",
-T09B_022,4f64db13b988756a1e75b87b634d8b73,01DE4D02,"<FACE,24,1>Travelling is the best.","<FACE,24,1>Viajar es lo mejor.","<FACE,24,1>旅はいいもんだ。","<FACE,24,1>Viajar é o máximo.","<FACE,24,1>Reisen ist das Größte.","<FACE,24,1>여행은 최고야.","<FACE,24,1>Viaggiare è fantastico.",
+T09B_022,4f64db13b988756a1e75b87b634d8b73,01DE4D02,"<FACE,24,1>Traveling is the best.","<FACE,24,1>Viajar es lo mejor.","<FACE,24,1>旅はいいもんだ。","<FACE,24,1>Viajar é o máximo.","<FACE,24,1>Reisen ist das Größte.","<FACE,24,1>여행은 최고야.","<FACE,24,1>Viaggiare è fantastico.",
 T09B_023,f6aa2672212f1007915fa3461eb05821,01DE4D25,"<FACE,24,1>I've been around the world, yes sir.","<FACE,24,1>He recorrido el mundo, sí señor.","<FACE,24,1>世界一周してきたのさ、はい。","<FACE,24,1>Já dei a volta ao mundo, sim senhor.","<FACE,24,1>Ich war schon überall auf der Welt, jawohl.","<FACE,24,1>세계 일주도 해 봤다고, 그럼.","<FACE,24,1>Ho fatto il giro del mondo, sì signore.",
 T09B_024,834a4b8b031df09eaff9fc601ec21a65,01DE4D5D,"<FACE,24,1>A little coin, please.","<FACE,24,1>Una monedita, por favor.","<FACE,24,1>小銭をくれないか。","<FACE,24,1>Uma moedinha, por favor.","<FACE,24,1>Ein Münzchen, bitte.","<FACE,24,1>동전 좀 줄래?","<FACE,24,1>Una monetina, per favore.",
 T09B_025,42a693577141ad4a0d89157c18099752,01DE4D84,"<FACE,24,1>Which country should I visit?","<FACE,24,1>¿Qué país debería visitar?","<FACE,24,1>次はどの国に行こうかな？","<FACE,24,1>Qual país eu vou visitar?","<FACE,24,1>Welches Land soll ich besuchen?","<FACE,24,1>다음엔 어느 나라에 가 볼까?","<FACE,24,1>Quale paese dovrei visitare?",
@@ -43757,7 +43757,7 @@ T0AB_018,5295517b6ef26462bf25cfcd2eceaeef,01DEA7B9,"<FACE,24,1>Well, well...","<
 T0AB_019,baa74d0ac33948ad61c29a8b0ed39235,01DEA7D0,"<FACE,24,1>I'm in a good mood!","<FACE,24,1>¡Estoy de buen humor!","<FACE,24,1>今日はご機嫌なんだ！","<FACE,24,1>Tô de bom humor!","<FACE,24,1>Ich bin bester Laune!","<FACE,24,1>나 기분 좋아!","<FACE,24,1>Sono di buon umore!",
 T0AB_020,952a8f93addeaafe5f8684a33c987707,01DEA7F8,"<FACE,24,0>Nooooo! Darn it!","<FACE,24,0>¡Nooooo! ¡Maldición!","<FACE,24,0>ああーっ！ くそっ！","<FACE,24,0>Nãaaao! Droga!","<FACE,24,0>Neeeein! Verflixt!","<FACE,24,0>안 돼! 젠장!","<FACE,24,0>Nooooo! Accidenti!",
 T0AB_021,dd8fb428238970faafaf118efcc48e5c,01DEA813,"<FACE,24,1>My acting is way too good.","<FACE,24,1>Mi actuación es demasiado buena.","<FACE,24,1>オレの演技は、なかなかのもんだろ。","<FACE,24,1>Minha atuação é ótima demais.","<FACE,24,1>Meine Schauspielkunst ist einfach zu gut.","<FACE,24,1>내 연기 실력, 정말 괜찮지?","<FACE,24,1>La mia interpretazione è davvero ottima.",
-T0AB_022,4f64db13b988756a1e75b87b634d8b73,01DEA846,"<FACE,24,1>Travelling is the best.","<FACE,24,1>Viajar es lo mejor.","<FACE,24,1>旅はいいもんだ。","<FACE,24,1>Viajar é o máximo.","<FACE,24,1>Reisen ist das Größte.","<FACE,24,1>여행은 최고야.","<FACE,24,1>Viaggiare è fantastico.",
+T0AB_022,4f64db13b988756a1e75b87b634d8b73,01DEA846,"<FACE,24,1>Traveling is the best.","<FACE,24,1>Viajar es lo mejor.","<FACE,24,1>旅はいいもんだ。","<FACE,24,1>Viajar é o máximo.","<FACE,24,1>Reisen ist das Größte.","<FACE,24,1>여행은 최고야.","<FACE,24,1>Viaggiare è fantastico.",
 T0AB_023,f6aa2672212f1007915fa3461eb05821,01DEA869,"<FACE,24,1>I've been around the world, yes sir.","<FACE,24,1>He recorrido el mundo, sí señor.","<FACE,24,1>世界一周してきたのさ、はい。","<FACE,24,1>Já dei a volta ao mundo, sim senhor.","<FACE,24,1>Ich war schon überall auf der Welt, jawohl.","<FACE,24,1>세계 일주도 해 봤다고, 그럼.","<FACE,24,1>Ho fatto il giro del mondo, sì signore.",
 T0AB_024,834a4b8b031df09eaff9fc601ec21a65,01DEA8A1,"<FACE,24,1>A little coin, please.","<FACE,24,1>Una monedita, por favor.","<FACE,24,1>小銭をくれないか。","<FACE,24,1>Uma moedinha, por favor.","<FACE,24,1>Ein Münzchen, bitte.","<FACE,24,1>동전 좀 줄래?","<FACE,24,1>Una monetina, per favore.",
 T0AB_025,42a693577141ad4a0d89157c18099752,01DEA8C8,"<FACE,24,1>Which country should I visit?","<FACE,24,1>¿Qué país debería visitar?","<FACE,24,1>次はどの国に行こうかな？","<FACE,24,1>Qual país eu vou visitar?","<FACE,24,1>Welches Land soll ich besuchen?","<FACE,24,1>다음엔 어느 나라에 가 볼까?","<FACE,24,1>Quale paese dovrei visitare?",
@@ -48295,7 +48295,7 @@ T111_018,5295517b6ef26462bf25cfcd2eceaeef,01E0DF09,"<FACE,24,1>Well, well...","<
 T111_019,baa74d0ac33948ad61c29a8b0ed39235,01E0DF20,"<FACE,24,1>I'm in a good mood!","<FACE,24,1>¡Estoy de buen humor!","<FACE,24,1>今日はご機嫌なんだ！","<FACE,24,1>Tô de bom humor!","<FACE,24,1>Ich bin bester Laune!","<FACE,24,1>나 기분 좋아!","<FACE,24,1>Sono di buon umore!",
 T111_020,952a8f93addeaafe5f8684a33c987707,01E0DF48,"<FACE,24,0>Nooooo! Darn it!","<FACE,24,0>¡Nooooo! ¡Maldición!","<FACE,24,0>ああーっ！ くそっ！","<FACE,24,0>Nãaaao! Droga!","<FACE,24,0>Neeeein! Verflixt!","<FACE,24,0>안 돼! 젠장!","<FACE,24,0>Nooooo! Accidenti!",
 T111_021,dd8fb428238970faafaf118efcc48e5c,01E0DF63,"<FACE,24,1>My acting is way too good.","<FACE,24,1>Mi actuación es demasiado buena.","<FACE,24,1>オレの演技は、なかなかのもんだろ。","<FACE,24,1>Minha atuação é ótima demais.","<FACE,24,1>Meine Schauspielkunst ist einfach zu gut.","<FACE,24,1>내 연기 실력, 정말 괜찮지?","<FACE,24,1>La mia interpretazione è davvero ottima.",
-T111_022,4f64db13b988756a1e75b87b634d8b73,01E0DF96,"<FACE,24,1>Travelling is the best.","<FACE,24,1>Viajar es lo mejor.","<FACE,24,1>旅はいいもんだ。","<FACE,24,1>Viajar é o máximo.","<FACE,24,1>Reisen ist das Größte.","<FACE,24,1>여행은 최고야.","<FACE,24,1>Viaggiare è fantastico.",
+T111_022,4f64db13b988756a1e75b87b634d8b73,01E0DF96,"<FACE,24,1>Traveling is the best.","<FACE,24,1>Viajar es lo mejor.","<FACE,24,1>旅はいいもんだ。","<FACE,24,1>Viajar é o máximo.","<FACE,24,1>Reisen ist das Größte.","<FACE,24,1>여행은 최고야.","<FACE,24,1>Viaggiare è fantastico.",
 T111_023,f6aa2672212f1007915fa3461eb05821,01E0DFB9,"<FACE,24,1>I've been around the world, yes sir.","<FACE,24,1>He recorrido el mundo, sí señor.","<FACE,24,1>世界一周してきたのさ、はい。","<FACE,24,1>Já dei a volta ao mundo, sim senhor.","<FACE,24,1>Ich war schon überall auf der Welt, jawohl.","<FACE,24,1>세계 일주도 해 봤다고, 그럼.","<FACE,24,1>Ho fatto il giro del mondo, sì signore.",
 T111_024,834a4b8b031df09eaff9fc601ec21a65,01E0DFF1,"<FACE,24,1>A little coin, please.","<FACE,24,1>Una monedita, por favor.","<FACE,24,1>小銭をくれないか。","<FACE,24,1>Uma moedinha, por favor.","<FACE,24,1>Ein Münzchen, bitte.","<FACE,24,1>동전 좀 줄래?","<FACE,24,1>Una monetina, per favore.",
 T111_025,42a693577141ad4a0d89157c18099752,01E0E018,"<FACE,24,1>Which country should I visit?","<FACE,24,1>¿Qué país debería visitar?","<FACE,24,1>次はどの国に行こうかな？","<FACE,24,1>Qual país eu vou visitar?","<FACE,24,1>Welches Land soll ich besuchen?","<FACE,24,1>다음엔 어느 나라에 가 볼까?","<FACE,24,1>Quale paese dovrei visitare?",
@@ -48937,7 +48937,7 @@ T121_018,5295517b6ef26462bf25cfcd2eceaeef,01E137A9,"<FACE,24,1>Well, well...","<
 T121_019,baa74d0ac33948ad61c29a8b0ed39235,01E137C0,"<FACE,24,1>I'm in a good mood!","<FACE,24,1>¡Estoy de buen humor!","<FACE,24,1>今日はご機嫌なんだ！","<FACE,24,1>Tô de bom humor!","<FACE,24,1>Ich bin bester Laune!","<FACE,24,1>나 기분 좋아!","<FACE,24,1>Sono di buon umore!",
 T121_020,952a8f93addeaafe5f8684a33c987707,01E137E8,"<FACE,24,0>Nooooo! Darn it!","<FACE,24,0>¡Nooooo! ¡Maldición!","<FACE,24,0>ああーっ！ くそっ！","<FACE,24,0>Nãaaao! Droga!","<FACE,24,0>Neeeein! Verflixt!","<FACE,24,0>안 돼! 젠장!","<FACE,24,0>Nooooo! Accidenti!",
 T121_021,dd8fb428238970faafaf118efcc48e5c,01E13803,"<FACE,24,1>My acting is way too good.","<FACE,24,1>Mi actuación es demasiado buena.","<FACE,24,1>オレの演技は、なかなかのもんだろ。","<FACE,24,1>Minha atuação é ótima demais.","<FACE,24,1>Meine Schauspielkunst ist einfach zu gut.","<FACE,24,1>내 연기 실력, 정말 괜찮지?","<FACE,24,1>La mia interpretazione è davvero ottima.",
-T121_022,4f64db13b988756a1e75b87b634d8b73,01E13836,"<FACE,24,1>Travelling is the best.","<FACE,24,1>Viajar es lo mejor.","<FACE,24,1>旅はいいもんだ。","<FACE,24,1>Viajar é o máximo.","<FACE,24,1>Reisen ist das Größte.","<FACE,24,1>여행은 최고야.","<FACE,24,1>Viaggiare è fantastico.",
+T121_022,4f64db13b988756a1e75b87b634d8b73,01E13836,"<FACE,24,1>Traveling is the best.","<FACE,24,1>Viajar es lo mejor.","<FACE,24,1>旅はいいもんだ。","<FACE,24,1>Viajar é o máximo.","<FACE,24,1>Reisen ist das Größte.","<FACE,24,1>여행은 최고야.","<FACE,24,1>Viaggiare è fantastico.",
 T121_023,f6aa2672212f1007915fa3461eb05821,01E13859,"<FACE,24,1>I've been around the world, yes sir.","<FACE,24,1>He recorrido el mundo, sí señor.","<FACE,24,1>世界一周してきたのさ、はい。","<FACE,24,1>Já dei a volta ao mundo, sim senhor.","<FACE,24,1>Ich war schon überall auf der Welt, jawohl.","<FACE,24,1>세계 일주도 해 봤다고, 그럼.","<FACE,24,1>Ho fatto il giro del mondo, sì signore.",
 T121_024,834a4b8b031df09eaff9fc601ec21a65,01E13891,"<FACE,24,1>A little coin, please.","<FACE,24,1>Una monedita, por favor.","<FACE,24,1>小銭をくれないか。","<FACE,24,1>Uma moedinha, por favor.","<FACE,24,1>Ein Münzchen, bitte.","<FACE,24,1>동전 좀 줄래?","<FACE,24,1>Una monetina, per favore.",
 T121_025,42a693577141ad4a0d89157c18099752,01E138B8,"<FACE,24,1>Which country should I visit?","<FACE,24,1>¿Qué país debería visitar?","<FACE,24,1>次はどの国に行こうかな？","<FACE,24,1>Qual país eu vou visitar?","<FACE,24,1>Welches Land soll ich besuchen?","<FACE,24,1>다음엔 어느 나라에 가 볼까?","<FACE,24,1>Quale paese dovrei visitare?",

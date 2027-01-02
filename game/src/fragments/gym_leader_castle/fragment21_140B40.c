@@ -83,7 +83,7 @@ s32 func_82500BC0(s32 arg0, UiNode *arg1) {
     return 0;
 }
 
-// 'r_cl': colour holder of the window frame.
+// 'r_cl': color holder of the window frame.
 s32 func_82500CF0(s32 arg0, UiNode *arg1) { s32 index = (s32)(intptr_t)arg1->userData; if (arg0 != 0) { if (arg0 != 1) { } } else { gCastle.fade.clNodes[index] = arg1; } return 0; }
 
 // 'r_rg': the frame image, faded with the window.
@@ -151,7 +151,7 @@ void func_82500EF4(s32 x, s32 y, void *tex, u8 *env, u8 *prim) {
 
 // PORT: ResourceManager_GetTexture is declared in port_types.h
 
-// 'r_li': drawn in the 'r_cl' colours.
+// 'r_li': drawn in the 'r_cl' colors.
 s32 func_82501034(s32 arg0, UiNode *arg1) {
     s32 index;
     UiImageNode *image = UI_IMAGE(arg1);
@@ -669,7 +669,7 @@ s32 func_82502114(void) {
 #define ROUND_MAX(x) ((x) + ((x) > 0.0f ? 0.5f : -0.5f))
 #endif
 
-// Cursor colours from the 'bg_c' text node's two colours, scaled by the cursor's place in the list.
+// Cursor colors from the 'bg_c' text node's two colors, scaled by the cursor's place in the list.
 void func_82502120(u8 *p0, u8 *p1, s32 arg2, s32 arg3, s32 arg4)
 {
     UiTextNode *node = UI_TEXT(gCastle.bgColorNode);
@@ -808,7 +808,7 @@ void func_82502634(s32 arg0, u16 arg1, u8 arg2, UiNode *arg3, CastleMenuEntry *a
     s32 a;
     s32 b;
 
-    Port_GlcCupCards_LoadColors(); // PORT: the castle's Cup format: each gym's card colour (glc_cup_cards.c)
+    Port_GlcCupCards_LoadColors(); // PORT: the castle's Cup format: each gym's card color (glc_cup_cards.c)
     for (i = 0; i < arg5; i++) {
         p0 = &gCastleSlots[i];
         rp = &arg4[i];

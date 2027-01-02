@@ -2,8 +2,9 @@
 """Writes a Pokémon Gold/Silver/Crystal (international) battery save with a party, for the Transfer Pak.
 
 Usage: tools/gb_save_gen2.py <out.sav> [--game gs|crystal] [--player NAME] [--rival NAME] [--id N]
-       [--party SPECIES:LEVEL[:ITEM],...]
-Species: the keys of SPECIES below (national dex numbers, as Gen 2 stores them). Items: the keys of ITEMS.
+       [--party SPECIES:LEVEL[:ITEM[:MOVE+MOVE...]],...]
+Species: the keys of SPECIES below (national dex numbers, as Gen 2 stores them). Items: the keys of ITEMS. Moves: numbers
+(0x34), 5 PP each, instead of the species' own below.
 
 The save is 32 KB. It holds what Pokémon Stadium 2 checks before it accepts a cartridge (585D0.c):
   - the player name at 0x200B ends in 0x50 within 11 bytes (GbSave_IsNameTerminated), and
@@ -39,6 +40,7 @@ SPECIES = {
     "NOCTOWL": (164, 100, 50, 50, 70, 76, 96, 0, [(0x11, 35), (0x5F, 20)]),
     "SNORLAX": (143, 160, 110, 65, 30, 65, 110, 5, [(0x22, 15), (0x59, 10)]),
     "MEWTWO": (150, 106, 110, 90, 130, 154, 90, 5, [(0x5E, 10), (0x3A, 10)]),
+    "MAGNEMITE": (81, 25, 35, 70, 45, 95, 55, 0, [(0x21, 35), (0x54, 30), (0x31, 20), (0x30, 20)]),
     "TYRANITAR": (248, 100, 134, 110, 61, 95, 100, 5, [(0x59, 10), (0x2C, 25)]),
 }
 
@@ -71,8 +73,10 @@ def stat(base, dv, level, hp=False):
     return v + level + 10 if hp else v + 5
 
 
-def mon(name, level, ot_id, item="NONE"):
+def mon(name, level, ot_id, item="NONE", known=""):
     dex, bhp, batk, bdef, bspd, bsatk, bsdef, growth, moves = SPECIES[name]
+    if known:
+        moves = [(int(m, 0), 5) for m in known.split("+")]
     atk = dfn = spd = spc = 10
     hpdv = ((atk & 1) << 3) | ((dfn & 1) << 2) | ((spd & 1) << 1) | (spc & 1)
     hp = stat(bhp, hpdv, level, True)
@@ -132,8 +136,8 @@ def main(argv):
         i += 2
     party = []
     for item in opts["--party"].split(","):
-        name, level, held = (item.split(":") + ["NONE"])[:3]
-        party.append((name.upper(), int(level), held.upper()))
+        name, level, held, known = (item.split(":") + ["NONE", ""][item.count(":") - 1:])[:4]
+        party.append((name.upper(), int(level), held.upper(), known))
     if not 1 <= len(party) <= 6:
         print("party must hold 1..6 Pokémon")
         return 1

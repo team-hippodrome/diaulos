@@ -1,6 +1,6 @@
 // Battle cheats (cheats.h, as Stadion and Plethron have them): the game side. Compiled with the game code, since it
 // reads the battle engine's blocks, but kept in the port, so game/ holds only decomp code. The engine (fragment79,
-// the Game Boy-style engine that runs on its own thread) calls these hooks; each one keeps the game's own behaviour
+// the Game Boy-style engine that runs on its own thread) calls these hooks; each one keeps the game's own behavior
 // unless a cheat is on for that side (Port_CheatPlayers).
 //
 // A cheat is set per player (controller port). A side belongs to the players whose controllers drive it (team bytes

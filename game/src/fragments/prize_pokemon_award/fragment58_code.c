@@ -312,7 +312,7 @@ static f32 *PrizeF32(void *object, s32 offset) {
 // Scene init: loads the message panels and the anim/model resources, then resets
 // the actor at D_83404250 (scale 4), D_83404688 and D_834043B8 (scale 1).
 // The (s32) casts on the ModelRenderer_AttachDisplayObjectTo args make those uses separate uopt
-// expressions, so &D_83404130 is rematerialised at every use as in retail.
+// expressions, so &D_83404130 is rematerialized at every use as in retail.
 void func_83400B98(void) {
     void *block;
     s32 i;
@@ -488,7 +488,7 @@ f32 D_83403F1C = 0.0f;
 // func_8340156C, the only caller, passes &D_83404888, so arg0 is a Fragment58State
 // (typedef earlier in src/fragments/58/fragment58_code.c); unk38 holds a float although
 // that struct declares its word s32.
-// D_83403F18 is initialised to 32.0f above, after func_83400EA4.
+// D_83403F18 is initialized to 32.0f above, after func_83400EA4.
 
 void func_8340135C(Fragment58State *arg0) {
     f32 *offset_accum = &D_83403F18;
@@ -732,7 +732,7 @@ void func_83401904(void) {
 #define LIGHT(i) ((u8 *)&D_83404188 + (i) * 20)
 
 // Debug pause overlay: prints "PAUSE", the camera near/far planes and the selected light's
-// direction, colour and ambient values. The row under the cursor (D_834041A8) blinks via a
+// direction, color and ambient values. The row under the cursor (D_834041A8) blinks via a
 // 21-frame counter. Same layout as func_83302290 in fragment 57.
 void func_83401AAC(void) {
     // Function-scope static: retail reloads its %hi for every access, which IDO does not
@@ -944,7 +944,7 @@ extern void Audio_SetPreset(s32);
 #define ROUND_DIFF58(a, b) ((s32)(((a) - (b)) + (((b) < (a)) ? 0.5f : -0.5f)))
 
 // Slides four sprites (x at D_83404848[i], y at [i + 4], mirror signs at [i + 8] and
-// [i + 12]) towards the target position in D_83403F2C and draws each one twice. Once the
+// [i + 12]) toward the target position in D_83403F2C and draws each one twice. Once the
 // first sprite has reached both targets only it is drawn, and from the third frame after
 // that a flash overlay pulses in and fades out (alphas in D_83404188 words 0xF and 0x10).
 void func_834022F8(void) {

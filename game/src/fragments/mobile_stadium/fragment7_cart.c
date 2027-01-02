@@ -29,7 +29,7 @@ extern s8 *HAL_Strcpy(s8 *, s8 *);
 #define MOBILE_SEED_RULE 5
 
 // Fragment7_BuildControllerTeam without its label (text 41, which is not loaded while the banks are read): the part is
-// named and labelled with the trainer's name.
+// named and labeled with the trainer's name.
 static void Mobile_BuildPart(Fragment7ExportTeam *part, s32 port, Fragment7DeckEntry *party, s32 count) {
     s8 name[11];
     s32 i;

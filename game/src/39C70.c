@@ -510,7 +510,7 @@ void Geo_NodeFog(S1_GraphNode *root) {
     gDPSetColor(D_800D0510++, G_SETFOGCOLOR, node->unk_1C);
 }
 
-// PORT: writes a light's colour bytes as the N64's word stores laid them out (r, g, b, a over col[] + pad1, and again
+// PORT: writes a light's color bytes as the N64's word stores laid them out (r, g, b, a over col[] + pad1, and again
 // over colc[] + pad2)
 static void Geo_StoreLightColor(Light *light, Color_RGBA8_u32 color) {
     light->l.col[0] = light->l.colc[0] = color.r;
@@ -561,7 +561,7 @@ void Geo_NodeLight(S1_GraphNode *root) {
 void func_8003B03C(s32 arg0) {}
 
 void Geo_NodeAmbientLight(void *root) {
-    // PORT: the ambient light node's colour is three bytes (GeoNode_CreateAmbientLight); read by name, not through a
+    // PORT: the ambient light node's color is three bytes (GeoNode_CreateAmbientLight); read by name, not through a
     // Color_RGBA8_u32 (whose named bytes follow the number's order on the host)
     S1_unk_D_86002F34_alt19 *node = root;
     s32 i;
@@ -630,7 +630,7 @@ void Geo_NodeModelContext(u8 *arg0) {
     }
     // FAKE: alias write of D_80094920 (the word after D_8009491C); the named form
     // folds the address into $s0 and costs an instruction. See Geo_NodeModelContext.report.md.
-    D_80094920 = arg0; // PORT: named (the decomp writes it through D_8009491C, its neighbour on the N64)
+    D_80094920 = arg0; // PORT: named (the decomp writes it through D_8009491C, its neighbor on the N64)
     for (index = 0; index < 128; index++) D_80124D68[index] = NULL;
     if (((GeoShadowContextNode *)arg0)->flag & 1) { // PORT: typed (was N64 offset 0x28)
         Geo_PrepareChildren(arg0);

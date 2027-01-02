@@ -27,7 +27,7 @@ void func_88001900(void);
 
 void Util_Free(void *arg0); // PORT: as defined in src/3E40.c
 void func_88230708(void) {
-    if (D_882349A0->cancelled != 0) {
+    if (D_882349A0->canceled != 0) {
         func_88001900();
     } else {
         func_88213BE4(0x12, 0);
@@ -48,7 +48,7 @@ void func_88230770(void) {
     list = &D_882349A0->menu.content.text;
     if (pressed & B_BUTTON) {
         Audio_PlayCue(72);
-        D_882349A0->cancelled = 1;
+        D_882349A0->canceled = 1;
         func_88004990(D_882349A0->window->id, 0);
         D_880068B8 = 1;
         return;
@@ -100,7 +100,7 @@ void func_882308A0(u8 arg0) {
         0
     );
     D_882349A0->window = &D_8800ED50[idx];
-    D_882349A0->cancelled = 0;
+    D_882349A0->canceled = 0;
     D_880068B4 = 0;
     D_882346F4 = 1;
 }
@@ -114,7 +114,7 @@ void func_882309B0(void) {
 void func_88001900(void);
 // PORT: Util_Free is declared in port_types.h
 void func_882309D8(void) {
-    if (D_882349B0->cancelled != 0) {
+    if (D_882349B0->canceled != 0) {
         func_88001900();
         D_880068B4 = 1;
     } else {
@@ -139,7 +139,7 @@ void func_88230A88(void) {
 
     if (buttons & 0x4000) {
         Audio_PlayCue(0x48);
-        D_882349B0->cancelled = 1;
+        D_882349B0->canceled = 1;
         func_88230A38();
     } else if (buttons & 0x8000) {
         func_88214394();
@@ -163,7 +163,7 @@ void func_88230B64(void) {
     s16 x;
 
     D_882349B0 = Util_Malloc(sizeof(*D_882349B0)); // PORT: was 0x224
-    D_882349B0->cancelled = 0;
+    D_882349B0->canceled = 0;
     if (func_882304B0(&D_882349B0->menu, ((u8 *)D_882345F4)[9]) == 0) {
         Util_Free(D_882349B0);
         return;

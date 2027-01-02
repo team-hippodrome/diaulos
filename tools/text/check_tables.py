@@ -66,6 +66,28 @@ def check_kana(rows):
     return errors
 
 
+def check_pt_moves(rows):
+    """pt_moves.csv: the 251 moves first, each with a name of its own and its gender, then whole cells of en.csv's and
+    port.csv's pt columns (in place of the one with the names put in), with their tokens."""
+    errors = []
+    pt = {}
+    for file in ("en.csv", "port.csv"):
+        pt.update((d["id"], d["pt"]) for d in T.read_table(os.path.join(T.TABLE_DIR, file))[1])
+    moves, cells = rows[:251], rows[251:]
+    if [d["id"] for d in moves] != [f"T006_{i:03d}" for i in range(251)]:
+        errors.append("the first rows must be T006_000 to T006_250")
+    names = [d["pt"] for d in moves]
+    for d in moves:
+        if not d["pt"] or d["pt"] != d["pt"].upper() or names.count(d["pt"]) > 1 or d["gender"] not in ("m", "f", "mp", "fp"):
+            errors.append(f"{d['id']}: needs a name of its own in capitals and a gender (m, f, mp, fp)")
+    for i, d in enumerate(cells):
+        if not pt.get(d["id"]) or d["id"].startswith("T006_") or d["id"] in [c["id"] for c in cells[:i]]:
+            errors.append(f"{d['id']}: not a Portuguese cell of en.csv or port.csv, or there twice")
+        elif not d["pt"] or T.tokens(d["pt"]) != T.tokens(pt[d["id"]]):
+            errors.append(f"{d['id']}: empty, or its tokens differ from the cell's")
+    return errors
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--rom", nargs="*", default=[])
@@ -82,7 +104,8 @@ def main():
         name = os.path.relpath(path, T.ROOT)
         head = T.header(path)
         if head is None:
-            errors.append(f"{name}: not a known table name (<src>.csv, <src>_localized.csv, kanji.csv, port_kana.csv)")
+            errors.append(f"{name}: not a known table name (<src>.csv, <src>_localized.csv, kanji.csv, port_kana.csv, "
+                          "pt_moves.csv)")
             continue
         try:
             h, dicts, raw_rows = T.read_table(path)
@@ -92,6 +115,9 @@ def main():
             errors.append(f"{name}: header {','.join(h)}\n  expected {','.join(head)}"); continue
         if os.path.basename(path) == "port_kana.csv":
             errors += [f"{name}: {e}" for e in check_kana(dicts)]
+            continue
+        if os.path.basename(path) == "pt_moves.csv":
+            errors += [f"{name}: {e}" for e in check_pt_moves(dicts)]
             continue
         src = T.source_of(path)
         if src is None:  # port.csv: ids unique, the English cell filled (a TEXT_T row replacing a ROM string may

@@ -1,4 +1,4 @@
-# Event Battle's Poke Cup when 2P's team holds two Leftovers: the cup is greyed out, the team screen says a Pokemon is
+# Event Battle's Poke Cup when 2P's team holds two Leftovers: the cup is grayed out, the team screen says a Pokemon is
 # violating the rules, and LEFT must not reach the hidden Battle button (A opens the rules page).
 # Saves (tools/gb_save_gen2.py):
 #   gb_save_gen2.py gold_poke.sav --player GOLD --party TYPHLOSION:55:LEFTOVERS,FERALIGATR:50:QUICKCLAW,MEGANIUM:50:GOLDBERRY,

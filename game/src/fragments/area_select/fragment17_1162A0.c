@@ -744,7 +744,7 @@ extern void Font_EndDraw(void);
 /* Manually draws the saved 'eran' ('Please Select') text node above the rest of the scene, supporting two-cycle gradient colors when primary != secondary. */
 void AreaSelect_DrawPromptTextNode(void) {
     // PORT: reads the "eran" text node (AreaSelect_TitleTextNodeCb) by UiTextNode fields; at the N64 offsets the host node
-    // gave a wrong archive/entry pair ("BULBASAUR" in place of "Please Select") and wrong colours.
+    // gave a wrong archive/entry pair ("BULBASAUR" in place of "Please Select") and wrong colors.
     UiTextNode *obj = (UiTextNode *)sPromptTextNode;
     const char *result;
     s32 same;

@@ -107,7 +107,7 @@ void func_88201420(void *arg0, s32 arg1) { // PORT: arg0 is a record pointer (wa
     value = func_882012E4((void *)arg0);
     // The bound must go through a pointer local. Inlining list0[0] back into the
     // for condition makes IDO reuse one address register for the preheader and
-    // the latch load (diff 235); through list0 it rematerialises the address in
+    // the latch load (diff 235); through list0 it rematerializes the address in
     // the preheader like the retail object.
     list0 = (u8 *)D_88234630;
     if (((Box *)state)->group->index == 0) { // PORT: named pointer

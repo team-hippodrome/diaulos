@@ -60,7 +60,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Font licences (hippodrome-utils/assets/font)
+      - name: Font licenses (hippodrome-utils/assets/font)
         run: git submodule update --init --depth 1 hippodrome-utils
       - uses: actions/download-artifact@v4
         with:

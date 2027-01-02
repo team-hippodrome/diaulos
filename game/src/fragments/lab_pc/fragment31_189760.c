@@ -636,7 +636,7 @@ void func_8821811C(void) {
         if (D_88234564[0].state != 2) {
             func_882001E8();
             func_882052F8();
-    // PORT: decomp FAKE dropped: it reads an uninitialised local (UB; clang may compile the path into a trap)
+    // PORT: decomp FAKE dropped: it reads an uninitialized local (UB; clang may compile the path into a trap)
             gSPDisplayList(D_800D0510++, D_80094E38); Texture_LoadMultiBlock(D_8800ECC0, 0x80, 1);
             func_88002BA0(0xDC, 0xDC, 0xB4);
             func_88200180(0);
@@ -660,10 +660,10 @@ void func_8821811C(void) {
             }
             if (SB->active != 0) {
                 y = 0x93 - (*(s16 *)(D_88006880 + 0x22));
-    // PORT: decomp FAKE dropped: it reads an uninitialised local (UB; clang may compile the path into a trap)
+    // PORT: decomp FAKE dropped: it reads an uninitialized local (UB; clang may compile the path into a trap)
                 for (i = 0; i != n; i++, y += 0x14) {
                     func_882180C4(i, y, &r0, &r1);
-    // PORT: decomp FAKE dropped: it reads an uninitialised local (UB; clang may compile the path into a trap)
+    // PORT: decomp FAKE dropped: it reads an uninitialized local (UB; clang may compile the path into a trap)
                     if ((((*(s16 *)(D_88006880 + 0xA)) + i) & 1) == 0) {
                         gDPFillRectangle(D_800D0510++, 48, r0, 77, r1);
                     } else {
@@ -693,7 +693,7 @@ void func_8821811C(void) {
                     s3 += *s4;
                 }
             }
-            gDPPipeSync(D_800D0510++); gDPSetFillColor(D_800D0510++, (FILLCOL(D_88233B60 + 6) << 16) | FILLCOL(D_88233B60 + 6)); // PORT: decomp FAKE dropped: `+ c * 0` read an uninitialised local (UB)
+            gDPPipeSync(D_800D0510++); gDPSetFillColor(D_800D0510++, (FILLCOL(D_88233B60 + 6) << 16) | FILLCOL(D_88233B60 + 6)); // PORT: decomp FAKE dropped: `+ c * 0` read an uninitialized local (UB)
             if ((SB->active != 0 && (s0 = (*(s16 *)(D_88006880 + 0xA) == 0 && *(s16 *)(D_88006880 + 0x22) == 0) ? 0 : 1)) || D_889041B4 == 3) {
                 gDPFillRectangle(D_800D0510++, 78, 125, US_JP(165, 157), 144); }
             if (SB->active != 0) {
@@ -1040,7 +1040,7 @@ void func_8821811C(void) {
             GfxRect_DrawTextured(0x172, 0x6D, 8, 0xE, 0xA00, 0, 0x400, 0x400, 0);
             GfxRect_DrawTextured(0x17C, 0x6D, 8, 0xE, 0x400, 0, 0x400, 0x400, 0);
             if (SB->active != 0) {
-                s3 = 0x4E; // PORT: was `0x4E + w * 0` (FAKE reading uninitialised w)
+                s3 = 0x4E; // PORT: was `0x4E + w * 0` (FAKE reading uninitialized w)
                 y = (*(s16 *)(D_88006880 + 0x10));
                 w = 0x58; } else {
                 s8 m = SB->row;

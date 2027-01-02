@@ -82,7 +82,7 @@ STYLES = {
 
 
 def title(text, fonts, lang):
-    """The title, cut to its letters: the game centres a picture by its width, which the N64 texture needs in eights."""
+    """The title, cut to its letters: the game centers a picture by its width, which the N64 texture needs in eights."""
     style = dict(STYLES[lang], font=str(fonts / STYLES[lang]["font"]))
     image = Image.fromarray(vs_title(text, size=(MAX_WIDTH, HEIGHT), **style))
     left, _, right, _ = image.getchannel("A").getbbox()

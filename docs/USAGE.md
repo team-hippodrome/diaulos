@@ -182,6 +182,13 @@ Crystal from every official region work, the Japanese and Korean releases includ
 files for cartridge access; the Game Boy Tower runs them through the built-in Game Boy core. Use a separate save
 file for each player. **Files & help** reports file and save-size problems before you start.
 
+On desktop, Diaulos reads the linked save each time it starts, so progress you save in another emulator shows up without
+linking it again. Close Diaulos before you play the Game Boy game elsewhere. If another program changes the save file
+while Diaulos is running, the game stops with a message and leaves the newer save as it is. Close Diaulos and start it
+again to continue with the newer save. A Stadium cup or Gym Leader Castle battle you were playing is suspended, as with
+the game's own **Suspend** between battles: choose White City on the main menu to resume it from the start of the
+battle. It takes the place of a battle you had suspended before.
+
 #### Watching a Pokémon Showdown battle in Mobile Stadium
 
 Mobile Stadium's **Watch Battle** plays back a recorded battle: both teams, the battle's random seed and every
@@ -210,8 +217,8 @@ the male player picture the game shows for a rental team. The table is `tools/sh
 
 Showdown writes a Pokémon without a nickname as "Snorlax"; the record gets the species' own name ("SNORLAX"), as on a
 Game Boy, so the game does not take it for a nickname and tint it. Launcher > Enhancements > Aesthetics > **Replay
-hues** gives the replays' Pokémon random colours: Non-nicknamed (only those without a nickname) or All. Each keeps the
-same colour every time; the hues stay in the species' range unless Hue choice is Unrestricted.
+hues** gives the replays' Pokémon random colors: Non-nicknamed (only those without a nickname) or All. Each keeps the
+same color every time; the hues stay in the species' range unless Hue choice is Unrestricted.
 
 The converter also builds on its own (`cmake --build build --target showdown_to_mobile`). It writes a cartridge
 save's Mobile Stadium data, `<save>.mobile` (one Battle Data team, for **Crystal version**; it replaces the file that

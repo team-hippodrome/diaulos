@@ -461,7 +461,7 @@ void Gen2CartToWestern(Gen2Cart kind, const uint8_t* cartRam, size_t cartSize, u
     view[p.western.rtcFlags] = cart[p.cart.rtcFlags];
     memcpy(view + p.western.luckyNumber, cart + p.cart.luckyNumber, 3);
 
-    // Magikarp record: millimetres (big-endian) -> feet and inches
+    // Magikarp record: millimeters (big-endian) -> feet and inches
     if (p.cart.magikarpInMm && !p.western.magikarpInMm) {
         const int mm = (cart[p.cart.magikarp] << 8) | cart[p.cart.magikarp + 1];
         const int inches = (mm * 10 + 127) / 254;

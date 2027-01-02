@@ -130,7 +130,7 @@ s32 Port_ComboDrawIcon(s16 x, s16 y, u16 icon) {
         hu_combo_glyph_render(glyph, GLYPH_W, GLYPH_H, sGlyphTexture[glyph]);
         sGlyphReady[glyph] = 1;
     }
-    BattleUi_SetPrimColor(0xFF, 0xFF, 0xFF, 0xFF); // the glyph has its own colours (and fades with the queue's window)
+    BattleUi_SetPrimColor(0xFF, 0xFF, 0xFF, 0xFF); // the glyph has its own colors (and fades with the queue's window)
     gDPLoadTextureBlock(D_800D0510++, sGlyphTexture[glyph], G_IM_FMT_RGBA, G_IM_SIZ_32b, GLYPH_W, GLYPH_H, 0,
                         G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD,
                         G_TX_NOLOD);
@@ -138,7 +138,7 @@ s32 Port_ComboDrawIcon(s16 x, s16 y, u16 icon) {
         x -= (ICON_W - ICON_H) / 2; // the disc is in the middle of the texture: put it where the game's button is
     }
     GfxRect_DrawTextured(x, y, ICON_W, ICON_H, 0, 0, 0x800, 0x800, 0);
-    // back to the icons' colour: the panels set it once for several
+    // back to the icons' color: the panels set it once for several
     rgb = icon == 0 ? sAButtonHighlightRgb : icon == 1 ? D_84186F6C : sCButtonIconRgb;
     BattleUi_SetPrimColor(rgb[0], rgb[1], rgb[2], 0xFF);
     return 1;

@@ -28,12 +28,23 @@ body:
       required: true
 
   - type: dropdown
+    id: stadium_2_rom
+    attributes:
+      label: Stadium 2 ROM
+      description: What Stadium 2 ROM are you using?
+      options:
+        - USA
+        - Europe
+    validations:
+      required: true
+
+  - type: dropdown
     id: language_rom
     attributes:
       label: Side-loaded language ROM
-      description: Diaulos always needs the US ROM. If you also side-load a non-English Stadium 2 ROM for its language, which one?
+      description: Diaulos always needs an English ROM. If you also side-load a non-English Stadium 2 ROM for its language, which one?
       options:
-        - None (US ROM only)
+        - None (English only)
         - Spain
         - Germany
         - France

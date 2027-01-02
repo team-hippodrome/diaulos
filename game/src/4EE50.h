@@ -103,6 +103,7 @@ typedef struct UiTextNode {
     /* 0x2C */ u8 color2[4]; // second color; two-cycle shading when it differs from color
     /* 0x30 */ u16 archive;
     /* 0x32 */ u16 entry;
+    const char *portText; // PORT: a text of the port drawn instead of the archive's, or NULL
 } UiTextNode;
 
 // The RGBA colors of the nodes are byte arrays (R, G, B, A). The N64 code stores them as one 32-bit word 0xRRGGBBAA;
@@ -118,7 +119,7 @@ static inline u32 UiColor_Get(const u8 *color) {
 }
 
 // Typed views of a node that the code knows the type of. PORT: the N64 code reached the subtype fields by offset;
-// UiNode_ReportType logs a node whose type differs (a wrong guess in the port's typing), it never changes behaviour.
+// UiNode_ReportType logs a node whose type differs (a wrong guess in the port's typing), it never changes behavior.
 void UiNode_ReportType(const UiNode *node, u8 expected, const char *file, int line);
 static inline void *UiNode_As(void *node, u8 expected, const char *file, int line) {
     if (node != NULL && ((UiNode *)node)->type != expected) {

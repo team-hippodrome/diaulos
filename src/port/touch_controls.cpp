@@ -1,7 +1,7 @@
 // On-screen N64 controller for touch screens: shown on Android and in the web build on touch screens while no gamepad
 // is connected (PORT_TOUCH_CONTROLS=1 shows it always, also on desktop for testing; =0 never). Analog stick bottom left
 // with the D-pad above it, A, B and the C buttons on the right, L and Z top left, R top right, Start at the bottom
-// centre. Fingers are read from SDL's touch state every frame (several at once: the stick and a button together) and
+// center. Fingers are read from SDL's touch state every frame (several at once: the stick and a button together) and
 // act as controller 1, on top of whatever the ControlDeck read; the overlay is drawn translucent over the game with
 // ImGui.
 #include "touch_controls.h"
@@ -30,7 +30,7 @@ enum Shape { kRound, kPill };
 struct Control {
     const char* label;
     uint16_t button; // 0: the D-pad or the C buttons as a whole (four directions)
-    float x, y;      // centre, in screen heights from the left (negative: from the right) and top
+    float x, y;      // center, in screen heights from the left (negative: from the right) and top
     float r;         // radius, in screen heights
     uint32_t color;  // RGB
     Shape shape;
@@ -48,7 +48,7 @@ const Control kControls[] = {
     { "L", CONT_L, 0.12f, 0.08f, 0.055f, 0xADB5BD, kPill },
     { "Z", CONT_G, 0.30f, 0.08f, 0.055f, 0xADB5BD, kPill },
     { "R", CONT_R, -0.12f, 0.08f, 0.055f, 0xADB5BD, kPill },
-    { "START", CONT_START, 0.5f, 0.93f, 0.045f, 0xE5484D, kPill }, // (x: half the width, see Centre)
+    { "START", CONT_START, 0.5f, 0.93f, 0.045f, 0xE5484D, kPill }, // (x: half the width, see Center)
 };
 constexpr float kStickX = 0.20f, kStickY = 0.76f, kStickR = 0.13f; // the stick's base
 constexpr int kStickMax = 80;                                     // an N64 stick's reach
@@ -84,7 +84,7 @@ bool Enabled() {
 #endif
 }
 
-ImVec2 Centre(const Control& c) {
+ImVec2 Center(const Control& c) {
     const float h = gState.height;
     float x = c.x < 0 ? gState.width + c.x * h : c.x * h;
     if (c.button == CONT_START) {
@@ -93,15 +93,15 @@ ImVec2 Centre(const Control& c) {
     return ImVec2(x, c.y * h);
 }
 
-ImVec2 StickCentre() {
+ImVec2 StickCenter() {
     return ImVec2(kStickX * gState.height, kStickY * gState.height);
 }
 
-// the button(s) a finger at p presses (clusters: the direction from their centre; diagonals press two)
+// the button(s) a finger at p presses (clusters: the direction from their center; diagonals press two)
 uint16_t Hit(ImVec2 p) {
     uint16_t pressed = 0;
     for (const Control& c : kControls) {
-        ImVec2 o = Centre(c);
+        ImVec2 o = Center(c);
         float dx = p.x - o.x, dy = p.y - o.y, r = c.r * gState.height;
         if (c.shape == kPill) {
             if (std::fabs(dx) < r * 1.9f && std::fabs(dy) < r * 1.3f) pressed |= c.button;
@@ -114,7 +114,7 @@ uint16_t Hit(ImVec2 p) {
             continue;
         }
         const uint16_t* dirs = c.label[0] == 'C' ? kCButtons : kDpad;
-        if (d < r * 0.25f) continue; // the centre: no direction
+        if (d < r * 0.25f) continue; // the center: no direction
         if (dy < -0.4f * d) pressed |= dirs[0];
         if (dy > 0.4f * d) pressed |= dirs[1];
         if (dx < -0.4f * d) pressed |= dirs[2];
@@ -154,7 +154,7 @@ class TouchControlsWindow : public Ship::GuiWindow {
         ImDrawList* dl = ImGui::GetForegroundDrawList();
         const float h = gState.height;
         for (const Control& c : kControls) {
-            ImVec2 o = Centre(c);
+            ImVec2 o = Center(c);
             float r = c.r * h;
             if (c.shape == kPill) {
                 bool on = (gState.buttons & c.button) != 0;
@@ -189,7 +189,7 @@ class TouchControlsWindow : public Ship::GuiWindow {
             if (cb) Label(dl, o, "C", r * 0.35f);
         }
         // the stick: base and knob
-        ImVec2 s = StickCentre();
+        ImVec2 s = StickCenter();
         float r = kStickR * h;
         dl->AddCircleFilled(s, r, Col(0x495057, 0.25f));
         dl->AddCircle(s, r, Col(0xFFFFFF, 0.3f), 0, 2);
@@ -239,7 +239,7 @@ void Port_TouchControlsApply(void* pad0, void* gui) {
     uint16_t buttons = 0;
     bool stickSeen = false;
     float sdx = 0, sdy = 0;
-    const ImVec2 sc = StickCentre();
+    const ImVec2 sc = StickCenter();
     const float sr = kStickR * gState.height;
     int nd = 0;
     SDL_TouchID* devices = SDL_GetTouchDevices(&nd);

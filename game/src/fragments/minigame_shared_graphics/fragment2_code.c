@@ -9,7 +9,7 @@
 // Defined here (pinned at 0x81900820 by datamig_bss.ld) so as1 can fold the
 // shared `lui $at` for stores to its fields, as in func_81900020.
 static Fragment2State D_81900820;
-// FAKE: fills 0x81900DE0..0x81900DFB (D_81900DE0, D_81900DF8 and neighbours)
+// FAKE: fills 0x81900DE0..0x81900DFB (D_81900DE0, D_81900DF8 and neighbors)
 // so func_8190037C's sBlinkTimer stays at 0x81900DFC.
 static u8 sFragment2StatePad[0x1C];
 

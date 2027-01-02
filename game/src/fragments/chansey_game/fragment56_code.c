@@ -977,7 +977,7 @@ void func_86802EE8(void) {
     // FAKE: the increment's store and the reset store name D_86807E3C through
     // the page labels D_86807E28 (+0x14) and D_86807E18 (+0x24), which resolve
     // to 0x86807E3C, so each access is its own uopt address constant. Retail
-    // materialises that address three times (lui v0 for the load, lui at for
+    // materializes that address three times (lui v0 for the load, lui at for
     // each store); with D_86807E3C on all three accesses uopt keeps the address
     // in $v1, the block is one instruction shorter, and the score is 735.
     var_v0 = D_86807E3C + 1;

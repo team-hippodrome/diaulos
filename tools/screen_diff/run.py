@@ -48,7 +48,7 @@ and header lines:
                        usually ahead of ares after a load (it loads faster, e.g. the P-OS "NOW LOADING" screen), so
                        tools/screen_diff/compare.py compares the port picture with each of these and keeps the closest;
                        the offset it picked is reported (timing, not rendering)
-  @ares_delay <n>      centre ares's window n frames after each checkpoint (default 0). The N64 shows what the game
+  @ares_delay <n>      center ares's window n frames after each checkpoint (default 0). The N64 shows what the game
                        decided 3-4 VI frames later than the port does (its display list is drawn and swapped in over
                        the next frames; the port draws it at once), and the port's battle loads finish a game frame
                        sooner, so after a battle sync point ares's picture of the same moment comes about 6-9 frames
@@ -90,7 +90,7 @@ and header lines:
 # starts a comment.
 
 The port runs hidden at 640x480 (PORT_RESOLUTION=2x, 4:3; SCREEN_DIFF_PORT_RESOLUTION overrides it), lockstep at full
-speed, from a recording with every current behaviour switch on. ares runs
+speed, from a recording with every current behavior switch on. ares runs
 tools/ares_ref (build it with tools/ares_ref/build.sh). Pictures go to <out>/port/<label>.ppm and
 <out>/ares/<label>/f_<frame>.png; nothing goes into the repository (the pictures are the game's own: keep them out of
 git). Environment: ROM (Pokemon Stadium 2 (USA) .z64, or the debug menu patched copy: tools/debug_menu), PORT_BIN (default build/diaulos), ARES_REF_BUILD and

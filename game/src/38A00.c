@@ -537,7 +537,7 @@ void GeoCamera_SetEyeAtUp(S1_unk_D_86002F34_00C *arg0, f32 arg1, f32 arg2, f32 a
     f32 sx = (arg4 - arg1) * inv;
     f32 sz = (arg6 - arg3) * inv;
     // PORT: typed (were N64 offsets 0xA8, 0x60 + 0x54, 0x60 + 0x60: the host camera's unk_60 holds two pointers
-    // before the vectors, so the eye landed in the matrix, the at in place and the up past the struct, uninitialised)
+    // before the vectors, so the eye landed in the matrix, the at in place and the up past the struct, uninitialized)
     S1_unk_D_86002F34_00C_060 *view = &((S1_unk_D_86002F34_00C *)arg0)->unk_60;
     Vec3f_SetComponentsDuplicate((void *)&view->eye, arg1, arg2, arg3);
     Vec3f_SetComponentsDuplicate((void *)&view->at, arg4, arg5, arg6);

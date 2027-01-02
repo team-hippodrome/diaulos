@@ -1,7 +1,7 @@
 
 # diaulos
 
-> diaulos (Δίαυλος, meaning "double pipe") - a **double-[stadion](https://github.com/team-hippodrome/stadion)** footrace of approximately 400 meters (1,300 feet) in the ancient Olympic Games.
+> diaulos (Δίαυλος, meaning "double pipe", plural diauloi) - a **double-[stadion](https://github.com/team-hippodrome/stadion)** footrace of approximately 400 meters (1,300 feet) in the ancient Olympic Games.
 
 Diaulos is a native PC and Android port of the sequel to an N64 game, built on a fork of [libultraship](https://github.com/team-hippodrome/libultraship) and our decomp [pokestadiumgs](https://github.com/team-hippodrome/pokestadiumgs). The game is now available to be played on:
 - Windows (x64 and ARM64)
@@ -37,11 +37,13 @@ To download the game, please see the [latest release](https://github.com/team-hi
 - Harder Vs Rival Fight.
 - Mewtwo, Mew, Lugia, Ho-Oh, Celebi and Missingno as rentals.
 - Easy rentals: an option that gives every rental Pokémon good moves.
+- Level adjustment: an option that levels your Game Boy Pokémon to fit a cup when you enter it. Your save never changes.
 - Stat Exp difficulty settings for rentals and COM trainers.
 - Trainer Memory: have a record of what moves and held items opponent trainers have used.
 - Move Queuing: Press Z during move animations to queue a move.
 - Combo button: hold LZ in battle to pick moves and Pokémon with the face buttons instead of the C buttons.
 - Hue editor to change your Pokemon's hue without changing its nickname or make it shiny without changing its DVs.
+- Deeply Customizable Battle mechanics.
 - Bug fixes.
 - GSC-accurate Shiny colors.
 - Mobile Stadium restored; with Pokemon Showdown replay support.

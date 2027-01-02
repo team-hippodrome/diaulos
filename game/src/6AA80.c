@@ -1503,7 +1503,7 @@ void BattleSetup_FormatSuspendLabel(s8 *arg0, s32 arg1, u16 arg2, s32 arg3, s32 
     s32 var_s0;
 
     // FAKE: never read -- temp_a2 is reassigned before its only use in case 0 --
-    // but the extra web advances uopt's colour walk so arg5 takes $v0 at the
+    // but the extra web advances uopt's color walk so arg5 takes $v0 at the
     // case-0 and default compares. diff score 70 without it.
     temp_a2 = arg5;
 

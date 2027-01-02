@@ -3930,7 +3930,7 @@ s32 func_86A0C9AC(s32 arg0) {} // The retail stub leaves the return register uns
 
 // Marches nine directions from the player's position while the unk_0E84 entries move, dropping a
 // direction once it hits CollisionBounds_ContainsPoint. Returns the first direction still clear.
-// lane is only set for arg1 == 0 or 1; retail reads it uninitialised for other values.
+// lane is only set for arg1 == 0 or 1; retail reads it uninitialized for other values.
 s32 func_86A0C9B4(s32 arg0, s32 arg1) {
     f32 x;
     f32 z;

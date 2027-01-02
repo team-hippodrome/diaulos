@@ -24,6 +24,7 @@ DATA_FILES = {
     "translation/port.csv": "translation/port.csv",
     # its Japanese in kana, and the Japanese ROM's text with kanji (src/port/language_rom.cpp, gPort.JapaneseText)
     "translation/port_kana.csv": "translation/port_kana.csv",
+    "translation/pt_moves.csv": "translation/pt_moves.csv",
     "translation/kanji.csv": "translation/kanji.csv",
     # the launcher's text (src/port/launcher_text.cpp)
     "translation/launcher.csv": "translation/launcher.csv",

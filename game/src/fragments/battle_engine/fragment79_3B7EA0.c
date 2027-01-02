@@ -57,7 +57,7 @@ s32 BattleCom_ShouldAvoidCounterMove(u8 arg0, u8 arg1) {
 
     p = BattleCom_HasMonTrackedFlag(arg0, BattleCom_GetSimSideState(arg0)->unk_01, 0x4);
     q = BattleCom_HasMonTrackedFlag(arg0, BattleCom_GetSimSideState(arg0)->unk_01, 0x8);
-    x = func_800630C0(arg1);
+    x = PortRule_UsersMoveIsPhysical(BattleCom_GetSimActiveMon((1 - arg0) & 0xFF)->species, arg1); // PORT: rule: Pixilate, was func_800630C0(arg1)
 
     if (p != 0 && q != 0) {
         if (BattleCom_GetTurnRandomByte() & 1) {
@@ -450,7 +450,7 @@ u8 BattleCom_GetTurnRandomByte(void) { return sComTurnRandomByte; }
 // with Metal Powder (35), which raises defense by half.
 void BattleCom_LoadDamageCalcStats(Fragment79DamageContext *arg0) {
     if (arg0->power != 0) {
-        if (Port_ShowdownBattle_IsPhysical(arg0->unk_01, PortRule_MoveIsPhysical(arg0->type < 20, arg0->unk_01))) { // PORT: a rules file's; rule: physical or special
+        if (Port_ShowdownBattle_IsPhysical(arg0->unk_01, PortRule_MoveIsPhysical(arg0->type, arg0->unk_01))) { // PORT: a rules file's; rule: physical or special, was arg0->type < 20
             arg0->attack = arg0->attacker->modifiedAttack;
             arg0->defense = arg0->defender->modifiedDefense;
             if (arg0->unk_1C->unk_03 & 0x10) {
@@ -732,7 +732,6 @@ void BattleCom_InitDamageContext(Fragment79DamageContext *arg0, u8 arg1, u8 arg2
     arg0->unk_01 = arg2;
     arg0->effect = Move_GetEffect(arg2);
     arg0->power = Move_GetPower(arg2);
-    arg0->type = Move_GetType(arg2);
     arg0->unk_06 = records->unk_198;
     // One 0xCC-byte record per side: the attacker at arg1, the defender at
     // 1 - arg1, i.e. -(arg1 * 0xCC) + 0xCC from the base. The typed index gives
@@ -746,6 +745,7 @@ void BattleCom_InitDamageContext(Fragment79DamageContext *arg0, u8 arg1, u8 arg2
     arg0->unk_1C = (unk_D_8419E780 *)defender;
     arg0->attacker = &attacker->mon;
     arg0->defender = &((unk_D_8419E780 *)defender)->mon;
+    arg0->type = PortRule_MoveTypeOf(arg0->attacker->species, arg2); // PORT: rule: Pixilate, was Move_GetType(arg2)
     arg0->power = PortRule_PowerAgainst(arg0->power, arg2, arg0->defender->species); // PORT: rule: Low Kick goes by weight
     arg0->power = Port_ShowdownBattle_PowerAgainst(arg2, arg0->defender->species, arg0->power); // PORT: a rules file's Low Kick
 }
@@ -868,7 +868,7 @@ void BattleCom_CalcOhkoMoveAccuracy(u8 *arg0) {
     s32 difference;
     s32 result;
     difference = ((Fragment79AccuracyContext *)arg0)->attacker->level - ((Fragment79AccuracyContext *)arg0)->defender->level;
-    result = BattleCom_GetSimTypeEffectiveness(((Fragment79AccuracyContext *)arg0)->defender, Move_GetType(arg0[0]));
+    result = BattleCom_GetSimTypeEffectiveness(((Fragment79AccuracyContext *)arg0)->defender, PortRule_MoveTypeOf(((Fragment79AccuracyContext *)arg0)->attacker->species, arg0[0])); // PORT: rule: Pixilate, was Move_GetType(arg0[0])
     if (result != 0 && difference >= 0) {
         arg0[2] += difference * 2;
     } else {

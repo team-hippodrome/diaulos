@@ -160,7 +160,7 @@ extern void UiTree_GetDrawOrigin(s16 *);
 // PORT: ResourceManager_GetTexture is declared in port_types.h
 // PORT: Texture_Draw is declared in port_types.h
 
-// Draws an image node in environment colour `color` (0xRRGGBBAA). PORT: typed (UiImageNode; the colour by value, its
+// Draws an image node in environment color `color` (0xRRGGBBAA). PORT: typed (UiImageNode; the color by value, its
 // bytes were read in big-endian order).
 void func_87F06804(u8 *node, struct unk_func_87F06804 color) {
     s32 x;
@@ -516,7 +516,7 @@ func_87F06734(arg0, arg1, arg2);
 extern void Font_PrintfAligned(s32 x, s32 y, s32 mode, const char *format, ...);// PORT: as defined in game/src/47580.c
 
 
-// Draws the player rows: the colour bars, the badges (1P-4P or COM, texture 0x1AB) and the names.
+// Draws the player rows: the color bars, the badges (1P-4P or COM, texture 0x1AB) and the names.
 // PORT: typed (MinigameInstructions).
 void func_87F0785C(MinigameInstructions *arg0) {
     f32 alpha;

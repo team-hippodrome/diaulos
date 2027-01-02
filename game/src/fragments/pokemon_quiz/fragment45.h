@@ -69,7 +69,7 @@ extern QuizBounceIcon D_8AB16548[4];
 void func_8AB01378(void *page, UiNode *node, s16 player);
 void TextNumber_DrawCallback(s32 phase, UiNode *node); // PORT: register with a (UiNodeCallback) cast; callers ignore the result
 s32 TextLabel_DrawCallback(s32 phase, UiNode *node);
-void func_8AB00B98(UiNode *textNode, u32 rgba); // sets both text colours
+void func_8AB00B98(UiNode *textNode, u32 rgba); // sets both text colors
 s32 func_8AB01C04(s32 mode, UiNode *node);
 s32 func_8AB01C88(s32 mode, UiNode *node);
 

@@ -84,7 +84,7 @@ struct Candidate {
     double pixels; // drawn per picture
 };
 
-// Graphics memory for the game's pictures: each frame buffer the game draws (about six) holds a colour picture, its
+// Graphics memory for the game's pictures: each frame buffer the game draws (about six) holds a color picture, its
 // multisampled twin and a resolved depth picture; one multisampled depth buffer is shared; Smooth motion keeps a copy;
 // plus textures, shaders and the window's own buffers.
 uint64_t MemoryFor(double pixels, int msaa, bool smooth) {

@@ -339,6 +339,14 @@ bool Affine(const MtxF& m) {
            std::fabs(m.mf[3][3] - 1.0f) < 1e-4f;
 }
 
+// All three axes have no length: the matrix draws everything as a point.
+bool NoSize(const MtxF& m) {
+    for (int r = 0; r < 3; r++)
+        for (int c = 0; c < 3; c++)
+            if (std::fabs(m.mf[r][c]) > 1e-6f) return false;
+    return true;
+}
+
 struct Stats {
     int mats = 0, matched = 0, blended = 0, cuts = 0, regrouped = 0, reordered = 0, ambiguous = 0, misindexed = 0;
     float maxMove = 0;
@@ -367,6 +375,19 @@ bool Blend(const MtxF& a, const MtxF& b, float t, MtxF* out, Stats* st) {
         }
         for (int i = 0; i < 4; i++)
             for (int j = 0; j < 4; j++) out->mf[i][j] = a.mf[i][j] + (b.mf[i][j] - a.mf[i][j]) * t;
+        return true;
+    }
+    // An object of no size (all three axes zero) is not on the screen, and where it stands means nothing: the battle's
+    // effect models wait at the arena's center at size 0 until their particle comes. Blending from there drew the first
+    // in-between picture of every spike of Spikes half-way between Forretress and the center, a small spike flickering
+    // on the ground. So the size is blended (things still grow and shrink smoothly), at the place of the visible one.
+    const bool hiddenA = NoSize(a), hiddenB = NoSize(b);
+    if (hiddenA || hiddenB) {
+        if (hiddenA && hiddenB) return false;
+        for (int r = 0; r < 3; r++)
+            for (int c = 0; c < 3; c++) out->mf[r][c] = a.mf[r][c] + (b.mf[r][c] - a.mf[r][c]) * t;
+        for (int c = 0; c < 3; c++) out->mf[3][c] = (hiddenA ? b : a).mf[3][c];
+        for (int r = 0; r < 4; r++) out->mf[r][3] = b.mf[r][3];
         return true;
     }
     // rows 0-2 are the images of the axes (direction and length blended separately, so a turning object keeps its
@@ -430,7 +451,7 @@ float Dist(const MtxF& x, const MtxF& y) {
 // comes, and everything after it moves up a place) or whose number changes. So the n-th pairing is kept only when
 // every matrix's own partner is its nearest one in the older frame; otherwise each one takes its nearest partner, and
 // only when that is unambiguous (clearly nearer than any other candidate, and nearer than half the spacing between
-// the candidates). Anything else is drawn as built: a wrong partner blends one object towards another's place.
+// the candidates). Anything else is drawn as built: a wrong partner blends one object toward another's place.
 void MatchGroup(const Frame& a, const Frame& b, const std::vector<uint32_t>& ga, const std::vector<uint32_t>& gb,
                 std::vector<int>& partner, Stats* st) {
     size_t na = ga.size(), nb = gb.size();

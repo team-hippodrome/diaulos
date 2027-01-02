@@ -1,4 +1,5 @@
 #include "global.h"
+#include "DiaulosPort.h" // PORT: a Game Boy save another program changed
 #include "65820.h"
 #include "36220.h"
 #include "4AAD0.h"
@@ -123,6 +124,7 @@ extern void Display_ClearFramebufferLine(s32);
 // PORT: Fragment_LoadAndCall is declared in port_types.h
 void Game_ShutdownAndLoadFragment(s32 arg0, s32 arg1) {
     osViBlack(1U);
+    Port_SuspendForChangedSave(arg0); // PORT: the run being played, if it stops because the Game Boy save changed
     GbTower_PowerOffAllPaks();
     Audio_StopProcessing();
     func_80064DF4();

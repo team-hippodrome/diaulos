@@ -7,7 +7,7 @@
 static struct FontItemGroup sFontGroups[4];
 // PORT: the two RGB triples the pulse blends between are the first six bytes of the 8-byte table sGbCheckPulseColorStart (N64 bytes D7 91 FF
 // and FF FF 00, the symbols sGbCheckPulseColorStart and sGbCheckPulseColorEnd). The table is two host words (so its bytes are swapped), and
-// lift_aliases.ld gave sGbCheckPulseColorEnd the address of sGbCheckPulseColorStart, so the pulse blended a colour with itself and read the
+// lift_aliases.ld gave sGbCheckPulseColorEnd the address of sGbCheckPulseColorStart, so the pulse blended a color with itself and read the
 // table's bytes in the wrong order. Read both from the words.
 static void F17_PulseColors(u8 a[3], u8 b[3]) {
     u32 w0 = ((u32 *)&sGbCheckPulseColorStart)[0];
@@ -1149,7 +1149,7 @@ s32 AreaSelect_MessageWindowNodeCb(s32 arg0, F82201C70_Input *arg1) {
         if (temp_t2 == 0) {
             /* Dead read of temp_v1 keeps the counter web out of $v0, so the
                counter gets $v1 and the remainder gets $v0. */
-            // PORT: decomp FAKE dropped: it reads an uninitialised local (UB; clang may compile the path into a trap)
+            // PORT: decomp FAKE dropped: it reads an uninitialized local (UB; clang may compile the path into a trap)
             temp_v1 = *(u32 *) ((u8 *) &sMsg0PulseTimer - 4) + 1;
             temp_hi = temp_v1 % 45U;
             /* One source line for both statements: ugen emits one .loc per

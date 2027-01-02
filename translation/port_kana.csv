@@ -13,6 +13,10 @@ PORT_QUEUE_TITLE,つぎの めいれい,
 PORT_QUEUE_HINT,L：もどる  Z：とりけし,
 PORT_HUE_ORIGINAL,もとの いろ,
 PORT_HUE_RESET,Z：もとに もどす,
+PORT_LEVEL_ADJUST_CHANGED,%s：カセットでは Lv. %d、ここでは Lv. %d,
+PORT_LEVEL_ADJUST_MIN,%sは Lv. %dより さげられません：てにはいる さいていレベル,
+PORT_LEVEL_ADJUST_MOVE,%s Lv. %d,
+PORT_LEVEL_ADJUST_MOVES,%sは Lv. %dまで さげられません：%s,
 PORT_MEMORY_HINT,C：トレーナーの きおく,
 PORT_MEMORY_HINT_CLEFT,Cひだり：トレーナーの きおく,
 PORT_MEMORY_TITLE,トレーナーの きおく,
@@ -23,6 +27,7 @@ PORT_SEED_HINT,Z：シードを にゅうりょく,
 PORT_SEED_LAST,まえの クラスの シード,
 PORT_SEED_KEYS,さゆう：けた   じょうげ：へんこう,
 PORT_SEED_BUTTONS,A：けってい   B：もどる   Z：ランダム,
+OPTIONS_TEXT_MOVE_NAMES,わざのなまえ,
 OPTIONS_TEXT_SUBTITLES,じまく,
 PORT_EARL_GREETING,"ホッホー！ そう あわてるな！
 しろを せいはする まえに さいごの しけんが あるぞ！",
@@ -4092,3 +4097,16 @@ PORT_DECOR_FAMICOM,ファミコン,
 PORT_DECOR_SUPER_FAMICOM,スーファミ,
 PORT_DECOR_PIPPI_POSTER,PIPPIの ポスター,
 PORT_DECOR_PURIN_POSTER,PURINの ポスター,
+PORT_SIMULATOR_TITLE,ポケモン ショーダウン,
+PORT_SIMULATOR_ASK,"この たいせんは ポケモン ショーダウンという
+シミュレーターが しんこうしますが
+まだ ここには ありません
+
+ダウンロードしますか?
+github.com/bike-noonwoodと nodejs.org
+(うごかすための Node.js)から とどきます
+ダウンロード: やく%d MB    ディスク: やく%d MB",
+PORT_GB_SAVE_CHANGED,"ゲームボーイの セーブデータが
+ほかの プログラムで かわったため、
+つづけられません。
+Diaulosを さいきどうしてください。",

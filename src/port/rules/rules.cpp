@@ -200,6 +200,13 @@ extern "C" void Port_Rules_Log(void) {
         fprintf(stderr, "[rules] this battle: %s\n", Port::kRuleSets[Port::kOwnRuleSet].id);
         return;
     }
-    fprintf(stderr, "[rules] this battle: %s%s%s\n", Port::RulesText().c_str(), fairy ? ", Fairy types: " : "",
-            fairy ? Port::RuleOptions(RULE_POKEMON_FAIRY)[Port::ChosenFairy()].id : "");
+    std::string text = Port::RulesText();
+    const auto add = [&text](int rule) {
+        const std::string name = std::string(" ") + Port::kRules[rule].id + "=";
+        if (text.find(name) == std::string::npos) text += name + Port::RuleOptions(rule)[Port::Answer(rule)].id;
+    };
+    if (fairy) add(RULE_POKEMON_FAIRY);
+    // Named even where it is the rule set's own: most sets have no Fairy types, so their name does not tell it.
+    if (Port::Answer(RULE_POKEMON_FAIRY) != RULE_POKEMON_FAIRY__NONE) add(RULE_DAMAGE_FAIRY_CHART);
+    fprintf(stderr, "[rules] this battle: %s\n", text.c_str());
 }

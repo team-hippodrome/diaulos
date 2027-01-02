@@ -44,7 +44,7 @@ extern void ModelAnim_SetEventFrame(u8 *object, s16 frame);
 extern void func_8003EF60(u8 *object); // the event track (the eyes' texture changes) held where it is
 extern void ModelAnim_ResumeEventTrack(u8 *object); // ... and stepped again
 extern u16 Port_ModelAnimEndFrame(const void *curve);
-extern void Model_SetFogBlendColor(void *object, s32 r, s32 g, s32 b, u8 amount); // the model's material colour and amount
+extern void Model_SetFogBlendColor(void *object, s32 r, s32 g, s32 b, u8 amount); // the model's material color and amount
 extern void ModelPreview_Update(u8 *state); // ModelPreview: rotation controls (off here) and the species' scale
 extern u16 D_80094904; // the model frame counter (GeoRender_AdvanceFrameCounter): animations step once per new value
 extern s16 D_80129078; // the species effects' clock (func_80070860, once per model drawn)
@@ -101,7 +101,7 @@ void PortEnh_CardModelsFree(void) {
     }
 }
 
-// Asks the scene worker for `record`'s model (its form, shininess and nickname colour, as the previews show it).
+// Asks the scene worker for `record`'s model (its form, shininess and nickname color, as the previews show it).
 void PortEnh_CardModelsLoad(s32 side, s32 card, const u8 *record) {
     CardModel *c;
     void *pool;
@@ -195,9 +195,9 @@ static void Eyes(CardModel *c, s32 track, s32 frame) {
 }
 
 // The look (the spec's "Model"), as the battle model shows it: idle (half speed when statused), held when not picked,
-// tinted with the status colour; frozen: the species' frozen pose (held on frame 6 of its cue row 254, with its eyes);
+// tinted with the status color; frozen: the species' frozen pose (held on frame 6 of its cue row 254, with its eyes);
 // asleep: its own sleeping animation or the idle, with closed eyes; fainting: its fainting animation, started with the
-// battle model's, with the eyes shut at the cue's frame, then held on its last frame, in grey. Cards whose Pokémon has
+// battle model's, with the eyes shut at the cue's frame, then held on its last frame, in gray. Cards whose Pokémon has
 // not been in battle yet (so its cues are unknown) hold their pose for these.
 static void SetLook(CardModel *c, const hu_card *card, const PortEnhCardCues *battle) {
     const hu_model_look look = hu_card_model_look(card, PORT_ENH_FAINT_FRAMES);

@@ -2027,7 +2027,7 @@ void func_86105CD8(void) {
                 period == Display_GetRefreshRate() * 3) {
                 Audio_PlayDefaultSound(0xCF00);
             }
-            // FAKE: the dead D_8610AD20 * 0 operand steers IDO's colouring of the
+            // FAKE: the dead D_8610AD20 * 0 operand steers IDO's coloring of the
             // address web; `period == 0` scores 135 instead of 0.
             if (period == 0) {
                 Audio_PlayDefaultSound(0xCF06);
@@ -2038,7 +2038,7 @@ void func_86105CD8(void) {
         D_8610AD20->f9774 * 0.5f;
     pos = ((MinigameModelSlot *)D_87F119DC)->model.unk_024.x;
     if (pos < -limit) {
-        // FAKE: the leading (0, pos) comma expression steers IDO's temp colouring;
+        // FAKE: the leading (0, pos) comma expression steers IDO's temp coloring;
         // plain `pos + (limit + limit)` scores 10 instead of 0.
         ((MinigameModelSlot *)D_87F119DC)->model.unk_024.x = (0, pos) + (limit + limit);
         if (D_8610AD20->f97B4 < 0) {

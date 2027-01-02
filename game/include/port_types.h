@@ -78,6 +78,7 @@ void Port_XcheckCommandStart(void);
 unsigned int Port_XcheckAccuracyRoll(unsigned int roll);
 unsigned int Port_XcheckCriticalRoll(unsigned int roll);
 unsigned int Port_XcheckProtectRoll(unsigned int roll);
+unsigned int Port_XcheckRoll(unsigned int roll);
 unsigned int Port_XcheckEffectRoll(unsigned int roll);
 
 

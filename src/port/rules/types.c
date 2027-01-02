@@ -2,6 +2,7 @@
 #include "rule_answers.h"
 #include "moves.h"
 #include "pokemon.h"
+#include "638E0.h"
 #include "types.h"
 
 #define COUNT(a) (sizeof(a) / sizeof((a)[0]))
@@ -56,7 +57,7 @@ static const u8 kFairyChart[] = {
     DARK, TYPE_FAIRY, 5, DRAGON, TYPE_FAIRY, 0, 0xFF,
 };
 
-// The Pokémon that became Fairy types in X and Y. Those that are Fairy only were Normal before.
+// The Pokémon that became Fairy types in X and Y. Those with Fairy first had Normal in its place.
 static const struct {
     u8 species, first, second;
 } kFairies[] = {
@@ -68,7 +69,8 @@ static const struct {
 };
 
 static s32 ThereAreFairies(void) {
-    return (RULE_IS(POKEMON_FAIRY, AS_LATER) || RULE_IS(POKEMON_FAIRY, KEEP_NORMAL)) && Rules_ModeFollowsThem();
+    return (RULE_IS(POKEMON_FAIRY, AS_LATER) || RULE_IS(POKEMON_FAIRY, KEEP_NORMAL) || RULE_IS(POKEMON_FAIRY, PIXILATE)) &&
+           Rules_ModeFollowsThem();
 }
 
 static u8* AddRows(u8* to, const u8* rows, s32 steel_as_latest) {
@@ -124,4 +126,17 @@ u8 PortRule_MoveType(u8 own, u8 move) {
         if (kBetaNormalMoves[i] == move) return NORMAL;
     }
     return own;
+}
+
+// Struggle has no type in effect, and Hidden Power gets its own when it is used.
+u8 PortRule_MoveTypeOf(u8 species, u8 move) {
+    const u8 type = Move_GetType(move);
+    u32 i;
+
+    if (type != NORMAL || move == STRUGGLE || move == HIDDEN_POWER) return type;
+    if (!RULE_IS(POKEMON_FAIRY, PIXILATE) || !Rules_ModeFollowsThem()) return type;
+    for (i = 0; i < COUNT(kFairies); i++) {
+        if (kFairies[i].species == species && kFairies[i].first == TYPE_FAIRY) return TYPE_FAIRY;
+    }
+    return type;
 }

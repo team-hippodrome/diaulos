@@ -3,7 +3,7 @@
 
 The lifter sizes a data symbol by the distance to the next label it knows, so a display
 list with a label inside it (or one it guessed as a scalar) is lifted as one 8-byte Gfx
-and the port runs on into the neighbouring data. This compares each data label in the
+and the port runs on into the neighboring data. This compares each data label in the
 decomp that looks like a display list (starts with a Gfx opcode, has a G_ENDDL) with the
 size lift_data.c gives it. Fix a hit by C-owning the list as a Gfx[] in a *_port_globals.c
 (copy the words from the asm data file), then regen the lift.

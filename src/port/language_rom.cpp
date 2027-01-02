@@ -7,6 +7,7 @@
 #include "file_io.h"
 #include "rom_check.h"
 #include "app_file.h"
+#include "portuguese_moves.h"
 #include "Engine.h"
 
 #include <algorithm>
@@ -26,6 +27,8 @@ const char* FindPortString(const char* id, const char* lang);
 std::string PortStringColumn(const char* lang);           // port_text.cpp
 const char* KanaString(const char* id);
 }
+extern "C" int CVarGetInteger(const char* name, int defaultValue);
+extern "C" void CVarSetInteger(const char* name, int value);
 
 namespace {
 
@@ -333,10 +336,19 @@ namespace {
 // The codes are translation/en.csv's columns (jp is Japanese).
 constexpr const char* kAiLanguages[] = { "es", "fr", "de", "it", "pt", "jp", "ko" };
 std::vector<std::vector<std::vector<std::string>>> gCells;
+// After those languages, one more: the Portuguese cells with the moves' Portuguese names (portuguese_moves.h), which the
+// text takes when the player picks them over the English ones (gPort.EnglishMoveNames 0; the default is 1)
+constexpr int kPortugueseMoves = (int)std::size(kAiLanguages);
+constexpr int kTextVersions = kPortugueseMoves + 1;
+bool gPortugueseMovesLoaded = false;
+// The moves' Portuguese names too long for the game's places for one, as game text, while the text has them
+constexpr size_t kMoveNameRoom = 14; // letters that fit the narrowest one, left of the arrows on a Pokémon's card
+std::set<std::string> gLongMoveNames;
 // The cells of the text files whose names the game lists in name order (kNameOrders), as written (UTF-8):
 // [language][file][index]
 std::vector<std::vector<std::vector<std::string>>> gNameCells;
-constexpr int kNameFiles[] = { 0, 6, 8 }; // Pokémon, moves, items
+constexpr int kMoveNames = 6;
+constexpr int kNameFiles[] = { 0, kMoveNames, 8 }; // Pokémon, moves, items
 std::vector<uint32_t> gSlotSize; // each text file's room in the rebuilt archive: its largest version, so the layout
                                  // stays the same whatever the language (the game keeps the file table it opened)
 
@@ -345,6 +357,21 @@ int AiLanguageIndex(const std::string& lang) {
         if (lang == kAiLanguages[i]) return i;
     }
     return -1;
+}
+
+const char* TextVersionCode(int version) {
+    return version < 0 ? "en" : version == kPortugueseMoves ? "pt" : kAiLanguages[version];
+}
+
+bool PortugueseMovesOn() {
+    static const char* env = getenv("PORT_ENGLISH_MOVE_NAMES"); // (tests: 1 English, 0 Portuguese)
+    return gPortugueseMovesLoaded &&
+           (env != nullptr && *env != '\0' ? atoi(env) : CVarGetInteger("gPort.EnglishMoveNames", 1)) == 0;
+}
+
+// The version of the text `lang` is shown in: its index in gCells, -1 for English
+int TextVersion(const std::string& lang) {
+    return lang == "pt" && PortugueseMovesOn() ? kPortugueseMoves : AiLanguageIndex(lang);
 }
 
 const uint8_t* UsTextArchive() {
@@ -356,7 +383,7 @@ const uint8_t* UsTextArchive() {
     return rom + kUsTextArchive;
 }
 
-// Text file t of the US archive in language `lang` (-1 English): u32 count, count u32 offsets, the strings. `measure`:
+// Text file t of the US archive in version `lang` (TextVersion, -1 English): u32 count, count u32 offsets, the strings. `measure`:
 // at its longest, whatever gWide holds (EncodeCell)
 std::vector<uint8_t> BuildTextFile(const uint8_t* us, int t, int lang, bool measure = false) {
     const uint32_t off = Be32(us + 16 + 16 * t), size = Be32(us + 16 + 16 * t + 4);
@@ -368,7 +395,7 @@ std::vector<uint8_t> BuildTextFile(const uint8_t* us, int t, int lang, bool meas
     std::vector<uint8_t> out(4 + 4 * (size_t)count);
     PutBe32(out, 0, count);
     const auto* cells = lang >= 0 ? &gCells[lang][t] : nullptr;
-    const char* code = lang >= 0 ? kAiLanguages[lang] : "en";
+    const char* code = TextVersionCode(lang);
     for (uint32_t i = 0; i < count; i++) {
         PutBe32(out, 4 + 4 * i, (uint32_t)out.size());
         const char* original = (const char*)file + Be32(file + 4 + 4 * i);
@@ -378,10 +405,12 @@ std::vector<uint8_t> BuildTextFile(const uint8_t* us, int t, int lang, bool meas
         char id[16];
         snprintf(id, sizeof(id), "TEXT_T%03X_%03u", (unsigned)t, (unsigned)i);
         if (const char* replaced = Port::FindPortString(id, code); replaced != nullptr) {
-            const std::string text = EncodeCell(replaced, lang >= 0 && IsGlyphLanguage(code), measure);
+            const std::string text = EncodeCell(lang == kPortugueseMoves ? Port::PortugueseMovesInCell(id, replaced, 0)
+                                                                         : std::string(replaced),
+                                                lang >= 0 && IsGlyphLanguage(code), measure);
             out.insert(out.end(), text.begin(), text.end());
         } else if (cells != nullptr && i < cells->size() && !(*cells)[i].empty() && original[0] != '\0') {
-            const std::string text = EncodeCell((*cells)[i], IsGlyphLanguage(kAiLanguages[lang]), measure);
+            const std::string text = EncodeCell((*cells)[i], IsGlyphLanguage(code), measure);
             out.insert(out.end(), text.begin(), text.end());
         } else {
             out.insert(out.end(), original, original + strlen(original));
@@ -389,6 +418,33 @@ std::vector<uint8_t> BuildTextFile(const uint8_t* us, int t, int lang, bool meas
         out.push_back(0);
     }
     return out;
+}
+
+// gCells' and gNameCells' Portuguese with the moves' Portuguese names
+void AddPortugueseMoves(const uint8_t* us) {
+    const uint8_t* moves = us + Be32(us + 16 + 16 * kMoveNames);
+    std::vector<std::string> english;
+    for (uint32_t i = 0; i < Be32(moves); i++) english.push_back((const char*)moves + Be32(moves + 4 + 4 * i));
+    gPortugueseMovesLoaded = Port::LoadPortugueseMoves(english);
+    const int pt = AiLanguageIndex("pt");
+    gCells[kPortugueseMoves] = gCells[pt];
+    gNameCells[kPortugueseMoves] = gNameCells[pt];
+    if (!gPortugueseMovesLoaded) return;
+    for (int t = 0; t < kTextTables; t++) {
+        auto& cells = gCells[kPortugueseMoves][t];
+        // the table's widest line: about what its box holds
+        size_t width = 0;
+        for (const std::string& cell : cells) width = std::max(width, Port::WidestLine(cell));
+        for (size_t i = 0; i < cells.size(); i++) {
+            char id[16];
+            snprintf(id, sizeof(id), "T%03X_%03u", (unsigned)t, (unsigned)i);
+            cells[i] = Port::PortugueseMovesInCell(id, cells[i], width);
+        }
+    }
+    auto& names = gCells[kPortugueseMoves][kMoveNames];
+    names.resize(english.size());
+    for (size_t i = 0; i < names.size(); i++) names[i] = Port::PortugueseMoveName((int)i);
+    gNameCells[kPortugueseMoves][kMoveNames] = names;
 }
 
 // Reads translation/en.csv's AI columns once and works out the archive's layout
@@ -411,8 +467,8 @@ std::string LoadCells(const uint8_t* us) {
         if (col == 0) return std::string("translation/en.csv has no ") + lang + " column";
         cols.push_back(col);
     }
-    gCells.assign(std::size(kAiLanguages), std::vector<std::vector<std::string>>(kTextTables));
-    gNameCells.assign(std::size(kAiLanguages), std::vector<std::vector<std::string>>(kTextTables));
+    gCells.assign(kTextVersions, std::vector<std::vector<std::string>>(kTextTables));
+    gNameCells.assign(kTextVersions, std::vector<std::vector<std::string>>(kTextTables));
     for (size_t r = 1; r < rows.size(); r++) {
         const auto& row = rows[r];
         unsigned table = 0, index = 0;
@@ -431,16 +487,17 @@ std::string LoadCells(const uint8_t* us) {
             }
         }
     }
+    AddPortugueseMoves(us);
     gSlotSize.assign(kTextTables, 0);
     for (int t = 0; t < kTextTables; t++) {
-        for (int l = -1; l < (int)std::size(kAiLanguages); l++) {
+        for (int l = -1; l < kTextVersions; l++) {
             gSlotSize[t] = std::max(gSlotSize[t], (uint32_t)((BuildTextFile(us, t, l, true).size() + 15) & ~(size_t)15));
         }
     }
     return "";
 }
 
-// gWide for language `lang` (-1 English): every language's name and the Language row's label in every language (the
+// gWide for text version `lang` (-1 English): every language's name and the Language row's label in every language (the
 // Options' Language row shows them whatever the text is in), then the language's own characters in code point order
 void BuildWideTable(int lang) {
     gWide.clear();
@@ -455,7 +512,7 @@ void BuildWideTable(int lang) {
     std::set<uint32_t> chars;
     {
         // the port's own strings the game's text shows (Port_GameTextString: Earl's lines)
-        const std::string cells = Port::PortStringColumn(kAiLanguages[lang]);
+        const std::string cells = Port::PortStringColumn(TextVersionCode(lang));
         for (size_t i = 0; i < cells.size();) chars.insert(NextCodepoint(cells, i));
     }
     for (const auto& table : gCells[lang]) {
@@ -469,8 +526,8 @@ void BuildWideTable(int lang) {
     }
     AddWide(all);
     if ((int)gWide.size() >= kWideMax) {
-        fprintf(stderr, "[language] %s: more than %d characters past Latin-1, the rest draw as ?\n", kAiLanguages[lang],
-                kWideMax);
+        fprintf(stderr, "[language] %s: more than %d characters past Latin-1, the rest draw as ?\n",
+                TextVersionCode(lang), kWideMax);
     }
 }
 
@@ -482,13 +539,13 @@ std::string Port::LoadTextTranslation(const char* lang) {
         return "the US text archive was not found";
     }
     const std::string code = lang != nullptr ? lang : "";
-    const int l = AiLanguageIndex(code);
-    if (l < 0 && !code.empty() && code != "en") {
+    if (AiLanguageIndex(code) < 0 && !code.empty() && code != "en") {
         return "no AI translation for " + code;
     }
     if (const std::string error = LoadCells(us); !error.empty()) {
         return error;
     }
+    const int l = TextVersion(code);
     BuildWideTable(l);
     // the archive: the US header and file table, each file in its slot (the file's size is the slot's: the zeros past
     // the strings are never read)
@@ -505,6 +562,12 @@ std::string Port::LoadTextTranslation(const char* lang) {
     PutBe32(out, 8, (uint32_t)out.size());
     gTextArchive = std::move(out);
     gTextLang = l >= 0 ? code : "";
+    gLongMoveNames.clear();
+    if (l == kPortugueseMoves) {
+        for (const std::string& name : gCells[l][kMoveNames]) {
+            if (std::string text = EncodeCell(name, true); text.size() > kMoveNameRoom) gLongMoveNames.insert(text);
+        }
+    }
     fprintf(stderr, "[language] text: %s, text archive 0x%zX bytes\n",
             l >= 0 ? (code + " AI translation").c_str() : "English", gTextArchive.size());
     return "";
@@ -558,8 +621,6 @@ void WriteKanjiText() {
 }
 
 } // namespace
-
-extern "C" int CVarGetInteger(const char* name, int defaultValue);
 
 std::string Port::LoadLanguageRom(const char* path) {
     gLang = nullptr;
@@ -857,7 +918,7 @@ std::u32string NameKey(const std::u32string& name, bool kana) {
     return primary + U'\0' + secondary;
 }
 
-// The tables of `order` (laid out as the US ones) from the names of AI translation `lang`: an empty cell is the US name,
+// The tables of `order` (laid out as the US ones) from the names of text version `lang`: an empty cell is the US name,
 // as the game shows it; ids with no name at all and the Pokémon order's "???" come last
 void NameOrderFromNames(uint8_t* bytes, const NameOrder& order, int lang, bool kana) {
     struct Entry {
@@ -915,7 +976,7 @@ void SetNameOrders() {
         }
         from = "the language ROM";
     } else if (gLang == nullptr && !gTextLang.empty()) {
-        const int lang = AiLanguageIndex(gTextLang);
+        const int lang = TextVersion(gTextLang);
         if (lang >= 0 && lang < (int)gNameCells.size()) {
             for (const NameOrder& order : kNameOrders) {
                 if (order.textFile >= 0) NameOrderFromNames(bytes.data(), order, lang, gTextLang == "jp");
@@ -1189,24 +1250,66 @@ extern "C" const char* Port_TextLanguageName(int choice) {
     return names[choice].c_str();
 }
 
-// Switches the game's text to choice `choice` at once: the text archive is rebuilt in the same layout and the text
-// files the game has loaded are read again in place. Kept in gPort.TextLanguage (the launcher's setting too).
+// Rebuilds the text archive in the same layout for language `code` ("" English) and reads the text files the game has
+// loaded again in place
+static bool SwitchText(const std::string& code) {
+    if (const std::string error = Port::LoadTextTranslation(code.c_str()); !error.empty()) {
+        fprintf(stderr, "[language] %s: %s\n", code.c_str(), error.c_str());
+        return false;
+    }
+    SetTextGbCharTable();
+    SetNameOrders();
+    Port_TextArchiveReload();
+    Port::ApplyAnnouncerVoice(); // (after the text: it is what the announcer voice says)
+    return true;
+}
+
+// Switches the game's text to choice `choice` at once. Kept in gPort.TextLanguage (the launcher's setting too).
 extern "C" void Port_TextLanguageSet(int choice) {
     const auto choices = TextLanguageChoices();
     if (gLang != nullptr || choice < 0 || choice >= (int)choices.size() || choices[choice] == CurrentTextLanguage()) {
         return;
     }
     const std::string code = choices[choice] == "en" ? "" : choices[choice];
-    if (const std::string error = Port::LoadTextTranslation(code.c_str()); !error.empty()) {
-        fprintf(stderr, "[language] %s: %s\n", choices[choice].c_str(), error.c_str());
-        return;
-    }
-    SetTextGbCharTable();
-    SetNameOrders();
-    Port_TextArchiveReload();
-    Port::ApplyAnnouncerVoice();
+    if (!SwitchText(code)) return;
     CVarSetString("gPort.TextLanguage", code.c_str());
     CVarSave();
+}
+
+// ---- the Options' MOVE NAMES row: the moves' names in the Portuguese text, Portuguese or English --------------------
+
+extern "C" int Port_MoveNamesRowShown(void) {
+    return gLang == nullptr && gTextLang == "pt" && gPortugueseMovesLoaded;
+}
+
+extern "C" int Port_MoveNameScale(const char* text) {
+    if (gLongMoveNames.empty()) return 1024;
+    const size_t length = strnlen(text, 32);
+    if (length <= kMoveNameRoom || length == 32 || !gLongMoveNames.count(text)) return 1024;
+    return (int)(1024 * kMoveNameRoom / length);
+}
+
+extern "C" int Port_MoveNamesEnglish(void) {
+    return !PortugueseMovesOn();
+}
+
+extern "C" void Port_MoveNamesSetEnglish(int english) {
+    CVarSetInteger("gPort.EnglishMoveNames", english ? 1 : 0);
+    CVarSave();
+    SwitchText(gTextLang);
+}
+
+extern "C" const char* Port_MoveNamesLabel(void) {
+    static std::string label;
+    label = GameCaps(Port::PortString("OPTIONS_TEXT_MOVE_NAMES", CurrentTextLanguage().c_str()));
+    return label.c_str();
+}
+
+extern "C" const char* Port_MoveNamesValue(int english) {
+    static std::string names[2];
+    std::string& name = names[english ? 1 : 0];
+    name = GameCaps(Port::PortString(english ? "LANGUAGE_NAME_EN" : "LANGUAGE_NAME_PT", CurrentTextLanguage().c_str()));
+    return name.c_str();
 }
 
 // Copies text file `file` of the rebuilt archive to dst (its whole slot); 0 without one
@@ -1871,8 +1974,6 @@ extern "C" void Port_AnnouncerSet(int choice) {
 
 // gPort.Subtitles: 0 off (the default), else on. PORT_SUBTITLE_TEST turns the default on so its pinned line shows. Every announcer line has a subtitle when on, in whatever language
 // the announcer speaks (no "non-native only" value, as SUBTITLES.md has: every dub has the same lines)
-extern "C" int CVarGetInteger(const char* name, int defaultValue);
-extern "C" void CVarSetInteger(const char* name, int value);
 
 extern "C" int Port_SubtitlesOn(void) {
     const char* test = getenv("PORT_SUBTITLE_TEST");
@@ -1893,15 +1994,23 @@ extern "C" const char* Port_SubtitleText(uint32_t id) {
     static std::string modText;
     if (modText = Port::AnnouncerModText(id, text); !modText.empty()) return modText.c_str(); // a mod's own words
     const bool kana = Port_JapaneseKana() != 0; // (in the game's font too: Port_LangRomGlyph)
+    const bool moves = gLang == nullptr && text == "pt" && PortugueseMovesOn();
+    auto shown = [&](const char* row, const char* s) -> const char* {
+        if (s == nullptr || (!kana && !moves)) return s;
+        if (kana) return Port::KanaString(row);
+        static std::map<std::string, std::string> lines; // (kept: the caller holds the pointer while the line shows)
+        auto it = lines.find(row);
+        if (it == lines.end()) it = lines.emplace(row, Port::PortugueseMovesInSubtitle(row, s)).first;
+        return it->second.c_str();
+    };
     char row[48];
     if (gAnnouncerCode != "en") {
         snprintf(row, sizeof row, "SUBTITLE_ANNOUNCER_%s_%04X", gAnnouncerCode.c_str(), (unsigned)id);
         for (char* c = row + 19; *c != '_'; c++) *c = (char)toupper((unsigned char)*c);
-        if (const char* s = Port::FindPortString(row, text.c_str())) return kana ? Port::KanaString(row) : s;
+        if (const char* s = Port::FindPortString(row, text.c_str())) return shown(row, s);
     }
     snprintf(row, sizeof row, "SUBTITLE_ANNOUNCER_%04X", (unsigned)id);
-    const char* s = Port::FindPortString(row, text.c_str());
-    return s != nullptr && kana ? Port::KanaString(row) : s;
+    return shown(row, Port::FindPortString(row, text.c_str()));
 }
 
 std::string Port::AnnouncerScriptLanguage() {
@@ -1913,6 +2022,7 @@ std::string Port::AnnouncerScript(uint32_t id, const std::string& text, bool kan
     snprintf(row, sizeof row, "SUBTITLE_ANNOUNCER_%04X", (unsigned)id);
     const char* s = Port::FindPortString(row, text.c_str());
     if (s != nullptr && kana && text == "jp") s = Port::KanaString(row);
+    if (s != nullptr && gLang == nullptr && text == "pt" && PortugueseMovesOn()) return Port::PortugueseMovesInSubtitle(row, s);
     return s != nullptr ? s : "";
 }
 

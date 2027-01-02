@@ -42,7 +42,7 @@ uint32_t Be32(const uint8_t* p) {
     return ((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16) | ((uint32_t)p[2] << 8) | p[3];
 }
 
-// the glyph's pixels as RGBA8 (the IA8 intensity as grey, its alpha as alpha), cut to its inked columns
+// the glyph's pixels as RGBA8 (the IA8 intensity as gray, its alpha as alpha), cut to its inked columns
 bool ReadGlyph(uint8_t character, std::vector<uint8_t>& rgba, int& w, int& h) {
     const uint8_t* rom = Port_RomBytes();
     const size_t romSize = Port_RomLength();

@@ -78,7 +78,7 @@ void func_8290FE04(s16 arg0) {
     func_8290FDB0(arg0);
 }
 
-// PORT: the decomp read the rows' colour pointers through D_82917318 / D_82917314 (row + 0x40 / + 0x3C on the N64,
+// PORT: the decomp read the rows' color pointers through D_82917318 / D_82917314 (row + 0x40 / + 0x3C on the N64,
 // stride 0x44); on the host they are the rows' background / foreground fields
 extern u8 D_829172D0[3], D_829172D4[3];
 

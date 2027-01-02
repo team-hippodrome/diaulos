@@ -18,7 +18,7 @@ void BattleCom_CalcMoveExecutionChance(u8 *plan, u8 side) {
 
     own = BattleCom_GetSimActiveMon(side);
     other = BattleCom_GetSimActiveMon(1 - side);
-    // PORT: decomp FAKE dropped: it reads an uninitialised local (UB; clang may compile the path into a trap)
+    // PORT: decomp FAKE dropped: it reads an uninitialized local (UB; clang may compile the path into a trap)
     slot = plan;
     slot += side;
     slot += 4;

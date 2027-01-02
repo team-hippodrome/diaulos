@@ -109,7 +109,7 @@ s32 func_82908370(s32 arg0, SceneDirectionalLight *arg1) {
     return 0;
 }
 
-s32 func_82908470(s32 arg0, S1_unk_D_86002F34_alt19 *arg1) { // PORT: the ambient light node (its colour was written at raw N64 offsets 0x18..0x1A, over the host node's child pointer)
+s32 func_82908470(s32 arg0, S1_unk_D_86002F34_alt19 *arg1) { // PORT: the ambient light node (its color was written at raw N64 offsets 0x18..0x1A, over the host node's child pointer)
     if (arg0 == 2) {
         arg1->r = D_82916B80[D_8291A7C0.unk_1068].unk6[0];
         arg1->g = D_82916B80[D_8291A7C0.unk_1068].unk6[1];

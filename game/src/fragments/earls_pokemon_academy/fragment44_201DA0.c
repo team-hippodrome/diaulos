@@ -210,7 +210,7 @@ s32 func_8AF141E8(s16 arg0, s16 arg1) {
     u8 entry2;
 
     result = 0;
-    // FAKE: function-scope constant keeps the retail `li s7,1` and s7 colouring;
+    // FAKE: function-scope constant keeps the retail `li s7,1` and s7 coloring;
     // with every use replaced by the literal 1 the function scores 7008.
     one = 1;
     table = D_8AF31E48 + arg0 * 14;

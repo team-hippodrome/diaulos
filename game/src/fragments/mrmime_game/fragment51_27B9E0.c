@@ -357,7 +357,7 @@ void func_86306690(MinigameModelSlot *arg0, s8 *arg1) {
     }
 }
 
-// Moves the overlay object at D_87F119DC: normalises its direction at +0x10/+0x14,
+// Moves the overlay object at D_87F119DC: normalizes its direction at +0x10/+0x14,
 // applies the speed/drag of the record at +0x20 (reusing arg0 to hold it), turns the
 // angle at +0x46 and advances the position at +0x48/+0x4C. Once flag 0x40000000 is set the
 // object fades out (+0x41) and is freed when it leaves +-350 or fades fully; before that,
@@ -382,7 +382,7 @@ void func_86306710(void **arg0) {
     arg0 = ((MinigameModelSlot *)D_87F119DC)->data;
     func_86306638(arg0);
     // FAKE: dead load of the speed at +0x18 (folded into the later load); it makes IDO
-    // colour D_863075A4 in f2 and the speed in f0 like retail. Same trick as func_86306AC0.
+    // color D_863075A4 in f2 and the speed in f0 like retail. Same trick as func_86306AC0.
     dx = *(f32 *)((u8 *)arg0 + 0x18);
     scale = sqrtf(((MinigameModelSlot *)D_87F119DC)->unk_10.y * ((MinigameModelSlot *)D_87F119DC)->unk_10.y +
                  ((MinigameModelSlot *)D_87F119DC)->unk_10.x * ((MinigameModelSlot *)D_87F119DC)->unk_10.x);
@@ -455,11 +455,11 @@ void func_86306AC0(void **arg0) {
     }
     object = ((MinigameModelSlot *)D_87F119DC)->data;
     func_86306638(object);
-    // PORT: the decomp has a dead `if (scale > 0.0f) {}` here (an IDO register-colouring FAKE); `scale` is
-    // uninitialised at that point, which is UB and made clang compile this callback into a crash.
+    // PORT: the decomp has a dead `if (scale > 0.0f) {}` here (an IDO register-coloring FAKE); `scale` is
+    // uninitialized at that point, which is UB and made clang compile this callback into a crash.
     k = D_863075AC;
     // FAKE: dead reload, folded into the load of object+0x18 below; emits no code but
-    // colours the dx reload temp f0 and kb f2 (score without: 30).
+    // colors the dx reload temp f0 and kb f2 (score without: 30).
     dx = *(f32 *)((u8 *)object + 0x18);
     scale = sqrtf(((MinigameModelSlot *)D_87F119DC)->unk_10.y * ((MinigameModelSlot *)D_87F119DC)->unk_10.y +
                  ((MinigameModelSlot *)D_87F119DC)->unk_10.x * ((MinigameModelSlot *)D_87F119DC)->unk_10.x) * k;

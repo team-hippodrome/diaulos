@@ -121,7 +121,7 @@ extern Color_RGB8 sMobileFlashEndColor;
 #define ROUND_82204494(x) (s32)((x) + ((x) > 0.0f ? 0.5f : -0.5f))
 
 /* Steps the 'mo_l' Mobile Stadium unlock flash: fades #73FF6E -> #FFFFFF over 10 frames, holds 5 frames while setting sMobileStadiumVisible = 1, fades alpha out over 30 frames, then hides. Unused in US without RAM edit (Mobile Stadium was JP-only). */
-// Steps a fade timer: arg0[0] enables it, arg0[1] counts frames. The colour
+// Steps a fade timer: arg0[0] enables it, arg0[1] counts frames. The color
 // blends from sMobileFlashStartColor to sMobileFlashEndColor during the fade-in (sMobileFlashFadeInFrames frames),
 // holds (sMobileFlashHoldFrames frames, setting sMobileStadiumVisible), then the alpha fades out over
 // sMobileFlashFadeOutFrames frames. Writes RGBA to arg1[0x2C..0x2F] and toggles bit 1 of the
@@ -206,7 +206,7 @@ s32 AreaSelect_DivCeil(s32 arg0, s32 arg1) {
 extern void GfxImage_SetRenderTarget(Gfx **, void *, s32, u8 *); // PORT: void * where the definition takes a pointer; the call count differs from the definition
 extern void Gfx_LoadMultiBlock(u8 *, s32, s32, s32, s32, u32, u32, s32, s32, s32, s32, s32, s32, s32, s32);
 
-// The retail words pack the colour bytes as g, b, r with alpha in the low byte;
+// The retail words pack the color bytes as g, b, r with alpha in the low byte;
 // PR/gbi.h's gDPSetPrimColor and gDPSetEnvColor write r, g, b, a, which makes IDO
 // emit the byte loads in a different order.
 //@src/fragments/19/fragment19_124E40.c

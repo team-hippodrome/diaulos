@@ -37,7 +37,7 @@ DECLARED_ONLY = {
 # One N64 scratch region is reused by many effect layouts. Its named TrailPool
 # declaration covers only 0x1B00 bytes; grid effects and the reset routine use
 # the full 0x5C90-byte region. Reserve room for host pointer/alignment expansion
-# without changing the symbol's N64 extent or aliases into neighbouring data.
+# without changing the symbol's N64 extent or aliases into neighboring data.
 STORAGE_CAPACITY = {'sBattleVfxSharedArena': 0x5C90 * 2}
 
 
@@ -521,7 +521,7 @@ def main():
             # N64 offset inside storage laid out for the host (D_800AB050, the OSPfs[4] after gControllerPads)
             # An unsized bss array has no bound but the gap to the next map symbol, which can lie far past C globals
             # the code declares in between (fragment44's D_8AF36F30 ran over 0x200 bytes of node pointers). A
-            # neighbour laid out differently on the host (pointers, host structs) gets its own storage the same way;
+            # neighbor laid out differently on the host (pointers, host structs) gets its own storage the same way;
             # one with the N64 layout stays an alias, so code that indexes past the array still reaches it.
             stretched = (not p['declared'] and p['bss'] and sy['bss'] and sy['tid'] >= 0
                          and g.tab[sy['tid']][1] != g.tab[sy['tid']][2])
@@ -543,9 +543,9 @@ def main():
         kept.append(sy)
     syms = kept
 
-    # Neighbours whose host layout is their N64 bytes (byte arrays, records of bytes such as Color_RGBA8) share one
+    # Neighbors whose host layout is their N64 bytes (byte arrays, records of bytes such as Color_RGBA8) share one
     # storage block laid out as on the N64, the later ones as aliases into it. The code indexes past a symbol into the
-    # next one (the Lab PC's tool button colours read D_8900A580[0..7], a 4-byte symbol followed by D_8900A584): with
+    # next one (the Lab PC's tool button colors read D_8900A580[0..7], a 4-byte symbol followed by D_8900A584): with
     # separate storage that read whatever the host linker put next; in one block it reads what the N64 does.
     def same_bytes(ti, seen=()):
         if ti < 0 or ti in seen: return False
@@ -568,7 +568,7 @@ def main():
                 and (sy['bss'] or sy['rom'] == p['rom'] + (sy['addr'] - p['addr']))
                 and p['hostsize'] == p['n64ext']):
             off = sy['addr'] - p['addr']
-            aliases.append((sy['name'], p['name'], off)); report['byte-layout neighbour merged into one block'] += 1
+            aliases.append((sy['name'], p['name'], off)); report['byte-layout neighbor merged into one block'] += 1
             if p['tid'] != byte_tid:
                 p['tid'] = byte_tid; p['en'] = 1
             # bss keeps its own gap-sized room (hostsize can exceed n64ext), so the block grows to cover it
@@ -580,9 +580,9 @@ def main():
         merged.append(sy)
     syms = merged
 
-    # Neighbours that are laid out on the host exactly as on the N64 (no pointers: every field at its N64 offset, so
+    # Neighbors that are laid out on the host exactly as on the N64 (no pointers: every field at its N64 offset, so
     # only the byte order differs) share one storage block too, each still lifted with its own type. The code reaches
-    # past a symbol into its neighbours through offsets from the first one (fragment1's D_83503BA8 + 0x30, a state block
+    # past a symbol into its neighbors through offsets from the first one (fragment1's D_83503BA8 + 0x30, a state block
     # that the map splits into several words): with separate storage that read whatever the host linker put next.
     def same_layout(ti, seen=()):
         if ti < 0 or ti in seen: return False
@@ -606,7 +606,7 @@ def main():
             base = prev['base']
             off = sy['addr'] - base['addr']
             sy['in_block'] = (base['name'], off)
-            aliases.append((sy['name'], base['name'], off)); report['same-layout neighbour placed in one block'] += 1
+            aliases.append((sy['name'], base['name'], off)); report['same-layout neighbor placed in one block'] += 1
             base['hostsize'] = max(base['hostsize'], off + sy['hostsize'])
             prev = dict(sy=sy, base=base, ok=True, end=sy['addr'] + max(sy['n64ext'], sy['hostsize']) if sy['bss'] else sy['addr'] + sy['n64ext'], rom=base['rom'])
             continue
@@ -639,7 +639,7 @@ def main():
         w('// No ROM data here: storage is filled at runtime from the user\'s ROM (src/port/data_lift.c).\n')
         w('#include <stdint.h>\n#include <stddef.h>\n#include "data_lift.h"\n\n')
         for sy in syms:
-            if 'in_block' in sy:  # storage inside an earlier neighbour's block (an alias, lift_aliases.ld)
+            if 'in_block' in sy:  # storage inside an earlier neighbor's block (an alias, lift_aliases.ld)
                 w('extern unsigned char %s[];\n' % sy['name']); continue
             w('LIFT_STORAGE(%s, %d);\n' % (sy['name'], storage_capacity(sy['name'], sy['hostsize'])))
         # Types and ops are written in a stable order under stable names (LT_<hash of the type key>, the source line

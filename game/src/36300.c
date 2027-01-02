@@ -1,6 +1,6 @@
 #include "229E0.h"
 #include "36300.h"
-#include "enhancements/gsc_shiny.h" // PORT: GSC shiny colours (an enhancement)
+#include "enhancements/gsc_shiny.h" // PORT: GSC shiny colors (an enhancement)
 #include "enhancements/gags.h" // PORT: the gags (joke enhancements, off by default)
 
 
@@ -828,10 +828,10 @@ u16 Color_AdjustRGB5551(u16 color, S1_arg1_func_80010CA8 adjustment) {
     S1_Vec3f hsv;
     s32 column;
     s32 row;
-    if (Port_Gags_IsGlitch(adjustment.raw)) { // PORT: not a colour change (Port_Gags_GlitchTexture)
+    if (Port_Gags_IsGlitch(adjustment.raw)) { // PORT: not a color change (Port_Gags_GlitchTexture)
         return color;
     }
-    if (Port_GscShinySpecies(adjustment.raw) != 0) { // PORT: GSC shiny colours (gsc_shiny.cpp)
+    if (Port_GscShinySpecies(adjustment.raw) != 0) { // PORT: GSC shiny colors (gsc_shiny.cpp)
         return Port_GscShinyRGB5551(color, Port_GscShinySpecies(adjustment.raw));
     }
     if (color & 1) {
@@ -869,7 +869,7 @@ u32 Color_AdjustRGBA8(u32 word, S1_arg1_func_80010CA8 adjustment) {
     if (Port_Gags_IsGlitch(adjustment.raw)) { // PORT: as above
         return word;
     }
-    if (Port_GscShinySpecies(adjustment.raw) != 0) { // PORT: GSC shiny colours (gsc_shiny.cpp)
+    if (Port_GscShinySpecies(adjustment.raw) != 0) { // PORT: GSC shiny colors (gsc_shiny.cpp)
         return Port_GscShinyRGBA8(word, Port_GscShinySpecies(adjustment.raw));
     }
     color.rgba = word;

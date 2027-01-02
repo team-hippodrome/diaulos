@@ -1,7 +1,7 @@
 // Kanto Cup difficulty, "Balanced" (hippodrome-utils docs/specs/CONTINUES_IN_GLC.md, "Kanto Cup Difficulty"): only
 // in the castle's Cup format, only for the 4th Cup (the Kanto Gym Leaders). glc_cups.c builds the cup's battle-prep
 // rows from the game's own and hands each Kanto row here.
-// - Round 1: every leader but Blue fields only Pokémon of their speciality type. The off-type ones are replaced in
+// - Round 1: every leader but Blue fields only Pokémon of their specialty type. The off-type ones are replaced in
 //   their slot by one from the leader's anime / manga / game appearances (the spec's table); the newcomer keeps the
 //   slot's held item (item clause permitting), PP Ups, happiness and Attack DV. Blue's Pidgeot and Exeggutor give way
 //   to Venusaur and Jolteon, so his team repeats the other leaders' types.

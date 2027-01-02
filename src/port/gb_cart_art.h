@@ -1,7 +1,7 @@
 #pragma once
 // The launcher's Game Boy cartridge pictures, rebuilt from the cartridge ROM itself: a Pokémon that fits each game,
-// its front sprite decompressed from the ROM and coloured with the game's own palette. Nothing is bundled: a ROM that
-// is not a Pokémon Red/Green/Blue/Yellow/Gold/Silver/Crystal cartridge (or that the lookups below do not recognise)
+// its front sprite decompressed from the ROM and colored with the game's own palette. Nothing is bundled: a ROM that
+// is not a Pokémon Red/Green/Blue/Yellow/Gold/Silver/Crystal cartridge (or that the lookups below do not recognize)
 // gets no picture.
 //
 // Which Pokémon: the cover legendary of each Gen 2 game (Gold: Ho-Oh, Silver: Lugia, Crystal: Suicune) and, so that

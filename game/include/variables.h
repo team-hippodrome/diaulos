@@ -786,14 +786,14 @@ extern u8 D_8160BE40;
 extern u8 D_8160BE4C;
 extern u8 D_8160BE50;
 extern s32 D_8160BE5C;
-extern u8 D_8160BE60[4]; // an RGB colour (func_81607680/func_8160771C; was u32)
-extern u8 D_8160BE64[4]; // an RGB colour (func_81607680/func_8160771C; was u32)
-extern u8 D_8160BE68[4]; // an RGB colour (func_81607680/func_8160771C; was u32)
-extern u8 D_8160BE6C[4]; // an RGB colour (func_81607680/func_8160771C; was u32)
-extern u8 D_8160BE70[4]; // an RGB colour (func_81607680/func_8160771C; was u32)
-extern u8 D_8160BE74[4]; // an RGB colour (func_81607680/func_8160771C; was u32)
-extern u8 D_8160BE78[4]; // an RGB colour (func_81607680/func_8160771C; was u32)
-extern u8 D_8160BE7C[4]; // an RGB colour (func_81607680/func_8160771C; was u32)
+extern u8 D_8160BE60[4]; // an RGB color (func_81607680/func_8160771C; was u32)
+extern u8 D_8160BE64[4]; // an RGB color (func_81607680/func_8160771C; was u32)
+extern u8 D_8160BE68[4]; // an RGB color (func_81607680/func_8160771C; was u32)
+extern u8 D_8160BE6C[4]; // an RGB color (func_81607680/func_8160771C; was u32)
+extern u8 D_8160BE70[4]; // an RGB color (func_81607680/func_8160771C; was u32)
+extern u8 D_8160BE74[4]; // an RGB color (func_81607680/func_8160771C; was u32)
+extern u8 D_8160BE78[4]; // an RGB color (func_81607680/func_8160771C; was u32)
+extern u8 D_8160BE7C[4]; // an RGB color (func_81607680/func_8160771C; was u32)
 extern s32 D_8160BE80;
 extern u8 D_8160BE84;
 extern u8 D_8160BE87;
@@ -1356,7 +1356,7 @@ extern f32 D_8291244C;
 extern f32 D_8291245C;
 extern f32 D_8291246C;
 extern f32 D_8291247C;
-extern f32 D_8291248C; // PORT: f32, not u8: the name's last colour target (RGBA floats), which the lifter left big-endian as bytes
+extern f32 D_8291248C; // PORT: f32, not u8: the name's last color target (RGBA floats), which the lifter left big-endian as bytes
 extern Gfx D_829124A0[];
 extern Gfx D_829124D0[];
 extern void* D_82912E80;
@@ -5000,7 +5000,7 @@ extern u8 D_88700000[];
 extern f32 D_80128C54[];
 extern u8 D_82900000[];
 extern Vec3s D_800948DC;
-extern Color_RGBA8 D_8AC081B0[18]; // PORT: sized (18 colours are written); unsized it was lifted as one
+extern Color_RGBA8 D_8AC081B0[18]; // PORT: sized (18 colors are written); unsized it was lifted as one
 extern Vec3f D_800948D0;
 extern Color_RGBA8 D_80128C5C;
 extern void *D_80094BB0;

@@ -1488,7 +1488,7 @@ void func_83004FC0(void *definition, void *memory, Vec2s *origin) {
     f32 weight;
     Vec2s rect;
     Vec2s rect2;
-    // PORT: decomp FAKE dropped: it reads an uninitialised local (UB; clang may compile the path into a trap)
+    // PORT: decomp FAKE dropped: it reads an uninitialized local (UB; clang may compile the path into a trap)
 
     weight = func_818055E0(definition, memory);
     bank = ((T1B64 *)state)[state[0x3E]].b + 0x3872C;
@@ -1589,7 +1589,7 @@ void func_83005740(void *definition, void *memory, Vec2s *origin) {
     Vec2s rect;
     Vec2s rect2;
 
-    // PORT: decomp FAKE dropped: it reads an uninitialised local (UB; clang may compile the path into a trap)
+    // PORT: decomp FAKE dropped: it reads an uninitialized local (UB; clang may compile the path into a trap)
     weight = func_818055E0(definition, memory);
     WidgetResources_DrawRecords(definition, memory, origin);
     if (weight < 0.01) {
@@ -3249,7 +3249,7 @@ s32 func_8300A2CC(s32 arg0) {
         }
     }
     // The state bytes are re-read only when func_83009EC4 runs: it can rewrite the
-    // panel, so a load made before the call does not describe the state afterwards.
+    // panel, so a load made before the call does not describe the state afterward.
     if (D_8304FC2C != 0) {
         func_83009EC4(F7_STATE_H);
         var_v1 = ((Fragment7WidgetState *)F7_STATE_N)->unk_1D;

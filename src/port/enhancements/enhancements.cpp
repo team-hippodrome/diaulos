@@ -225,6 +225,14 @@ extern "C" void Port_Enh_SetRentalNavigationEnabled(int on) {
     SetSetting("gEnhancements.RentalNavigation", on);
 }
 
+extern "C" int Port_Enh_LevelAdjustmentEnabled(void) {
+    return Setting("PORT_LEVEL_ADJUSTMENT", "gEnhancements.LevelAdjustment", 0); // off by default
+}
+
+extern "C" void Port_Enh_SetLevelAdjustmentEnabled(int on) {
+    SetSetting("gEnhancements.LevelAdjustment", on);
+}
+
 extern "C" int Port_Enh_AnalogToDigitalEnabled(void) {
     return Setting("PORT_ANALOG_TO_DIGITAL", "gEnhancements.AnalogToDigital"); // on by default
 }

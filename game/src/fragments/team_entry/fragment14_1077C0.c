@@ -491,7 +491,7 @@ s32 func_8131058C(Fragment14SlotDialog *arg0) {
     if (index >= 0) {
         old = index;
         direction = -1;
-        // buttonsRepeat D-pad bits; the direction value selects one of the four s16 neighbours
+        // buttonsRepeat D-pad bits; the direction value selects one of the four s16 neighbors
         // at D_81312898 + index * 0x14 + direction * 2 + 0xC inside func_813102A4.
         if (entry->buttonsRepeat & 0x800) {
             direction = 0;
@@ -504,7 +504,7 @@ s32 func_8131058C(Fragment14SlotDialog *arg0) {
         }
         if (direction >= 0) {
             // func_813102A4 returns the index reached from `index` along `direction` in
-            // D_81312898, following the neighbour entries while func_8130F970 returns 0.
+            // D_81312898, following the neighbor entries while func_8130F970 returns 0.
             index = func_813102A4(arg0, index, direction);
             arg0->unk_48 = index;
         }

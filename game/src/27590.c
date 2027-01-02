@@ -4,7 +4,7 @@
 
 
 // PORT: the sound effect engine's 16 channel records (12 bytes each). They were D_80090BB8, declared unsized, so the
-// lifted storage was 20 bytes and records 2..15 overwrote the neighbouring globals: the default record D_80090C78,
+// lifted storage was 20 bytes and records 2..15 overwrote the neighboring globals: the default record D_80090C78,
 // the 15 event slots D_80090C84 (Audio_UpdateSoundEvents stores each channel's IO port 2 in byte 8 of its record, which landed
 // on an event slot's state byte, so a finished sound was never released and its looping channel script ran on
 // forever), D_80090CFC and the tables after them. File-local storage of the right size; D_80090BBC (the pitch at

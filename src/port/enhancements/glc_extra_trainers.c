@@ -86,7 +86,7 @@
 #define EARL_CROP_X 52
 #define EARL_CROP_Y 0
 #define EARL_CROP_SIZE 90
-// The frame: every trainer picture carries the same 3-pixel grey frame; it is taken from Red's (file 49, which has
+// The frame: every trainer picture carries the same 3-pixel gray frame; it is taken from Red's (file 49, which has
 // one expression) and only the inside (58 x 58 at 3, 3) is replaced.
 #define FRAME_PICTURE 49
 #define FRAME_INSET 3
@@ -480,7 +480,7 @@ s32 Port_GlcExtra_CommentCondition(s32 group, s32 code, s32 param, s32 moveType,
     if (group != GROUP_EARL || code != 5) {
         return 1;
     }
-    // Statused by a move of its own type (Body Slam paralysing Snorlax: Gen 1 did not allow it).
+    // Statused by a move of its own type (Body Slam paralyzing Snorlax: Gen 1 did not allow it).
     return param >= 1 && param <= 6 && moveType != 0xFF && (moveType == type1 || moveType == type2);
 }
 

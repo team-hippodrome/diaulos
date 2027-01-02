@@ -72,7 +72,7 @@ struct Fragment13GroupSelection {
 
 /* The room's lighting for one time of day (func_824054E4 blends two of them; the light callbacks read it from the
  * group state at +0x24). PORT: bytes and floats by field, so the lifter byte-swaps only the floats (as u32 words
- * the colour bytes came out reversed). */
+ * the color bytes came out reversed). */
 typedef struct {
     /* 0x00 */ u8 light0Color[3];
     /* 0x03 */ u8 pad03;

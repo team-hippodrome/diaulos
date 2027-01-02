@@ -25,7 +25,7 @@
 
 /* PORT: the viewer's model object (0x8F1DECA8, 0x168 bytes on the N64) and the pointers around it (the load context at
  * 0x8F1DECA0, the geo root at 0x8F1DECA4) were reached by name and by N64 offsets. The object has host-sized
- * pointers and the neighbours would overlap, so they are host variables here and the old names are macros. */
+ * pointers and the neighbors would overlap, so they are host variables here and the old names are macros. */
 static struct S1_unk_D_86002F58_004_000 sModel;
 static void *sGeoRoot;
 static SceneLoadContext *sLoadCtx;
@@ -1599,7 +1599,7 @@ s32 func_8F103194(void)
       if (D_8F1039C0 < D_8F1039AC)
       {
         D_8F1039C0 = D_8F1039AC;
-        D_8F1039B8 = (&D_8F1DEE20)[1]; // D_8F1DEE24 via its neighbour (keeps the address out of the CSE)
+        D_8F1039B8 = (&D_8F1DEE20)[1]; // D_8F1DEE24 via its neighbor (keeps the address out of the CSE)
       }
       if (D_8F1039C4 < D_8F1039AC)
       {
@@ -1642,7 +1642,7 @@ s32 func_8F103194(void)
     {
       pc = &D_8F1DEE24;
       pq = &D_8F1DEE24;
-      cur = (&D_8F1DEE18)[3]; // FAKE: D_8F1DEE24 through a neighbour, so this load gets its own lui
+      cur = (&D_8F1DEE18)[3]; // FAKE: D_8F1DEE24 through a neighbor, so this load gets its own lui
       if (D_8F1039B0 < (D_8F1039A8 + D_8F1039C4))
       {
         D_8F1039B0 = D_8F1039A8 + D_8F1039C4;

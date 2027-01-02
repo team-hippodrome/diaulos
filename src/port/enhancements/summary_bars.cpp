@@ -6,7 +6,7 @@
 //
 // The battle code (battle_cards.c) publishes what the cards show each frame; this file only draws it. Each card: the
 // name and level, an HP bar (the numbers for the player's own side only) with a status dot, one row per move (its
-// type's colour; "-" while not revealed) and the Speed or its estimated range. Its picture is its own animated copy of
+// type's color; "-" while not revealed) and the Speed or its estimated range. Its picture is its own animated copy of
 // the Pokémon's 3D model (card_models.c draws them into one off-screen picture per side, which this file creates).
 #include "enhancements.h"
 #include "overlay_draw.h"
@@ -27,7 +27,7 @@
 #include <memory>
 #include <string>
 
-// The game's HP bar colour rule (641E0.c), the one the battle HUD's bars use (BattleUi_SetHpBarPrimColor): 0 green, 1 yellow, 2 red,
+// The game's HP bar color rule (641E0.c), the one the battle HUD's bars use (BattleUi_SetHpBarPrimColor): 0 green, 1 yellow, 2 red,
 // 3 for 0 HP. Its thresholds (fill of 48 >= 24 green, >= 10 yellow) differ from the Game Boy's that hippodrome-utils'
 // hu_hp_band_of follows (>= 27), so near half HP the cards would show yellow over a green HUD bar.
 extern "C" int32_t HpBar_GetColorClass(uint16_t hp, uint16_t maxHp);
@@ -144,7 +144,7 @@ void DrawCard(ImDrawList* dl, ImFont* f, const PortEnhBattleView& v, int s, int 
         snprintf(lv, sizeof lv, "L%u", c.level);
         const float lw = f->CalcTextSizeA(ts * 0.8f, FLT_MAX, 0, lv).x;
         // the gender mark after the name: the game's own ♂ / ♀ glyph (font 0x10's 24-row cell, the symbol on the rows
-        // of the font's capitals), centred on the name's capitals and a little taller, so its strokes stay readable
+        // of the font's capitals), centered on the name's capitals and a little taller, so its strokes stay readable
         const PortOverlay::GameGlyph* mark = nullptr;
         if (v.gender[s][i] == 1 || v.gender[s][i] == 2) {
             mark = PortOverlay::GetGameGlyph(v.gender[s][i] == 1 ? PORT_GLYPH_MALE : PORT_GLYPH_FEMALE);
@@ -160,7 +160,7 @@ void DrawCard(ImDrawList* dl, ImFont* f, const PortEnhBattleView& v, int s, int 
         dl->AddText(f, ts * 0.8f, ImVec2(x + tw - lw, y + ts * 0.15f), Rgba(0xD0, 0xD0, 0xD0, alpha), lv);
     }
     y += row;
-    // HP: the bar in the HUD bar's colour (the game's own rule); the numbers only for the side whose HP the player
+    // HP: the bar in the HUD bar's color (the game's own rule); the numbers only for the side whose HP the player
     // may know
     {
         const float bh = row * 0.42f;
@@ -178,7 +178,7 @@ void DrawCard(ImDrawList* dl, ImFont* f, const PortEnhBattleView& v, int s, int 
             const int32_t band = std::clamp<int32_t>(HpBar_GetColorClass(c.hp, c.max_hp), 0, 2);
             dl->AddRectFilled(b0, ImVec2(b0.x + bw * fill / 480.0f, b1.y), bands[band], bh / 2);
         }
-        if (c.status != HU_STATUS_NONE) { // the status colour as a dot after the bar
+        if (c.status != HU_STATUS_NONE) { // the status color as a dot after the bar
             const hu_rgb sc = hu_status_color((hu_status)c.status);
             dl->AddCircleFilled(ImVec2(b1.x + bh * 0.9f, (b0.y + b1.y) / 2), bh * 0.6f, Rgba(sc.r, sc.g, sc.b, 0xFF));
         }

@@ -68,7 +68,7 @@ MinigameModelSlot *func_87F0AEC0(MinigameRenderPool *arg0, void (*update)(void),
 void GfxImage_SetRenderTarget(Gfx **displayList, GfxImage *image);              /* extern */ // PORT: as defined in game/src/7A50.c
 M2C_UNK BgStage_DrawFrame();                            /* extern */
 
-// Draws every in-use slot's picture: the colour image becomes the picture, then the slot's draw callback runs.
+// Draws every in-use slot's picture: the color image becomes the picture, then the slot's draw callback runs.
 void func_87F0AF4C(MinigameRenderPool *arg0) {
     MinigameModelSlot *slot;
     MinigameRenderData *state;

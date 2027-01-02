@@ -221,9 +221,9 @@ void func_8290367C(void) {
     // these four dead reads push value, rec, channel and row to the end of the walk in
     // that order, which is what gives the retail colors v0, v1, a0 and a1. Without the
     // block the score is 300.
-    // PORT: decomp FAKE dropped: it reads an uninitialised local (UB; clang may compile the path into a trap)
-    // PORT: decomp FAKE dropped: it reads an uninitialised local (UB; clang may compile the path into a trap)
-    // PORT: decomp FAKE dropped: it reads an uninitialised local (UB; clang may compile the path into a trap)
+    // PORT: decomp FAKE dropped: it reads an uninitialized local (UB; clang may compile the path into a trap)
+    // PORT: decomp FAKE dropped: it reads an uninitialized local (UB; clang may compile the path into a trap)
+    // PORT: decomp FAKE dropped: it reads an uninitialized local (UB; clang may compile the path into a trap)
     // PORT: D_829120A4 is u8[4]; channel walks its bytes in N64 order (an s32 copy reverses them on the host)
     (void)color;
     // FAKE: the four statements below share one source line on purpose. as1 orders the
@@ -343,8 +343,8 @@ void func_82903BA4(void) {
     gDPPortWideRectsEnd(D_800D0510++);
 }
 
-// The closing shot's text records (unk_D_82919A88, D_82919A88..): primitive colour from unk_00/02/04, environment
-// colour from unk_06/08/0A, both with alpha unk_19.
+// The closing shot's text records (unk_D_82919A88, D_82919A88..): primitive color from unk_00/02/04, environment
+// color from unk_06/08/0A, both with alpha unk_19.
 #define F67_TEXT_PRIM_ENV(arg0)                                                                                      \
     do {                                                                                                              \
         unk_D_82919A88 *rec_ = (unk_D_82919A88 *)(arg0);                                                              \
@@ -360,7 +360,7 @@ void func_82903CDC(void *arg0) {
     if (((u8 *)arg0)[0x18] & 1) {
         D_82919D18 = (void *)ResourceManager_GetTexture(0x43, ((s32 *)D_82911FA0)[D_82911FD0[D_82919C10].imageIndex1]);
         func_829000CC();
-        // PORT: the colours are the records' s16 fields; retail read their low bytes as [1], [3].., which on the host
+        // PORT: the colors are the records' s16 fields; retail read their low bytes as [1], [3].., which on the host
         // are the high bytes (0): the text drew black
         F67_TEXT_PRIM_ENV(arg0);
         Texture_Draw((s16)(s32)((unk_D_82919A88 *)arg0)->unk_0C - ((s32)*(u16 *)D_82919D18 / 2), 0x10, D_82919D18, 0, 0);
@@ -390,7 +390,7 @@ void func_82903E70(void *arg0) {
     if (((u8 *)arg0)[0x18] & 1) {
         D_82919D18 = (void *)ResourceManager_GetTexture(0x43, ((s32 *)D_82911FB0)[D_82911FD0[D_82919C10].imageIndex2]);
         func_829000CC();
-        // PORT: the colours are the records' s16 fields; retail read their low bytes as [1], [3].., which on the host
+        // PORT: the colors are the records' s16 fields; retail read their low bytes as [1], [3].., which on the host
         // are the high bytes (0): the text drew black
         F67_TEXT_PRIM_ENV(arg0);
         Texture_Draw((s16)(s32)((unk_D_82919A88 *)arg0)->unk_0C - ((s32)*(u16 *)D_82919D18 / 2), 0x2C, D_82919D18, 0, 0);
@@ -405,7 +405,7 @@ void func_82903F54(void *arg0) {
     if (((u8 *)arg0)[0x18] & 1) {
         D_82919D18 = (void *)ResourceManager_GetTexture(0x43, 4);
         func_829000CC();
-        // PORT: the colours are the records' s16 fields; retail read their low bytes as [1], [3].., which on the host
+        // PORT: the colors are the records' s16 fields; retail read their low bytes as [1], [3].., which on the host
         // are the high bytes (0): the text drew black
         F67_TEXT_PRIM_ENV(arg0);
         if (*(u16 *)D_82919C14 == 2) {

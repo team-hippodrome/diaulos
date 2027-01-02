@@ -9,7 +9,7 @@ enum {
     REPLAY_STEER_CRITICAL,
     REPLAY_STEER_EFFECT,
     REPLAY_STEER_CONFUSION_HIT, // hurts itself in its confusion
-    REPLAY_STEER_LOVE,          // moves in spite of its love (immobilised at or above the threshold)
+    REPLAY_STEER_LOVE,          // moves in spite of its love (immobilized at or above the threshold)
     REPLAY_STEER_THAW,          // thaws out at the end of the turn
     REPLAY_STEER_PROTECT,       // Protect / Detect / Endure works (the roll is 1 + value, value below the threshold)
     REPLAY_STEER_FOCUS_BAND,    // the target's Focus Band holds

@@ -13,7 +13,7 @@ Nothing in them is built or run: tools/gb_layout/rgbds_layout.py reads ram/*.asm
 RGBDS evaluator, and layout.link places the SRAM sections.
 
 Every save field the western layout has is matched by its label:
-  - same size on both sides: copied as it is (neighbouring copies are merged);
+  - same size on both sides: copied as it is (neighboring copies are merged);
   - a name (…Name, …Nickname, …OT, …Author) of a different size: converted by name (a trainer name holds 7 letters,
     a nickname 10);
   - the structures with their own conversion (party, PC boxes, box names, mail messages, Magikarp record, the
@@ -108,7 +108,7 @@ SCRATCH_AFTER = "wMagikarpRecordHoldersName"  # the rest of wPokemonData is link
 #   - box names of 17 bytes (8 two-byte letters), default 박스N;
 #   - names are 11 bytes as in the western games, but in the Korean character set (two bytes per Hangul);
 #   - mail of 79 bytes (a 65-byte message), so everything after the mail in SRAM bank 0 sits 0x400 later;
-#   - the Magikarp record in millimetres, like the Japanese games.
+#   - the Magikarp record in millimeters, like the Japanese games.
 # These match every Korean offset PKHeX lists (SAV2Offsets.LoadOffsetsKorean).
 KOREAN_MAIL = 79
 
@@ -153,7 +153,7 @@ def korean_layout(western):
         cart["sMailbox%d" % (k + 1)] = cart["sMailboxCount"] + 1 + k * KOREAN_MAIL
         cart["sMailbox%dBackup" % (k + 1)] = cart["sBackupMailboxCount"] + 1 + k * KOREAN_MAIL
     cart["sPartyMon1MailAuthor"] = cart["sPartyMon1Mail"] + KOREAN_MAIL - 14
-    # millimetres in two bytes where the western games keep feet and inches
+    # millimeters in two bytes where the western games keep feet and inches
     cart["wBestMagikarpLength"] = cart.pop("wBestMagikarpLengthFeet")
     cart.pop("wBestMagikarpLengthInches")
     return cart

@@ -347,7 +347,7 @@ void func_825052A0(void *arg0, Fragment21PoolNode *arg1) {
     }
 }
 
-// Colour, text and image change: color goes from start_color to target_color, then the pending values apply.
+// Color, text and image change: color goes from start_color to target_color, then the pending values apply.
 void func_82505420(Fragment21PoolNode *node)
 {
   f32 ratio;
@@ -446,7 +446,7 @@ void func_82505A64(Fragment21PoolNode *arg0, s32 arg1, s32 arg2)
 // PORT: Texture_Draw is declared in port_types.h
 // PORT: func_8004C54C is declared in port_types.h
 // PORT: Text_GetString is declared in port_types.h
-// Reading the offsets through a pointer local keeps D_8250900C an uncoloured
+// Reading the offsets through a pointer local keeps D_8250900C an uncolored
 // symbol+offset access, so each field is loaded once per use site like retail.
 void func_8250610C(Fragment21PoolNode *arg0) {
     F21TextOffsets *p;
@@ -704,7 +704,7 @@ void Fragment21_CreateType1Record(s32 arg0, u8 *arg1, s16 arg2, s16 arg3, void *
     }
 }
 
-// One record per trainerData entry, its colour stepped from the primary record's.
+// One record per trainerData entry, its color stepped from the primary record's.
 void func_82506BEC(s32 arg0, s32 arg1, s16 arg2, s16 arg3, void *arg4) {
     Fragment21PoolNode *node;
     Fragment21PoolNode *source;

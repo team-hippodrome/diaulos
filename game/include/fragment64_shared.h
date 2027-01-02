@@ -146,7 +146,7 @@ typedef struct MinigameCountdown {
 
 /* PORT: a twinkle (func_87F0328C, fragment64_325920): a pulsing six-pointed star glint drawn with texture file 147
  * entry 0 (32x32 IA8; the main-menu cursor trail uses the same texture). A slot's record. Its scalars stay at their N64 offsets, which
- * mini-games write directly (colours at 0x10, damping 0x18, velocity 0x20); the two pointers moved to the end.
+ * mini-games write directly (colors at 0x10, damping 0x18, velocity 0x20); the two pointers moved to the end.
  * 0x34 bytes on the N64. */
 typedef struct MinigameTwinkle {
     /* 0x00 */ f32 size;
@@ -201,7 +201,7 @@ typedef struct MinigameFxPool {
     /* 0x1C */ void *geo;
 } MinigameFxPool;
 
-/* A panel colour: named bytes in N64 (big-endian word) order. Set it by byte (func_87F0BD30), never as .packed. */
+/* A panel color: named bytes in N64 (big-endian word) order. Set it by byte (func_87F0BD30), never as .packed. */
 typedef union SlotPanelColor {
     struct {
         u8 r;
@@ -224,7 +224,7 @@ void func_87F0BD48(SlotPanelBackground *arg0);
 
 /* PORT: a panel drawn into its own picture (func_87F0AEC0), as a host struct: 0x10 bytes on the N64. func_87F0ADE0
  * gives every slot of a MinigameRenderPool one of these through model.unk_000.unk_14; func_87F0AF4C points the
- * colour image at each in-use slot's picture and calls its draw callback, and the model's material callback then
+ * color image at each in-use slot's picture and calls its draw callback, and the model's material callback then
  * maps the picture onto the slot's quad (segment 0xF = image->img_p, the list = displayList). */
 typedef struct MinigameRenderData {
     /* 0x0 */ Gfx *displayList;                          // the textured quad (func_87F08E7C)
@@ -272,7 +272,7 @@ typedef struct MinigameEffectRecord {
     /* 0x94 */ void (*update)(void);
 } MinigameEffectRecord;          // 0x98 bytes on the N64
 
-/* PORT: the players' highlight (func_87F0D48C, fragment64_32FE10): a colour cycling through D_87F112F4 and a model
+/* PORT: the players' highlight (func_87F0D48C, fragment64_32FE10): a color cycling through D_87F112F4 and a model
  * pool of player rings. 0x28 bytes on the N64, whose offsets are given. Mini-games that embed it in a state blob
  * at an N64 offset (furret +0xF8, donphan +0x74, golbat +4, hitmontop +0x74F0) need that blob typed too. */
 typedef struct MinigamePlayerGlow {
@@ -292,14 +292,14 @@ typedef struct MinigamePlayerGlowRing {
 } MinigamePlayerGlowRing;
 
 /* PORT: a player's badge (func_87F029EC, fragment64_324FB0): the shield-shaped tag above a mini-game player's model,
- * drawn with texture file 0x1B2 (36x28 RGBA32: entry 1 is a grey "COM", entry 6 a blue "1P"; dumped from the port).
+ * drawn with texture file 0x1B2 (36x28 RGBA32: entry 1 is a gray "COM", entry 6 a blue "1P"; dumped from the port).
  * 0x18 bytes on the N64, whose offsets are given; the anchor was a 4-byte pointer. */
 typedef struct MinigamePlayerBadge {
     /* 0x00 */ struct S1_unk_D_86002F58_004_000 *anchor; // the model whose position it follows, NULL: only the offset
     /* 0x04 */ Vec3f offset;
     /* 0x10 */ u8 player;                               // the port, 0-3: the texture entry is taken from D_87F0F640/50[player]
     /* 0x11 */ u8 human;                                // 1 << player if that port is a human (session byte 0x2182): D_87F0F650
-    /* 0x12 */ u8 color[4];                             // env colour, R G B A
+    /* 0x12 */ u8 color[4];                             // env color, R G B A
 } MinigamePlayerBadge;
 
 /* PORT: the four badges of a mini-game (func_87F029B8): 0x20 bytes on the N64, the layout of MinigameTwinklePool. */
@@ -347,7 +347,7 @@ typedef struct unk_D_87F11980 {
 extern unk_D_87F11980 *D_87F11980; // PORT: typed (was a byte view read at N64 offsets)
 extern unk_D_87F11980 D_87F11988;  // PORT: host-sized storage (was u8 in variables.h)
 /* PORT: the instructions screen shown before each mini-game (func_87F06EAC, fragment64_3290A0: the title, the four
- * player rows with their 1P-4P / COM badge, name and colour, the rules text and the controls), as a host struct. The
+ * player rows with their 1P-4P / COM badge, name and color, the rules text and the controls), as a host struct. The
  * mini-games embed it in their state. 0x38 bytes on the N64. */
 typedef struct MinigameInstructions {
     /* 0x00 */ void *archive;            // UiScript_Load(game): the screen's UI script

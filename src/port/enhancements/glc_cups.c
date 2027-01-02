@@ -103,7 +103,7 @@ static const s8 kNodeCup[21] = {
     4,                              // Red
 };
 
-// Each cup fight's row count in its own node's table (LoadTable): the game steps a list card's colour by its row.
+// Each cup fight's row count in its own node's table (LoadTable): the game steps a list card's color by its row.
 static u8 sSourceCount[CUP_COUNT][CUP_FIGHTS];
 
 // The gym leaders of the Johto cups (their places in the cup), shown together as the cup's cards on the map. Rocket's
@@ -425,7 +425,7 @@ s32 Port_GlcCup_Leaders(s32 cup, s32* places) {
 }
 
 // Trainer memory keeps a castle trainer under its own gym and row, whichever format met it, so what the player
-// learnt carries over between the Cup format and the castle's own. The extra trainers get rooms of their own past
+// learned carries over between the Cup format and the castle's own. The extra trainers get rooms of their own past
 // the castle's (25 Cal, 26 Earl).
 s32 Port_GlcCup_MemoryKey(s32 gym, s32 index, s32* division, s32* trainer) {
     s32 cup = Port_GlcCup_CupOfGym(gym), g, row, count;

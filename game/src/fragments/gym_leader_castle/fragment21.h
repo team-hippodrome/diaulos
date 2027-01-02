@@ -26,8 +26,8 @@ typedef struct CastleMenuEntry {
     /* 0x0C */ s32 nodeY;     // UI node driven by func_82500BC0 ('y_00')
     /* 0x10 */ s32 nodeL;     // UI node driven by func_82500780 ('l_00')
     /* 0x14 */ s32 nodeL2;    // second func_82500780 node (0 in the first menu)
-    /* 0x18 */ s32 nodeLC;    // colour holder node ('lc_0')
-    /* 0x1C */ s32 nodeWI;    // colour holder node ('wi_0')
+    /* 0x18 */ s32 nodeLC;    // color holder node ('lc_0')
+    /* 0x1C */ s32 nodeWI;    // color holder node ('wi_0')
     /* 0x20 */ s16 nextMenu;  // != -1: choosing the entry opens that menu
     /* 0x22 */ s16 unk_22;
     /* 0x24 */ s16 unk_24;    // != -1: text entry shown by func_82507B6C(0x31, ...)

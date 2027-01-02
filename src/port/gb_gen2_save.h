@@ -18,7 +18,7 @@
 //     it, and spells any other name in the cartridge's character set;
 //   - PC boxes: Japanese box n (1-9) shows its first 20 Pokémon as box n; Pokémon 21-30 of boxes 1+2, 3+4, 5+6, 7+8
 //     and 9 fill boxes 10-14 ("BOX1&2" ... "BOX9-2"). Korean boxes are already 14 of 20;
-//   - mail messages, box names (the default ボックスN / 박스N is BOXN), the Magikarp record (millimetres in Japan and
+//   - mail messages, box names (the default ボックスN / 박스N is BOXN), the Magikarp record (millimeters in Japan and
 //     Korea, feet and inches elsewhere);
 //   - checksums, and the cartridge's backup copy of its save, rewritten from the main copy as the game itself does.
 #include <array>

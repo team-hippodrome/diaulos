@@ -792,7 +792,7 @@ void func_8130CB5C(Fragment14BoxView *arg0, void *arg1) {
     }
 }
 
-// The box view's result once closed: -1 cancelled, otherwise the chosen box + 1.
+// The box view's result once closed: -1 canceled, otherwise the chosen box + 1.
 s32 func_8130CDD4(Fragment14BoxView *arg0) {
     if (arg0->state != 13) {
         return 0;

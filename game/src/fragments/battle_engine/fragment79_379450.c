@@ -92,7 +92,7 @@ s32 BattleStage_SecondaryLightCallback(s32 arg0, SceneDirectionalLight *arg1) {
 // that is white.
 // PORT: the node is the ambient light (S1_unk_D_86002F34_alt19, three color bytes; was written through
 // SceneDirectionalLight, whose Color_RGBA8_u32 names its bytes in reverse on a little-endian host: red landed past
-// the color and green/blue swapped, so the ambient kept the geo layout's red. Ecruteak Gym's 0x37 grey ambient became
+// the color and green/blue swapped, so the ambient kept the geo layout's red. Ecruteak Gym's 0x37 gray ambient became
 // 0x64/0x37/0x37 and tinted every Pokemon pink).
 s32 BattleStage_AmbientLightCallback(s32 arg0, unk_func_8410A074 *node) {
     S1_unk_D_86002F34_alt19 *ambient = (S1_unk_D_86002F34_alt19 *)node;

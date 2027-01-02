@@ -110,7 +110,7 @@ void func_82900EFC(void) {
     s16 x = D_829188A0->unk_18.x;
     s16 width = D_829188A0->unk_18.width;
     // PORT: widescreen. The shot's panel (background, clear and black strips: rectangles) is drawn in the 4:3 area at
-    // the picture's centre, but a viewport and its scissor map onto the whole wide picture, so the Pokémon reached past
+    // the picture's center, but a viewport and its scissor map onto the whole wide picture, so the Pokémon reached past
     // the panel into margins nothing clears (Scizor's hall of mirrors). The viewport is put where the panel is; its
     // narrower width also narrows the perspective's aspect, which cancels libultraship's widescreen squeeze of the
     // vertices, so the shot looks as at 4:3. The intro's picture is 640 wide; rounded inwards to stay inside the panel.

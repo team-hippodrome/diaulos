@@ -706,7 +706,7 @@ void func_87E0736C(MinigameSelectGameMenu *arg0) {
     arg0->timer += 1;
 }
 
-// The computer's input when no player chooses: steps toward the target game (D_87E19B7C's neighbours), then A.
+// The computer's input when no player chooses: steps toward the target game (D_87E19B7C's neighbors), then A.
 u16 func_87E074BC(MinigameSelectGameMenu *arg0) {
     u8 *record;
     u16 result;
@@ -748,7 +748,7 @@ u16 func_87E074BC(MinigameSelectGameMenu *arg0) {
     return result;
 }
 
-// A player (or the computer) chooses (mode 1): the D-pad moves between neighbouring cards, A confirms, B backs out.
+// A player (or the computer) chooses (mode 1): the D-pad moves between neighboring cards, A confirms, B backs out.
 void func_87E076E0(MinigameSelectGameMenu *arg0) {
     u8 *table;
     u16 buttons;

@@ -323,7 +323,7 @@ void func_88B007A0(void) {
                     break;
                 }
             }
-            if (sp3E == 0) {} // FAKE: no code; changes uopt colouring so sp3E constants land in a1
+            if (sp3E == 0) {} // FAKE: no code; changes uopt coloring so sp3E constants land in a1
             if (ST(s8, 0x46D) == 2) {
                 ST(s8, 0x46E) -= 1;
                 if (ST(s8, 0x46E) != 1 && ST(s8, 0x46E) <= 0) {

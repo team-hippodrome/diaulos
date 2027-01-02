@@ -27,10 +27,14 @@ LANGUAGE_PROMPT_LANGUAGE_ROM_UNSUPPORTED,"You have loaded {a_rom} ROM, but your 
 OPTIONS_TEXT_LANGUAGE,Language,Idioma,言語,Idioma,Sprache,언어,Langue,Lingua,The options screen's text-language row (capitalized when drawn); its values are LANGUAGE_NATIVE_*
 PORT_QUEUE_TITLE,Next order,Próxima orden,次の命令,Próxima ordem,Nächster Befehl,다음 명령,Ordre suivant,Prossimo ordine,"Order queueing (an enhancement): the tab above the window where the next order is picked while a turn plays out"
 PORT_QUEUE_HINT,L: Back  Z: Cancel,L: Atrás  Z: Cancelar,L：戻る  Z：取り消し,L: Voltar  Z: Cancelar,L: Zurück  Z: Abbrechen,L: 뒤로  Z: 취소,L : Retour  Z : Annuler,L: Indietro  Z: Annulla,"Order queueing: the buttons that step back or drop the queued order (keep it short: it shares a 200-pixel bar with the order)"
-PORT_HUE_ORIGINAL,Original,Original,元の色,Original,Original,원래 색,Origine,Originale,"Hue choice (an enhancement): the bar under the Pokémon card's model when its colour is the original one (about 60 pixels; the number 0° is shown when it does not fit)"
-PORT_HUE_DEGREES,°,°,°,°,°,°,°,°,"Hue choice: the unit after a colour's angle on the hue bar (+15°)"
-PORT_HUE_RESET,Z: Reset,Z: Restablecer,Z：元に戻す,Z: Repor,Z: Zurück,Z: 되돌리기,Z : Rétablir,Z: Ripristina,"Hue choice: over the Pokémon card's model while a colour is picked; Z goes back to the original colour (keep it short: about 90 pixels)"
+PORT_HUE_ORIGINAL,Original,Original,元の色,Original,Original,원래 색,Origine,Originale,"Hue choice (an enhancement): the bar under the Pokémon card's model when its color is the original one (about 60 pixels; the number 0° is shown when it does not fit)"
+PORT_HUE_DEGREES,°,°,°,°,°,°,°,°,"Hue choice: the unit after a color's angle on the hue bar (+15°)"
+PORT_HUE_RESET,Z: Reset,Z: Restablecer,Z：元に戻す,Z: Repor,Z: Zurück,Z: 되돌리기,Z : Rétablir,Z: Ripristina,"Hue choice: over the Pokémon card's model while a color is picked; Z goes back to the original color (keep it short: about 90 pixels)"
 PORT_SUMMARY_SPEED,Spe,Vel,すばやさ,Vel,Init,스피드,Vit,Vel,"Summary bars (an enhancement): before a Pokémon's Speed or its estimated range on its card (keep it short)"
+PORT_LEVEL_ADJUST_CHANGED,"%s: Lv. %d on the cartridge, Lv. %d here.","%s: Nv. %d en el cartucho, Nv. %d aquí.",%s：カセットでは Lv. %d、ここでは Lv. %d,"%s: Nv. %d no cartucho, Nv. %d aqui.","%s: Lv. %d auf dem Modul, Lv. %d hier.","%s: 카트리지에서는 Lv. %d, 여기서는 Lv. %d","%s : N. %d dans la cartouche, N. %d ici.","%s: Liv. %d nella cartuccia, Liv. %d qui.","Level adjustment enhancement, team entry screen panel: the Pokémon's level was changed to fit the cup (species name, its level in the Game Boy save, the level it enters with)"
+PORT_LEVEL_ADJUST_MIN,%s can't go below Lv. %d (lowest level it can be obtained at),%s no puede bajar de Nv. %d (el nivel más bajo al que se obtiene),%sは Lv. %dより下げられません（手に入る最低レベル）,%s não pode ficar abaixo do Nv. %d (o menor nível em que se obtém),"%s kann nicht unter Lv. %d (niedrigstes Level, auf dem man es bekommt)",%s: Lv. %d 아래로 내릴 수 없습니다 (얻을 수 있는 가장 낮은 레벨),%s ne peut pas descendre sous le N. %d (niveau le plus bas où on l'obtient),%s non può scendere sotto il Liv. %d (il livello più basso a cui si ottiene),"Level adjustment enhancement, team entry screen panel: the Pokémon is grayed out because its minimum obtainable level is above the cup's limit (species name, that level)"
+PORT_LEVEL_ADJUST_MOVE,%s (Lv. %d),%s (Nv. %d),%s（Lv. %d）,%s (Nv. %d),%s (Lv. %d),%s (Lv. %d),%s (N. %d),%s (Liv. %d),"Level adjustment enhancement: one move of PORT_LEVEL_ADJUST_MOVES's list (move name, the level it is learned at)"
+PORT_LEVEL_ADJUST_MOVES,%s can't go down to Lv. %d: %s,%s no puede bajar a Nv. %d: %s,%sは Lv. %dまで下げられません：%s,%s não pode descer para Nv. %d: %s,%s kann nicht auf Lv. %d sinken: %s,%s: Lv. %d까지 내릴 수 없습니다: %s,%s ne peut pas descendre au N. %d : %s,%s non può scendere al Liv. %d: %s,"Level adjustment enhancement, team entry screen panel: the Pokémon is grayed out because it knows moves it can't have at the new level (species name, new level, PORT_LEVEL_ADJUST_MOVE for each move, separated by commas)"
 PORT_MEMORY_HINT,C: Trainer memory,C: Memoria de entrenadores,C：トレーナーの記憶,C: Memória de treinadores,C: Trainer-Gedächtnis,C: 트레이너 기억,C : Mémoire des dresseurs,C: Memoria allenatori,"Trainer memory (an enhancement): a hint in the corner of the screen before the player picks their Pokémon for a cup or the castle; a C button opens the memory"
 PORT_MEMORY_HINT_CLEFT,C-Left: Trainer memory,C-Izquierda: Memoria de entrenadores,C左：トレーナーの記憶,C-Esquerda: Memória de treinadores,C-Links: Trainer-Gedächtnis,C왼쪽: 트레이너 기억,C-Gauche : Mémoire des dresseurs,C-Sinistra: Memoria allenatori,"Trainer memory (an enhancement): the hint in the corner of the rental list, where only the C-Left button opens the memory"
 PORT_MEMORY_TITLE,Trainer memory,Memoria de entrenadores,トレーナーの記憶,Memória de treinadores,Trainer-Gedächtnis,트레이너 기억,Mémoire des dresseurs,Memoria allenatori,"Trainer memory: the title of its window"
@@ -43,6 +47,7 @@ PORT_SEED_TITLE,Challenge Cup seed,Semilla de la Copa Desafío,チャレンジ�
 PORT_SEED_LAST,Last division's seed,Semilla de la última división,前回のクラスのシード,Semente da última divisão,Seed der letzten Klasse,지난 클래스의 시드,Graine de la dernière division,Seed dell'ultima divisione,"Seeded Challenge Cup: under the seed when it shows the seed the last division was played with"
 PORT_SEED_KEYS,Left/Right: digit   Up/Down: change,Izq./Der.: cifra   Arriba/Abajo: cambiar,左右：けた   上下：変更,Esq./Dir.: dígito   Cima/Baixo: mudar,Links/Rechts: Stelle   Hoch/Runter: ändern,좌우: 자리   상하: 변경,Gauche/Droite : chiffre   Haut/Bas : changer,Sinistra/Destra: cifra   Su/Giù: cambia,"Seeded Challenge Cup: how to edit the seed with the control pad (about 300 pixels)"
 PORT_SEED_BUTTONS,A: Use   B: Back   Z: Random,A: Usar   B: Volver   Z: Aleatoria,A：決定   B：戻る   Z：ランダム,A: Usar   B: Voltar   Z: Aleatória,A: Nehmen   B: Zurück   Z: Zufall,A: 결정   B: 돌아가기   Z: 랜덤,A : Valider   B : Retour   Z : Aléatoire,A: Usa   B: Indietro   Z: Casuale,"Seeded Challenge Cup: A keeps the typed seed for the next division, B closes the window, Z makes the next division's seed random (about 300 pixels)"
+OPTIONS_TEXT_MOVE_NAMES,Move names,Movimientos,わざの名前,Golpes,Attacken,기술 이름,Capacités,Mosse,"The options screen's move names row (capitalized when drawn), shown only while the text is Portuguese: its values are LANGUAGE_NAME_PT and LANGUAGE_NAME_EN"
 OPTIONS_TEXT_SUBTITLES,Subtitles,Texto,字幕,Legendas,Untertitel,자막,Sous-titres,Sottotitoli,The options screen's subtitles row (capitalized when drawn); its values are the game's own ON/OFF
 PORT_EARL_GREETING,"Hoo, ho! Not so fast! You still have one final
 test before you clear the CASTLE!","¡Jo, jo! ¡No tan deprisa! Te queda una última
@@ -2281,7 +2286,7 @@ SUBTITLE_ANNOUNCER_ES_21EB,It changed its type!,¡Ha cambiado de tipo!,タイプ
 SUBTITLE_ANNOUNCER_ES_21EC,Both Pokémon will faint in three turns.,Los dos Pokémon se debilitarán dentro de tres turnos.,両者とも3ターン後にひんしになります。,Os dois Pokémon vão desmaiar em três turnos.,Beide Pokémon werden in drei Runden kampfunfähig sein.,두 포켓몬 모두 세 턴 뒤에 쓰러지게 됩니다.,Les deux Pokémon seront K.O. dans trois tours.,Entrambi i Pokémon verranno sconfitti tra tre turni.,"Spanish announcer line 21EC (sound font 6, sample 492), transcribed from the Spanish ROM's audio; subtitles (hippodrome-utils SUBTITLES.md)"
 SUBTITLE_ANNOUNCER_ES_21ED,The Perish Song countdown reaches one.,La cuenta atrás del canto mortal llega a uno.,ほろびのうたのカウントが1になりました。,A contagem regressiva de Perish Song chega a um.,Der Countdown von Abgesang steht bei eins.,멸망의노래 카운트다운이 1이 되었습니다.,Le compte à rebours de Requiem atteint un.,Il conto alla rovescia di Ultimocanto arriva a uno.,"Spanish announcer line 21ED (sound font 6, sample 493), transcribed from the Spanish ROM's audio; subtitles (hippodrome-utils SUBTITLES.md)"
 SUBTITLE_ANNOUNCER_ES_21EE,Oh no! The Perish Song countdown reaches zero!,"¡Oh, no! ¡La cuenta atrás del canto mortal llega a cero!",あーっ！ ほろびのうたのカウントが0になりました！,Ah não! A contagem regressiva de Perish Song chega a zero!,Oh nein! Der Countdown von Abgesang erreicht null!,"아, 이런! 멸망의노래 카운트다운이 0이 되었습니다!",Oh non ! Le compte à rebours de Requiem atteint zéro !,Oh no! Il conto alla rovescia di Ultimocanto arriva a zero!,"Spanish announcer line 21EE (sound font 6, sample 494), transcribed from the Spanish ROM's audio; subtitles (hippodrome-utils SUBTITLES.md)"
-SUBTITLE_ANNOUNCER_ES_21EF,"If the Pokémon are switched, Perish Song is cancelled.","Si se cambian los Pokémon, se anula el canto mortal.",ポケモンを交代すると、ほろびのうたは無効になります。,"Se os Pokémon forem trocados, Perish Song é cancelado.","Wenn die Pokémon gewechselt werden, wird Abgesang aufgehoben.",포켓몬을 교체하면 멸망의노래가 무효가 됩니다.,"Si les Pokémon sont remplacés, Requiem est annulé.","Se si cambiano i Pokémon, Ultimocanto viene annullato.","Spanish announcer line 21EF (sound font 6, sample 495), transcribed from the Spanish ROM's audio; subtitles (hippodrome-utils SUBTITLES.md)"
+SUBTITLE_ANNOUNCER_ES_21EF,"If the Pokémon are switched, Perish Song is canceled.","Si se cambian los Pokémon, se anula el canto mortal.",ポケモンを交代すると、ほろびのうたは無効になります。,"Se os Pokémon forem trocados, Perish Song é cancelado.","Wenn die Pokémon gewechselt werden, wird Abgesang aufgehoben.",포켓몬을 교체하면 멸망의노래가 무효가 됩니다.,"Si les Pokémon sont remplacés, Requiem est annulé.","Se si cambiano i Pokémon, Ultimocanto viene annullato.","Spanish announcer line 21EF (sound font 6, sample 495), transcribed from the Spanish ROM's audio; subtitles (hippodrome-utils SUBTITLES.md)"
 SUBTITLE_ANNOUNCER_ES_21F0,It used its held item to restore its HP.,Usó el objeto que llevaba para restaurar sus puntos de salud.,持っている道具を使って、HPを回復しました。,Usou o item que carregava para restaurar seus PS.,"Es hat sein getragenes Item benutzt, um seine KP wiederherzustellen.",지니고 있던 도구를 사용해 HP를 회복했습니다.,Il a utilisé l'objet qu'il tenait pour restaurer ses PV.,Ha usato l'oggetto che teneva per ripristinare i suoi PS.,"Spanish announcer line 21F0 (sound font 6, sample 496), transcribed from the Spanish ROM's audio; subtitles (hippodrome-utils SUBTITLES.md)"
 SUBTITLE_ANNOUNCER_ES_21F1,It fixed its status with its held item.,Mejoró su estado con el objeto que llevaba.,持っている道具で、状態異常を治しました。,Curou seu status com o item que carregava.,Es hat seinen Status mit seinem getragenen Item behoben.,지니고 있던 도구로 상태이상을 치료했습니다.,Il a soigné son statut grâce à l'objet qu'il tenait.,Ha risolto il suo stato con l'oggetto che teneva.,"Spanish announcer line 21F1 (sound font 6, sample 497), transcribed from the Spanish ROM's audio; subtitles (hippodrome-utils SUBTITLES.md)"
 SUBTITLE_ANNOUNCER_ES_21F2,It used Safeguard to protect itself.,Usó el velo sagrado para protegerse.,しんぴのまもりで身を守りました。,Usou Safeguard para se proteger.,"Es hat Bodyguard eingesetzt, um sich zu schützen.",신비의부적으로 몸을 지켰습니다.,Il a utilisé Rune Protect pour se protéger.,Ha usato Salvaguardia per proteggersi.,"Spanish announcer line 21F2 (sound font 6, sample 498), transcribed from the Spanish ROM's audio; subtitles (hippodrome-utils SUBTITLES.md)"
@@ -6951,7 +6956,7 @@ Pass also auf.","<LINE,33>같은 색의 모바일 어댑터 GB끼리만
 qu'entre Mobile Adapter GB de la même
 couleur. Faites attention.","<LINE,33>Puoi scambiare o lottare solo tra
 Mobile Adapter GB dello stesso
-colore, quindi fai attenzione.","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). page 2, below a picture of two adapters of the same colour (the US ROM has none): four lines at most. es is Castilian (text added to the Spanish ROM)"
+colore, quindi fai attenzione.","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). page 2, below a picture of two adapters of the same color (the US ROM has none): four lines at most. es is Castilian (text added to the Spanish ROM)"
 TEXT_T036_118,"<LINE,33>Once you have saved your Crystal data to
 the N64, you can play without the Crystal
 Game Pak. You can watch a match between
@@ -7288,3 +7293,28 @@ PORT_SIMULATOR_KEYS_ASK,A: Download    B: Not now,A: Descargar    B: Ahora no,A:
 PORT_SIMULATOR_KEYS_RUNNING,B: Cancel,B: Cancelar,B: やめる,B: Cancelar,B: Abbrechen,B: 취소,B : Annuler,B: Annulla,
 PORT_SIMULATOR_KEYS_DONE,A: OK,A: Aceptar,A: OK,A: OK,A: OK,A: 확인,A : OK,A: OK,
 PORT_SIMULATOR_KEYS_FAILED,A: Try again    B: Back,A: Reintentar    B: Volver,A: もういちど    B: もどる,A: Tentar de novo    B: Voltar,A: Erneut versuchen    B: Zurück,A: 다시 시도    B: 돌아가기,A : Réessayer    B : Retour,A: Riprova    B: Indietro,
+PORT_GB_SAVE_CHANGED,"The Game Boy save has been
+modified by an external process
+and Diaulos cannot continue.
+Please restart Diaulos.","Un proceso externo ha modificado
+la partida de Game Boy y Diaulos
+no puede continuar.
+Reinicia Diaulos.","ゲームボーイの セーブデータが
+外部の プロセスによって
+変更されたため、続行できません。
+Diaulosを 再起動してください。","O save do Game Boy foi
+modificado por um processo
+externo e o Diaulos não pode
+continuar. Reinicie o Diaulos.","Der Game Boy-Spielstand wurde
+extern geändert. Diaulos kann
+nicht fortfahren.
+Bitte starte Diaulos neu.","외부 프로세스가
+게임보이 세이브를 변경하여
+Diaulos를 계속할 수 없습니다.
+Diaulos를 다시 시작해 주세요.","La sauvegarde Game Boy a été
+modifiée par un processus
+externe. Diaulos ne peut pas
+continuer. Relancez Diaulos.","Il salvataggio Game Boy è stato
+modificato da un processo
+esterno e Diaulos non può
+continuare. Riavvia Diaulos.","The Transfer Pak error screen, when another program changed the Game Boy save while the game was running. Game text: line breaks are real, up to 4 lines"

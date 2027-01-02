@@ -46,7 +46,7 @@ constexpr uint32_t kImagesStart = 0x1000, kImagesEnd = 0x437610;
 // Fragment 1's callback slots, `j function; nop` (data_lift.c Lift_ResolveCode)
 constexpr uint32_t kJumpStubsStart = 0xA8A80, kJumpStubsEnd = 0xAD260;
 
-// Numbers in the data (US offsets) that read like the address of something that moved: colours, coordinates and the like
+// Numbers in the data (US offsets) that read like the address of something that moved: colors, coordinates and the like
 constexpr uint32_t kNotAddresses[] = {
     0x88978, 0x8F288, 0x8F2A8, 0x8F2C8, 0x8F2E8, 0x93AF0, 0x93ED4,  0x93F9C,  0x94194,
     0x941D4, 0x94664, 0x9AFCC, 0x9BAD4, 0x9BC10, 0x1CE290, 0x3F26F4, 0x3F2854,

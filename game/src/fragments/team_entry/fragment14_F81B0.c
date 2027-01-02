@@ -2,11 +2,12 @@
 #include "fragment14.h"
 #include "mod_cups.h" // PORT
 #include "fragments/battle_setup_ui_support/fragment18.h"
+#include "enhancements/enhancements.h" // PORT: level adjustment (an enhancement)
 s32 func_81700974(s32 arg0, s32 arg1, s32 arg2, s32 arg3, const char *arg4, u8 *arg5, u8 *arg6, s32 arg7); // PORT: declaration kept from the port branch (merge)
 
 // The rental/party setup screen's state machine: one slot (player) at a time, Fragment14State.active picks the
 // phase (0 slot dialog, 1 rental list, 2 confirm panel, 3 controller dialog, 4 rental list for a chosen controller,
-// 5-7 box view, 8 cancelled, 9 done).
+// 5-7 box view, 8 canceled, 9 done).
 
 u8 func_8005D92C(s32);
 u8 func_800606F4(s32);
@@ -513,6 +514,7 @@ void func_81301648(Fragment14State *arg0, void *arg1) {
     func_8130F2C4(&arg0->detail, arg1);
     Fragment14_UpdateGridState((u8 *)&arg0->grid, arg1);
     func_81311AAC(&arg0->menu, arg1);
+    Fragment14_PortLevelPanel(&arg0->list, arg1); // PORT: level adjustment
     func_81306F74(&arg0->list, arg0->rect);
     result = func_81304AD0(&arg0->party);
     if (result == 0) {
@@ -564,6 +566,7 @@ void Fragment14_UpdateSelectionPage(Fragment14State *arg0, void *arg1) {
     func_8130F2C4(&arg0->detail, arg1);
     Fragment14_UpdateGridState((u8 *)&arg0->grid, arg1);
     func_81311AAC(&arg0->menu, arg1);
+    Fragment14_PortLevelPanel(&arg0->list, arg1); // PORT: level adjustment
     func_81306F74(&arg0->list, arg0->rect);
     result = func_81304AD0(&arg0->party);
     if (result > 0) {
@@ -599,7 +602,7 @@ void Fragment14_UpdateControllerDialog(Fragment14State *arg0, void *arg1) {
     }
 }
 
-// Phase 5: a team was picked from a box (or the view was cancelled).
+// Phase 5: a team was picked from a box (or the view was canceled).
 void Fragment14_UpdateSelectionCommit(Fragment14State *arg0, void *arg1) {
     unk_D_8009DF70_24 *data = arg0->data;
     s32 result;
@@ -671,6 +674,7 @@ void func_81301D28(Fragment14State *arg0, void *arg1) {
     func_8130DEB8(&arg0->detail, arg1);
     func_813060C8(&arg0->grid, arg1);
     func_81311650(&arg0->menu, arg1);
+    Port_LevelAdjust_PanelDraw(arg1); // PORT: level adjustment
 }
 
 void func_81301D94(Fragment14State *arg0, void *arg1) {
@@ -689,6 +693,7 @@ void func_81301E14(Fragment14State *arg0, void *arg1) {
     func_8130DEB8(&arg0->detail, arg1);
     func_813060C8(&arg0->grid, arg1);
     func_81311650(&arg0->menu, arg1);
+    Port_LevelAdjust_PanelDraw(arg1); // PORT: level adjustment
 }
 
 void func_81301E80(Fragment14State *arg0, void *arg1) {

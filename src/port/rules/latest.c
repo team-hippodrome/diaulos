@@ -254,14 +254,19 @@ void PortRule_SavePp(void* record) {
     Port_Rules_KeepOwn(0);
 }
 
-s32 PortRule_MoveIsPhysical(s32 own, u8 move) {
+// By type, Fairy is special (bike's decision; its number is among the physical ones).
+s32 PortRule_MoveIsPhysical(u8 type, u8 move) {
     u32 i;
 
-    if (!RULE_IS(MOVES_CATEGORY, BY_MOVE) || !Rules_ModeFollowsThem()) return own;
+    if (!RULE_IS(MOVES_CATEGORY, BY_MOVE) || !Rules_ModeFollowsThem()) return type < FIRE && type != TYPE_FAIRY;
     for (i = 0; i < COUNT(kSpecialMoves); i++) {
         if (kSpecialMoves[i] == move) return 0;
     }
     return 1;
+}
+
+s32 PortRule_UsersMoveIsPhysical(u8 species, u8 move) {
+    return PortRule_MoveIsPhysical(PortRule_MoveTypeOf(species, move), move);
 }
 
 u8 PortRule_BaseStat(u8 own, u8 species, u8 stat) {

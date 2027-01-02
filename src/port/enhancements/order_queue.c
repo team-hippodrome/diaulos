@@ -83,7 +83,7 @@
 #define PANEL_PARTY6 12  // the party, more than three brought
 #define PANEL_MEMBER 13  // one party member (value = its slot)
 #define MAX_PANELS 3
-// The queued order's bar: a frame of the side's colour holding the order's button and its move or Pokémon name
+// The queued order's bar: a frame of the side's color holding the order's button and its move or Pokémon name
 #define BAR_MARK 0x51 // unk_26[0] of the bar's panel (unk_26[1]: 1 when its contents show)
 #define BAR_W 104
 #define BAR_H 16
@@ -436,7 +436,7 @@ static BattlePanel* AddPanel(u8 kind, s32 s, u8 part, s32 value) {
     p->unk_02 = part;
     p->value = value;
     BattleUi_InitWidgetLayout(p, 0);             // the panel's place, as the game lays it out for this side
-    BattleUi_UpdateElementColor(p, 0); // and its colours (the side's controller colour)
+    BattleUi_UpdateElementColor(p, 0); // and its colors (the side's controller color)
     p->flags = 0;
     p->unk_09 = 0;
     return p;

@@ -1,0 +1,19 @@
+# Options -> Rule Edit -> Make rules -> Qualifying POKéMON: the species grid (Johto order; Chikorita off and on again,
+# scrolled), then back to the settings, whose levels and total must still be 001-100 and 300. Blank save.
+2050
+50 START
+350
+50 A
+300
+LEFT 60 UP 60
+A 600
+DOWN 40 DOWN 40 DOWN 40 DOWN 40 DOWN 40 DOWN 40 
+UP 60 UP 60
+A 400
+A 300
+A 200
+DOWN 60
+A 60 shot:grid
+A 60 shot:deselect
+A 30 press:DOWN:90 100 shot:scrolled
+B 60 shot:back

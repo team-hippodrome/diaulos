@@ -128,7 +128,7 @@ s32 CupSelect_BannerPlateNodeCallback(s32 arg0, S1_unk_D_86002F58_004_000 *arg1)
             }
             /* CupSelect_AddVec2s sums two Vec2s near the end of the record. */
             CupSelect_AddVec2s(&result, &record->offset, &record->basePos);
-            /* Screen position: 320/240 is the screen centre, -579 the fixed depth. */
+            /* Screen position: 320/240 is the screen center, -579 the fixed depth. */
             /* Screen position: (320, 240) is screen center; z = -579 maps 1 unit to 1 px at 45 deg FOV. */
             Vec3f_SetComponentsDuplicate( (void *)&arg1->unk_024,
                                          (f32)result.x - 320.0f,

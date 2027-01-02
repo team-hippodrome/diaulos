@@ -142,7 +142,7 @@ s32 FreeBattle_RunRules(void *arg0) {
     Fragment_LoadAndCall((((u32)D_83100000 & 0x0FF00000) >> 20) - 0x10, fragment6_ROM_START, fragment7_ROM_START, 0, (uintptr_t)temp_v0);
     var_v1 = 1;
     *(FreeBattleConfig *)arg0 = temp_v0->config;
-    if (FREE_BATTLE_SETUP_CANCELLED(temp_v0) != 0) {
+    if (FREE_BATTLE_SETUP_CANCELED(temp_v0) != 0) {
         var_v1 = 0;
     } else {
         var_v1 = 1;

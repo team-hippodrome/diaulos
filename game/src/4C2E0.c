@@ -1,6 +1,6 @@
 #include "global.h"
 #include "port_endian.h"
-#include "enhancements/gsc_shiny.h" // PORT: GSC shiny colours (an enhancement)
+#include "enhancements/gsc_shiny.h" // PORT: GSC shiny colors (an enhancement)
 #include "mods.h" // PORT: Pokémon from outside the game
 #include "showdown_battle.h" // PORT: a rules file's Pokémon (src/port/showdown_rules.cpp)
 #include "enhancements/gags.h" // PORT: the gags (joke enhancements, off by default)
@@ -193,7 +193,7 @@ Result_8004B9E0 SpeciesTable_GetShinyColorAdjustment(s32 arg0) {
     local.result.value = 0;
     if (index >= 0) {
         local.result.value = ((unk_D_801270B0 *)&D_801270B0)[index].unk_04;
-        // PORT: GSC shiny colours: the Gold/Silver/Crystal shiny palette instead of the whole-model hue turn
+        // PORT: GSC shiny colors: the Gold/Silver/Crystal shiny palette instead of the whole-model hue turn
         local.result.value = (s32)Port_GscShinyAdjustment(index + 1, (u32)local.result.value);
     }
     return local.result;

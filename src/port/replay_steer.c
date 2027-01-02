@@ -13,15 +13,15 @@
 //   O <phase> <side>            which side moves first in a turn where neither switched
 //   A <phase> <side> key=value  one action of <side> in command phase <phase>; a key that is left out is not steered:
 //      sleep=s|w     stays asleep / wakes up         conf=s|w     stays confused / snaps out
-//      para=0|1      fully paralysed                 confhit=0|1  hurts itself in its confusion
-//      hit=0|1       the move hits                   love=0|1     immobilised by love
+//      para=0|1      fully paralyzed                 confhit=0|1  hurts itself in its confusion
+//      hit=0|1       the move hits                   love=0|1     immobilized by love
 //      crit=0|1      a critical hit                  thaw=0|1     thaws out at the end of the turn
 //      eff=0|1       its secondary effect happens    prot=0|1     Protect / Detect / Endure works
 //      hp=0..100     leaves the target at hp% (Showdown's ceil(100 * hp / max), 99 below full)
 //      call=<move>   Sleep Talk calls it              drag=<row>  Roar / Whirlwind drags in that party row
 //      band=0|1      the target's Focus Band holds   sub=0|1      the hit breaks the target's Substitute
 //      hits=2..5     a 2-5 hit move's hits           ramp=1|2     extra turns of Outrage / Thrash / Petal Dance
-//      tri=1|2|3     Tri Attack paralyses / freezes / burns
+//      tri=1|2|3     Tri Attack paralyzes / freezes / burns
 // The phase is the record's command index, sBattleSelectionCount - 1 once a phase's commands are in. Everything else is the
 // game's own code: damage keeps the game's formula and only the 217-255 roll is chosen, unless no roll reaches the
 // logged percentage (then the damage is set and the line says "nudged").
@@ -52,9 +52,9 @@ static const char *const kFieldNames[F_COUNT] = { "sleep", "para", "hit", "crit"
 // the field each roll kind reads, and what it is called in the log lines
 static const int kRollField[REPLAY_STEER_ROLLS] = { F_PARA, F_HIT, F_CRIT, F_EFF, F_CONFHIT, F_LOVE, F_THAW, F_PROT,
                                                     F_BAND };
-static const char *const kRollWhat[REPLAY_STEER_ROLLS] = { "fully paralysed", "hits", "critical hit",
+static const char *const kRollWhat[REPLAY_STEER_ROLLS] = { "fully paralyzed", "hits", "critical hit",
                                                            "secondary effect", "hurts itself in confusion",
-                                                           "immobilised by love", "thaws out", "protects",
+                                                           "immobilized by love", "thaws out", "protects",
                                                            "Focus Band holds" };
 
 typedef struct {
@@ -313,7 +313,7 @@ unsigned char Port_ReplaySteer_RollSide(int kind, int side, unsigned char roll, 
         // BattleEffect_RollProtectChance: works when roll - 1 < threshold (a roll of 0 is drawn again)
         natural = roll != 0 && roll - 1 < threshold;
     } else if (kind == REPLAY_STEER_LOVE) {
-        natural = roll >= threshold; // immobilised at or above it
+        natural = roll >= threshold; // immobilized at or above it
     } else {
         natural = roll < threshold;
     }

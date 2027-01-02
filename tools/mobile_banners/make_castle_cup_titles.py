@@ -48,7 +48,7 @@ def main():
     for lang, names in TEXT.items():
         for cup, name in enumerate(names, 1):
             image = Image.fromarray(vs_title(name, size=(MAX_WIDTH, 37), **styles.get(lang, latin)))
-            # cut to the ink: the game centres a picture by its width, which the N64 texture needs in eights
+            # cut to the ink: the game centers a picture by its width, which the N64 texture needs in eights
             left, _, right, _ = image.getchannel("A").getbbox()
             width = (right - left + 2 + 7) // 8 * 8
             left -= (width - (right - left)) // 2

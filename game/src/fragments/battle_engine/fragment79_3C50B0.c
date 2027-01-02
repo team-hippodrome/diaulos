@@ -145,13 +145,13 @@ u8 BattleMoveState_FindStrongestMove(u8 side, u8 category) {
             power = PortRule_PowerAgainst(Move_GetPower(move), move, sBattleActiveMons[1 - side]->species); // PORT: rule: Low Kick goes by weight
             switch (category) {
                 case 0:
-                    if (func_800630C0(move) && best_power < power) {
+                    if (PortRule_UsersMoveIsPhysical(sBattleActiveMons[side]->species, move) && best_power < power) { // PORT: rule: Pixilate, was func_800630C0(move)
                         best_power = power;
                         best_move = move;
                     }
                     break;
                 case 1:
-                    if (!func_800630C0(move) && best_power < power) {
+                    if (!PortRule_UsersMoveIsPhysical(sBattleActiveMons[side]->species, move) && best_power < power) { // PORT: rule: Pixilate, was func_800630C0(move)
                         best_power = power;
                         best_move = move;
                     }

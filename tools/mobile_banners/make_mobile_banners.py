@@ -143,13 +143,13 @@ def line_image(text, font, cap, max_width, shear=0.0, condense=1.0):
 
 
 def draw_lines(size, lines):
-    """lines: (text, font, cap, x, baseline y, max width or 0, centre?) -> alpha mask (float, 0..1) at size."""
+    """lines: (text, font, cap, x, baseline y, max width or 0, center?) -> alpha mask (float, 0..1) at size."""
     w, h = size
     mask = Image.new("L", (w * SS, h * SS), 0)
-    for text, font, cap, x, y, max_width, centre in lines:
+    for text, font, cap, x, y, max_width, center in lines:
         im, base = line_image(text, font, cap, max_width)
         ink = im.getbbox()
-        left = x * SS - 2 * SS if not centre else (w * SS - (ink[2] - ink[0])) // 2 - ink[0]
+        left = x * SS - 2 * SS if not center else (w * SS - (ink[2] - ink[0])) // 2 - ink[0]
         mask.paste(255, (left, y * SS - base), im)
     return np.asarray(mask.resize(size, Image.BOX)).astype(np.float32) / 255
 
@@ -206,7 +206,7 @@ def chrome(mask):
 
 
 def vs_title(text, font, size=(320, 37), cap=28, baseline=32, shear=0.23, condense=0.9):
-    """A VS title, its letters centred in the picture (the game draws the picture centred)."""
+    """A VS title, its letters centered in the picture (the game draws the picture centered)."""
     w, h = size
     im, base = line_image(text, font, cap, w - 6, shear=shear, condense=condense)
     ink = im.getbbox()

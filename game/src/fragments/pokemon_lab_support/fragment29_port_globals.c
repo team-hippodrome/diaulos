@@ -2,7 +2,7 @@
 
 // PORT: the Lab's asset pointers (fragment 29 bss, 0x8800ECC0-0x8800ED07: ResourceManager_GetTexture results that fragments 30-34
 // store and draw with). On the N64 each is a 4-byte slot and the lifter gave some of them one shared block, so host
-// pointers overlapped their neighbours; they are C-owned here with their host types.
+// pointers overlapped their neighbors; they are C-owned here with their host types.
 u8 *D_8800ECC0;
 u8 *D_8800ECC4;
 u8 *D_8800ECC8;

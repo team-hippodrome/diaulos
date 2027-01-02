@@ -227,14 +227,14 @@ void func_831005F0(Fragment6State *arg0, void *arg1) {
 // PORT: BattleRules_GetPreset is declared in port_types.h
 
 
-// Fills in the setup record from the screen's choices (arg1: cancelled) and closes the screen.
+// Fills in the setup record from the screen's choices (arg1: canceled) and closes the screen.
 // PORT: rewritten over FreeBattleSetup (the record's flags are an N64 bitfield word: FreeBattleSetup_Set*).
 void func_8310065C(void *arg0, s32 arg1) {
     Fragment6State *base = arg0;
     FreeBattleSetup *h = base->setup;
     s32 flag;
 
-    FreeBattleSetup_SetCancelled(h, arg1);
+    FreeBattleSetup_SetCanceled(h, arg1);
     flag = base->config.unk_05 >= 2;
     if (!flag) {
         flag = base->config.unk_06 >= 5;

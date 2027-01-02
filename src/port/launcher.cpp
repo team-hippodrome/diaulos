@@ -469,7 +469,7 @@ std::string RomLabel(const std::string& path) {
 }
 
 struct CartInfo {
-    std::string kind;  // "yellow" | "red" | "blue" | "green" | "gold" | "silver" | "crystal" | "": the shell colour
+    std::string kind;  // "yellow" | "red" | "blue" | "green" | "gold" | "silver" | "crystal" | "": the shell color
     std::string label; // e.g. "Pokémon Gelb"
     std::string trainer, trainerId; // from the save, when its main-data checksum is right
 };
@@ -560,7 +560,7 @@ CartInfo InspectCart(const std::string& rom, const std::string& save) {
     return info;
 }
 
-// Easter egg: a Gen 2 cartridge's Pokémon (Ho-Oh, Lugia, Suicune) shows its shiny colours one time in 8192, the
+// Easter egg: a Gen 2 cartridge's Pokémon (Ho-Oh, Lugia, Suicune) shows its shiny colors one time in 8192, the
 // game's own odds. Rolled once per cartridge file when the launcher first draws it (so at start for the cartridges
 // already chosen), and kept for the rest of the run. PORT_LAUNCHER_SHINY=1 makes every roll shiny (tests).
 bool RollShiny() {
@@ -1307,7 +1307,7 @@ class LauncherWindow : public Ship::GuiWindow {
                          ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoScrollWithMouse);
         // above libultraship's game view window ("Main Game"), which would otherwise cover it (and take the mouse)
         ImGui::BringWindowToDisplayFront(ImGui::GetCurrentWindow());
-        // the 1060x556 design (960x540 handheld), scaled to the window and centred
+        // the 1060x556 design (960x540 handheld), scaled to the window and centered
         const float designH = Handheld() ? kHandheldH : kH;
         mScale = std::min(vp->Size.x / DesignW(), vp->Size.y / designH);
         mOrigin = ImVec2(vp->Pos.x + (vp->Size.x - DesignW() * mScale) / 2, vp->Pos.y + (vp->Size.y - designH * mScale) / 2);
@@ -1532,12 +1532,12 @@ class LauncherWindow : public Ship::GuiWindow {
         if (secs < 86400) return TrF("{0} h ago", (long long)(secs / 3600));
         return TrF("{0} days ago", (long long)(secs / 86400));
     }
-    // a small grey section title with a line under it
+    // a small gray section title with a line under it
     void Section(float x, float y, float w, const char* title) {
         Fit(x, y, w, title, gFonts.small, Theme::dim);
         ImGui::GetWindowDrawList()->AddRectFilled(P(x, y + 18), P(x + w, y + 19), Hex(Theme::cardBorder));
     }
-    // a status line: coloured dot and wrapped text; returns its height
+    // a status line: colored dot and wrapped text; returns its height
     float StatusLine(float x, float y, float w, uint32_t color, const std::string& t) {
         ImGui::GetWindowDrawList()->AddCircleFilled(P(x + 5, y + 8), 4 * mScale, Hex(color));
         return std::max(18.0f, Paragraph(x + 16, y, w - 16, t, gFonts.small, Theme::text)) + 4;
@@ -1970,7 +1970,7 @@ class LauncherWindow : public Ship::GuiWindow {
                                              ImVec2(0, 0), ImVec2(1, 1), IM_COL32(255, 255, 255, (int)(alpha * 255)));
     }
 
-    // a Game Boy Game Pak drawn in code: the shell in the game's colour, and on the label the Pokémon that
+    // a Game Boy Game Pak drawn in code: the shell in the game's color, and on the label the Pokémon that
     // gb_cart_art.cpp rebuilt from the ROM (no picture files: nothing of the games is bundled)
     void Cartridge(const std::string& kind, const Port::GbCartArt* art, float x, float y, float w, float h, float alpha) {
         ImDrawList* dl = ImGui::GetWindowDrawList();
@@ -2006,7 +2006,7 @@ class LauncherWindow : public Ship::GuiWindow {
             dl->AddLine(P(x + 4, ry), P(x + 11, ry), Hex(dark, alpha), 1.5f * mScale);
             dl->AddLine(P(x + w - 9, ry + 6), P(x + w - 3, ry + 6), Hex(dark, alpha), 1.5f * mScale);
         }
-        // label recess, then the label: SGB colour 0 (white) behind the Pokémon, as on the title screen
+        // label recess, then the label: SGB color 0 (white) behind the Pokémon, as on the title screen
         const float lx = x + 10, ly = y + 25, lw = w - 20, lh = h - 46;
         dl->AddRectFilled(P(lx - 2, ly - 2), P(lx + lw + 2, ly + lh + 2), Hex(dark, alpha), 4 * mScale);
         const bool hasArt = art != nullptr && art->width > 0;
@@ -2014,7 +2014,7 @@ class LauncherWindow : public Ship::GuiWindow {
                           3 * mScale);
         if (hasArt) {
             // as large as fits; every edge snapped to the device pixel grid so the pixels stay sharp (whole device
-            // pixels per GB pixel when the window is large enough, else a nearest-neighbour look)
+            // pixels per GB pixel when the window is large enough, else a nearest-neighbor look)
             const float dens = mScale * mPixelDensity;
             float n = std::min((lw - 6) / art->width, (lh - 6) / art->height) * dens; // device pixels per GB pixel
             if (n >= 2) n = std::floor(n);
@@ -2118,7 +2118,7 @@ class LauncherWindow : public Ship::GuiWindow {
         ImGui::PopID();
     }
 
-    // a button in the given colour
+    // a button in the given color
     bool ColorButton(const char* label, float x, float y, float w, float h, uint32_t color, uint32_t hover) {
         ImGui::PushStyleColor(ImGuiCol_Button, HexV(color));
         ImGui::PushStyleColor(ImGuiCol_ButtonHovered, HexV(hover));
@@ -2127,7 +2127,7 @@ class LauncherWindow : public Ship::GuiWindow {
         return clicked;
     }
 
-    // Controls: the bindings of one player's N64 inputs (keyboard grey, controller blue); click a binding to change
+    // Controls: the bindings of one player's N64 inputs (keyboard gray, controller blue); click a binding to change
     // it, right-click to remove it, + adds one. Shown in place of the player cards.
     void ControlsPanel(float x, float y, float w, float h) {
         ImDrawList* dl = ImGui::GetWindowDrawList();
@@ -2240,7 +2240,7 @@ class LauncherWindow : public Ship::GuiWindow {
             Fit(x + 14, y + h - 22, w - 28, mSetupResult, gFonts.small, Theme::green);
         } else {
             Fit(x + 14, y + h - 22, w - 28,
-                 Tr("Click a binding to change it, right-click to remove it, + to add one. Grey: keyboard, blue: controller."),
+                 Tr("Click a binding to change it, right-click to remove it, + to add one. Gray: keyboard, blue: controller."),
                  gFonts.small, Theme::dim);
         }
         ImGui::EndDisabled();
@@ -2837,7 +2837,7 @@ class LauncherWindow : public Ship::GuiWindow {
                 c = Choice("hue", { Tr("Restricted"), Tr("Unrestricted"), Tr("Off") }, chosen, cx, ry, 96);
                 // the hint beside the three wider choices (they reach past tx)
                 const float hintH = Hint(cx + 3 * 96 + 24, ry + 1, right - (cx + 3 * 96 + 24), 88,
-                     Tr("Pick each Pokémon's colour on its card in the team entry screens:\n"
+                     Tr("Pick each Pokémon's color on its card in the team entry screens:\n"
                      "L / R (15° steps), the stick (smooth) or the D-pad (1°), Z for the game's own.\n"
                      "Restricted: only the hues a nickname can give that species.\n"
                      "Kept in a file beside the save."));
@@ -2853,8 +2853,8 @@ class LauncherWindow : public Ship::GuiWindow {
                 Fit(lx, ry + 5, cx - lx - 8, Tr("Replay hues"), gFonts.body);
                 c = Choice("replay-hues", { Tr("Off"), Tr("Non-nicknamed"), Tr("All") }, mode, cx, ry, 96);
                 const float hintH = Hint(cx + 3 * 96 + 24, ry + 1, right - (cx + 3 * 96 + 24), 88,
-                     Tr("Random colours for the Pokémon of Showdown replays (Mobile Stadium's Battle Data):\n"
-                     "Non-nicknamed: only the ones without a nickname. Each keeps its colour every time.\n"
+                     Tr("Random colors for the Pokémon of Showdown replays (Mobile Stadium's Battle Data):\n"
+                     "Non-nicknamed: only the ones without a nickname. Each keeps its color every time.\n"
                      "The hues follow Hue choice: any with Unrestricted, else the species' own range."));
                 if (c >= 0) {
                     CVarSetInteger("gEnhancements.ReplayHues", c);
@@ -2890,9 +2890,9 @@ class LauncherWindow : public Ship::GuiWindow {
                 if (c >= 0) Port_Enh_SetMyRoomConsoleJapanese(c == 1);
                 ry += std::max(step, hintH + 14);
             }
-            c = row(Tr("GSC shiny colours\n(experimental)"), "gsc-shiny",
-                    Tr("EXPERIMENTAL: shinies are recoloured from their Gold, Silver and Crystal shiny palettes "
-                    "instead of Stadium 2's hue turn (a red Scyther). Some look wrong: a GB palette has two colours.\n"
+            c = row(Tr("GSC shiny colors\n(experimental)"), "gsc-shiny",
+                    Tr("EXPERIMENTAL: shinies are recolored from their Gold, Silver and Crystal shiny palettes "
+                    "instead of Stadium 2's hue turn (a red Scyther). Some look wrong: a GB palette has two colors.\n"
                     "Needs a Gold, Silver or Crystal cart in a Transfer Pak slot. Off by default."),
                     Port_Enh_GscShinyEnabled() != 0);
             if (c >= 0) Port_Enh_SetGscShinyEnabled(c == 0);
@@ -2964,6 +2964,12 @@ class LauncherWindow : public Ship::GuiWindow {
                     "default: the original's rentals have odd moves on purpose, and winning with them is the challenge."),
                     Port_Enh_EasyRentalsEnabled() != 0);
             if (c >= 0) Port_Enh_SetEasyRentalsEnabled(c == 0);
+            c = row(Tr("Level adjustment"), "level-adjustment",
+                    Tr("On the team entry screen, your Game Boy Pokémon that are outside a cup's levels are leveled to "
+                    "fit: up, or down as far as their moves and the lowest level they can be obtained at allow. Your "
+                    "Game Boy save never changes. Off by default."),
+                    Port_Enh_LevelAdjustmentEnabled() != 0);
+            if (c >= 0) Port_Enh_SetLevelAdjustmentEnabled(c == 0);
             c = row(Tr("Seeded Challenge Cup"), "seeded-cup",
                     Tr("Press Z on the Challenge Cup's division screen to type a seed: the same seed gives the same "
                     "teams, yours and every trainer's. Without one, a division gets a random seed. Off by default."),

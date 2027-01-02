@@ -244,20 +244,20 @@ ares to reach the battle plus about 2 minutes per move, and less for the port. `
   stopped by `run.py`, which adds a `*** hang` line to `port.log` and keeps the pictures taken before it; `sheets.py`
   lists hangs at the top of `summary.md` like crashes.
 - `<out>/report/report.md`: every picture, worst first, with score (mean RGB difference 0-255), the ares frame offset
-  that matched best, and hints (missing content, colour shift, blur, timing). `<out>/report/cmp/*.png` shows
+  that matched best, and hints (missing content, color shift, blur, timing). `<out>/report/cmp/*.png` shows
   port | ares | difference.
 - For suspected timing drift, generate a separate aligned report with
   `python -I tools/screen_diff/compare.py ALIGNED_REPORT RUN_DIR --timing-window 60`. It searches existing captures
   within 60 route frames of each checkpoint, restricted to the same move and charge/attack turn. The report retains
   `nominal_score`, the chosen offset and an explicit timing-alignment hint. Keep the strict report as well: alignment
   diagnoses rendering separately from timing; it does not establish timing parity or full battle-state equality.
-- Report per move: the worst picture, what differs (missing particles, wrong colour/blend, wrong position, camera,
+- Report per move: the worst picture, what differs (missing particles, wrong color/blend, wrong position, camera,
   timing), and whether it repeats across moves (the same effect type usually shares one cause).
 - Two ares runs of the same batch drew the same random numbers and reached the sync points at the same frames; 1702
   of 1728 ares frames were identical and 26 differed (score up to 12). A score that low on a single picture can be
   ares's own run-to-run noise: look for differences that last over several pictures.
 - `tools/move_anim/sheets.py <out> <dest>` turns a report into one contact sheet per move (`<dest>/<id>_<NAME>.jpg`:
-  the port | ares | difference pictures every 45 frames, each labelled with its frame and score) and `<dest>/summary.md`
+  the port | ares | difference pictures every 45 frames, each labeled with its frame and score) and `<dest>/summary.md`
   (each move's worst picture and its scores by frame, and the runs' sync lines). This is what a per-type review reads.
 - When sharing a finding, show `compare.py`'s `cmp/<batch>__<label>.png` (port | ares | difference, red where they
   differ) rather than a lone port or ares screenshot.

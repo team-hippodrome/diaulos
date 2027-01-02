@@ -382,7 +382,7 @@ s32 PokeIcon_UpdateListLoads(PokeIconList44300 *arg0, s32 arg1) {
                         // PORT: the image holds big-endian RGBA5551 (the render target's readback)
                         *pixels = Port_Swap16(Color_AdjustRGB5551(Port_Swap16(*pixels), (ColorAdjustment){ .raw = adjustment.word }));
                     }
-                    // PORT: the CPU has recoloured the picture the GPU drew, so the RDRAM pixels are the picture now:
+                    // PORT: the CPU has recolored the picture the GPU drew, so the RDRAM pixels are the picture now:
                     // drop the render target (its transparent corners keep its stamp valid), as Plethron's
                     // PokeIcon_AdjustImageColors does
                     Port_GfxForgetRenderTargets(image->img_p, total * 2);
