@@ -1,5 +1,6 @@
 #include "global.h"
 #include "fragment79.h"
+#include "move_effects.h" // PORT: a mod's own move effects
 #include "6E850.h"
 
 // Translation unit for the double-texture trails (Stadium 1 counterpart:
@@ -17,6 +18,7 @@ void DoubleTextureTrail_InitPool(void) {
     DoubleTextureTrail* var_v0 = (DoubleTextureTrail *)sDoubleTextureTrailPoolPtr;
     DoubleTextureTrailNode* var_a0;
 
+    Port_MoveEffects_BeamsReset(); // PORT
     for (i = 0; i < 4; i++, var_v0++) {
         var_v0->unk_000 = 0;
         var_v0->unk_002 = 0;
@@ -107,6 +109,7 @@ void DoubleTextureTrail_Spawn(f32 arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, 
             var_v0->unk_086.g = arg22;
             var_v0->unk_086.b = arg23;
             var_v0->unk_086.a = arg24;
+            Port_MoveEffects_BeamSpawned(i, &var_v0->unk_07C.unk_00.r, &var_v0->unk_081.unk_00.r, &var_v0->unk_086.r); // PORT
 
             var_v0->unk_08C = 1.0f;
             var_v0->unk_090 = 1.0f;
@@ -152,6 +155,7 @@ void DoubleTextureTrail_Update(DoubleTextureTrail *arg0) {
     f32 var_fv1;
 
     BattleAnim_GetSecondaryOwnerAnchorPos(&sp58);
+    Port_MoveEffects_BeamFrom(arg0 - (DoubleTextureTrail *)sDoubleTextureTrailPoolPtr, &sp58.x); // PORT: a mod's may start elsewhere
     BattleAnim_GetTertiaryOwnerTargetPos(&sp4C);
     if (sp4C.y > 200.0f) {
         sp4C.y = 200.0f;

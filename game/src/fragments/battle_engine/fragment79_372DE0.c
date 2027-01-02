@@ -1,5 +1,6 @@
 #include "global.h"
 #include "fragment79.h"
+#include "move_effects.h" // PORT: a mod's own move effects
 #include "36300.h"
 
 extern Gfx* D_800D0510;
@@ -32,11 +33,28 @@ void BattleAnim_ResetAssetTable(void) {
     BattleAnim_RegisterAssetTable(BattleAnim_LoadResourceTable(0));
 }
 
+// PORT: the same for src/port/move_effects.cpp
+int Port_EffectFiles(int move, short *files, int most) {
+    const u8 *file = sMoveAnimRecords[move].resources;
+    int count = 0;
+    while (*file != 131 && count < most) files[count++] = *file++;
+    return count;
+}
+
+int Port_EffectFileEntry(const void *table, int index, int *id, void **data) {
+    const S1_arg1_func_80019420 *entry = (const S1_arg1_func_80019420 *)table + index;
+    if (entry->unk_00 == 0 || entry->unk_02 == 0) return 0;
+    *id = entry->unk_02;
+    *data = entry->unk_04;
+    return 1;
+}
+
 /* Copies the resource IDs from sMoveAnimRecords[arg0].resources up to MOVE_ANIM_RESOURCE_LIST_END into the -1-terminated request list sBattleAnimResourceList. */
 void BattleAnim_BuildResourceListForMove(s16 arg0) {
     s32 i = 0;
     u8 *ptr = sMoveAnimRecords[arg0].resources; // PORT: typed (was D_84182A60[arg0][0])
 
+    if (Port_MoveEffects_Resources(arg0, sBattleAnimResourceList)) return; // PORT
     while (*ptr != 131) { // list terminator
         sBattleAnimResourceList[i] = *ptr++;
         i++;
@@ -85,6 +103,7 @@ void BattleAnim_RegisterAllAssetTables(SceneBackgroundRequest *arg0) { // PORT: 
         index++;
         if (index) { } // karodo
     }
+    Port_MoveEffects_Loaded(sBattleAnimResourceTablePtrs, sBattleAnimResourceList); // PORT
 }
 
 /* mkdraft:BattleAnim_RegisterAllAssetTables end */

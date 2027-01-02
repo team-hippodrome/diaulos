@@ -1,5 +1,6 @@
 #include "global.h"
 #include "fragment79.h"
+#include "move_effects.h" // PORT: a mod's own move effects
 #include "fragments/battle_engine_support/fragment27.h"
 #include "3FBE0.h"
 #include "38A00.h"
@@ -94,9 +95,20 @@ void BattleAnim_SetModelAnimFrame(S1_unk_D_86002F58_004_000 *arg0, s16 arg1) {
 // PORT: sBattleAnimAssetPointers is declared in a header
 extern void Model_InitDisplayObject(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
 
+// PORT: the mod's effect (src/port/move_effects.h) a model of the pool belongs to; 0: none, or not one of the pool
+u32 Port_EffectOfModel(const void *node) {
+    const S1_unk_D_86002F58_004_000 *model = node;
+    if ((u8 *)node < (u8 *)sEffectDisplayPool || (u8 *)node >= (u8 *)(sEffectDisplayPool + 32) || model->unk_000.unk_14 == 0) return 0;
+    return ((BattleParticle *)model->unk_000.unk_14)->portEffect;
+}
+
+static void *Port_EffectAsset(const void *node, s16 id) {
+    return Port_MoveEffects_Asset(Port_EffectOfModel(node), id, sBattleAnimAssetPointers[id]);
+}
+
 /* Initializes an effect display object's model geometry from battle animation asset slot sBattleAnimAssetPointers[arg1]. */
 void BattleAnim_InitModel(S1_unk_D_86002F58_004_000 *arg0, s16 arg1) {
-    Model_InitDisplayObject(arg0, 0, -1, sBattleAnimAssetPointers[arg1]);
+    Model_InitDisplayObject(arg0, 0, -1, Port_EffectAsset(arg0, arg1));
 }
 
 extern void ModelAnim_BindTransformCurve(u8 *, s32, void *, s32); // PORT: void * where the definition takes a pointer
@@ -104,12 +116,12 @@ u16 Port_ModelAnimEndFrame(const void *curve);
 
 /* Binds a forward-playing transform animation curve from sBattleAnimAssetPointers[arg1] to an effect display object. */
 void BattleAnim_BindModelAnim(S1_unk_D_86002F58_004_000 *arg0, s16 arg1) {
-    ModelAnim_BindTransformCurve(arg0, 0, sBattleAnimAssetPointers[arg1], 0x10000);
+    ModelAnim_BindTransformCurve(arg0, 0, Port_EffectAsset(arg0, arg1), 0x10000);
 }
 
 /* Binds a reverse-playing transform animation curve from sBattleAnimAssetPointers[arg1] and seeks to its final frame. */
 void BattleAnim_BindModelAnimReversed(S1_unk_D_86002F58_004_000 *arg0, s16 arg1) {
-    ModelAnim_BindTransformCurve(arg0, 0, sBattleAnimAssetPointers[arg1], 0xFFFF0000);
+    ModelAnim_BindTransformCurve(arg0, 0, Port_EffectAsset(arg0, arg1), 0xFFFF0000);
     ModelAnim_SetFrame(arg0, (s16)(Port_ModelAnimEndFrame(((S1_unk_D_86002F58_004_000 *)arg0)->unk_040.unk_04) - 1)); // PORT: the curve's last frame (was N64 offsets 0x44, 0xA)
 }
 

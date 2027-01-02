@@ -1,6 +1,7 @@
 #include "229E0.h"
 #include "23DA0.h"
 #include "mods.h" // PORT: Pokémon from outside the game
+#include "move_effects.h" // PORT: a mod's own move effects
 #include "290C0.h"
 
 
@@ -34,6 +35,7 @@ void Audio_PlayMoveSound(u32 arg0, u32 arg1, u32 arg2) {
     if ((arg2 == 0 || arg2 == 2) && D_80090B60 != 4 && flag == 0) {
         Announcer_CommentOnMove(D_80091B00, arg0, arg1);
     }
+    arg0 = Port_MoveEffects_Sound(arg0, &arg2); // PORT: a mod's move may have another one's
     if (D_80091B00 == 1) {
         if (arg2 == 0 || arg2 == 2) {
             switch (arg0) {

@@ -1,6 +1,7 @@
 #include "global.h"
 #include "interp_hooks.h"
 #include "fragment79.h"
+#include "move_effects.h" // PORT: a mod's own move effects
 #include "DiaulosPort.h"
 #include "229E0.h" // PORT: ModelFrame
 #include "port_endian.h"
@@ -90,6 +91,7 @@ void Particle_InitPool(void) {
 void Particle_Reset(BattleParticle *arg0) {
     s32 value;
 
+    arg0->portEffect = 0; // PORT
     arg0->rotation.z = 0;
     arg0->offset.z = 0.0f;
     // FAKE: the do-while (0) wrapper; diff score 505 without it.
@@ -425,6 +427,9 @@ void Particle_UpdateColorOverlay(BattleParticle *arg0) {
             result = anim_set->frames;
         }
         if (result != NULL) {
+            u8 painted[4] = { result[0], result[1], result[2], result[3] }; // PORT: in a mod's color
+            Port_MoveEffects_Paint(arg0->portEffect, painted);
+            result = painted;
             if (arg0->mode == 2) {
                 BattleStage_SetBackdropBlendColor(result[0], result[1], result[2], result[3]);
             } else {
@@ -473,7 +478,11 @@ void Particle_UpdateOwnerModelTint(BattleParticle *arg0) {
             } else if (table->pad_00[0] == 1) {
                 prim = Particle_SamplePrimColorTrack(primBuf, anim, index);
             }
-            Model_SetFogBlendColor(sBattleAnimCurrentOwner, prim[0], prim[1], prim[2], prim[3]);
+            {
+                u8 painted[4] = { prim[0], prim[1], prim[2], prim[3] }; // PORT: in a mod's color
+                Port_MoveEffects_Paint(arg0->portEffect, painted);
+                Model_SetFogBlendColor(sBattleAnimCurrentOwner, painted[0], painted[1], painted[2], painted[3]);
+            }
         }
         envTrack = anim->env;
         if (envTrack != NULL) {
@@ -538,6 +547,7 @@ void Particle_UpdateStageLightTints(BattleParticle *arg0) {
             sBattleStageLightTints.tints[0].r = color0[0];
             sBattleStageLightTints.tints[0].g = color0[1];
             sBattleStageLightTints.tints[0].b = color0[2];
+            Port_MoveEffects_Paint(arg0->portEffect, &sBattleStageLightTints.tints[0].r); // PORT
         }
     }
     if (layer1 != NULL) {
@@ -557,6 +567,7 @@ void Particle_UpdateStageLightTints(BattleParticle *arg0) {
             sBattleStageLightTints.tints[1].r = color1[0];
             sBattleStageLightTints.tints[1].g = color1[1];
             sBattleStageLightTints.tints[1].b = color1[2];
+            Port_MoveEffects_Paint(arg0->portEffect, &sBattleStageLightTints.tints[1].r); // PORT
         }
     }
     if (layer2 != NULL) {
@@ -576,6 +587,7 @@ void Particle_UpdateStageLightTints(BattleParticle *arg0) {
             sBattleStageLightTints.r = color2[0];
             sBattleStageLightTints.g = color2[1];
             sBattleStageLightTints.b = color2[2];
+            Port_MoveEffects_Paint(arg0->portEffect, &sBattleStageLightTints.r); // PORT
         }
     }
     if (ended != 0) {
@@ -1109,9 +1121,9 @@ void Particle_UpdateTransformAndModel(BattleParticle *arg0) {
         arg0->model->unk_024.x = (f32) arg0->position.x;
         arg0->model->unk_024.y = (f32) arg0->position.y;
         arg0->model->unk_024.z = (f32) arg0->position.z;
-        arg0->model->unk_030.x = (f32) arg0->scale;
-        arg0->model->unk_030.y = (f32) arg0->scale;
-        arg0->model->unk_030.z = (f32) arg0->scale;
+        arg0->model->unk_030.x = (f32) arg0->scale * Port_MoveEffects_Scale(arg0->portEffect); // PORT: a mod's effect has a size of its own
+        arg0->model->unk_030.y = arg0->model->unk_030.x;
+        arg0->model->unk_030.z = arg0->model->unk_030.x;
         // PORT: an effect placed along the camera's view ray (emitter flag 1: the full-screen glows of Leer, Scary Face,
         // Glare and Fly's dive, models 486, 469, 476 and 450) is sized for the 4:3 view and left the corners of a 16:9
         // picture bare; widen it across the view like the effect grids (unchanged at 4:3). Waterfall's falling-water
@@ -1216,31 +1228,32 @@ void Particle_UpdatePool(void) {
 // handler for type, all defined in fragment79_372DE0.
 //@src/fragments/79/fragment79_372DE0.c
 void Particle_PushDrawMatrix(BattleParticle *record, S1_unk_D_86002F34_00C *matrix, s32 type) {
+    f32 scale = record->scale * Port_MoveEffects_Scale(record->portEffect); // PORT: was record->scale below
     // PORT: Smooth motion: every particle's matrix comes from the same call site, so name the particle (its slot,
     // what spawned it, the move) or the in-between pictures cannot pair a pool that grows or shrinks (the Poke Ball
     // send-out sparkles turned whole frames into scene cuts)
     Port_InterpSubject(record, record->descriptor, record->moveId);
     switch (type) {
         case 0:
-            ParticleGfx_PushTransformMatrix(record->position, record->rotation, record->scale);
+            ParticleGfx_PushTransformMatrix(record->position, record->rotation, scale);
             break;
         case 1:
-            ParticleGfx_PushBillboardMatrix(matrix, record->position, record->scale);
+            ParticleGfx_PushBillboardMatrix(matrix, record->position, scale);
             break;
         case 2:
-            ParticleGfx_PushTransformMatrixYScaled(record->position, record->rotation, record->scale);
+            ParticleGfx_PushTransformMatrixYScaled(record->position, record->rotation, scale);
             break;
         case 3:
-            ParticleGfx_PushBillboardRotatedMatrixYScaled(matrix, record->position, record->scale, record->rotation.z);
+            ParticleGfx_PushBillboardRotatedMatrixYScaled(matrix, record->position, scale, record->rotation.z);
             break;
         case 4:
-            ParticleGfx_PushBillboardRotatedMatrix(matrix, record->position, record->scale, record->rotation.z);
+            ParticleGfx_PushBillboardRotatedMatrix(matrix, record->position, scale, record->rotation.z);
             break;
         case 5:
-            ParticleGfx_Push2DTransform(record->position.x, record->position.y, record->rotation.z, record->scale);
+            ParticleGfx_Push2DTransform(record->position.x, record->position.y, record->rotation.z, scale);
             break;
         case 6:
-            ParticleGfx_Push2DTransformYScaled(record->position.x, record->position.y, record->rotation.z, record->scale);
+            ParticleGfx_Push2DTransformYScaled(record->position.x, record->position.y, record->rotation.z, scale);
             break;
     }
     Port_InterpSubject(NULL, NULL, 0);
@@ -1359,15 +1372,18 @@ void Particle_DrawModel(BattleParticle *record, BattleEffectEmitter *arg1, void 
     s32 i;
 
     if (arg1 != NULL && arg1->look != NULL && *(id = &arg1->look->modelId) != 0) { // PORT: typed (was the word at +0x14)
-        entry = (u8 *)Util_ConvertAddrToVirtAddr((uintptr_t)sBattleAnimAssetPointers[*id]); // PORT: resource entries keep pseudo addresses
+        Gfx *start; // PORT
+        entry = (u8 *)Util_ConvertAddrToVirtAddr((uintptr_t)Port_MoveEffects_Asset(record->portEffect, *id, sBattleAnimAssetPointers[*id])); // PORT: resource entries keep pseudo addresses
         model = Port_EffectLink(entry + 4); // PORT: big-endian blob data (see Port_EffectLink)
         type = Port_ReadBE16(entry);
         count = Port_ReadBE16(entry + 2);
         Particle_PushDrawMatrix(record, matrix, type);
+        start = D_800D0510;
         for (i = 0; i < count; i++) {
             Port_DrawEffectPart(record, model); // PORT: draw callback, render mode and display list of the part
             model += 0x10;
         }
+        Port_MoveEffects_PaintList(record->portEffect, start, 0); // PORT: in a mod's color
     }
 }
 

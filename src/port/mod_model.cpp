@@ -150,6 +150,51 @@ int Log2(int v) {
     return n;
 }
 
+// A texture coordinate counts 32 steps a texel in 16 bits: at 1024 texels it counts 16, and the tile doubles it
+int TexelShift(int size) {
+    return size > 512 ? 15 : 0;
+}
+
+struct TexelSteps {
+    float per[2] = { 0, 0 }, half[2] = { 16, 16 }; // (0 is the middle of the first texel here, and its edge in the file)
+
+    explicit TexelSteps(const Mods::Image* image) {
+        if (image == nullptr) return;
+        const int size[2] = { image->width, image->height };
+        for (int k = 0; k < 2; k++) half[k] = TexelShift(size[k]) != 0 ? 8.0f : 16.0f, per[k] = (float)size[k] * half[k] * 2;
+    }
+    short Of(const float* uv, int k) const { return (short)std::lround(std::clamp(uv[k] * per[k] - half[k], -32767.0f, 32767.0f)); }
+};
+
+Gfx* LoadTexture(Gfx* g, const Mods::Image& image) {
+    gDPSetTextureLUT(g++, G_TT_NONE);
+    gSPTexture(g++, 0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_ON);
+    gDPSetTextureImage(g++, G_IM_FMT_RGBA, G_IM_SIZ_32b, image.width, Mods::TextureOf(image));
+    const int line = (image.width * 2 + 7) >> 3;
+    gDPSetTile(g++, G_IM_FMT_RGBA, G_IM_SIZ_32b, line, 0, G_TX_LOADTILE, 0, G_TX_WRAP, 0, 0, G_TX_WRAP, 0, 0);
+    gDPLoadSync(g++);
+    gDPLoadTile(g++, G_TX_LOADTILE, 0, 0, (image.width - 1) << 2, (image.height - 1) << 2);
+    gDPPipeSync(g++);
+    gDPSetTile(g++, G_IM_FMT_RGBA, G_IM_SIZ_32b, line, 0, G_TX_RENDERTILE, 0, G_TX_WRAP, Log2(image.height), TexelShift(image.height), G_TX_WRAP,
+               Log2(image.width), TexelShift(image.width));
+    gDPSetTileSize(g++, G_TX_RENDERTILE, 0, 0, (image.width - 1) << 2, (image.height - 1) << 2);
+    return g;
+}
+
+// How many steps to a unit of the game's an effect's vertices can have, all through its clip
+float FinenessOf(const Model& model, float scale) {
+    float reach = 1;
+    const int frames = model.clips[0].frames;
+    for (int i = 0; i <= 8; i++) {
+        float low[3], high[3];
+        Bounds(model, 0, (frames - 1) * i / 8, low, high);
+        for (int k = 0; k < 3; k++) reach = std::max({ reach, -low[k] * scale, high[k] * scale });
+    }
+    float fine = kFine;
+    while (fine > 1.0f / 64 && reach * 2 * fine > 32767) fine /= 2;
+    return fine;
+}
+
 } // namespace
 
 std::array<float, 3> NodePlace(const Model& model, int clip, int frame, int node) {
@@ -167,6 +212,82 @@ void Bounds(const Model& model, int clip, int frame, float low[3], float high[3]
         for (auto& v : skin)
             for (int k = 0; k < 3; k++) low[k] = std::min(low[k], v[k]), high[k] = std::max(high[k], v[k]);
     }
+}
+
+void* FrameMemory(size_t size) {
+    return Allocate(size);
+}
+
+void* DrawEffect(const void* object, const Model& model, int frame, const float place[3], float yaw, float scale, void* before) {
+    static std::unordered_map<const void*, float> finenesses;
+    static std::vector<std::array<float, 6>> skin; // (the game's thread only)
+    const auto known = finenesses.find(object);
+    const float fine = known != finenesses.end() ? known->second : finenesses[object] = FinenessOf(model, scale);
+    const std::vector<Affine> worlds = Worlds(model, Sample(model, 0, frame));
+    size_t commands = 16;
+    for (const Mesh& mesh : model.meshes) commands += 24 + mesh.batches.size() * 2;
+    Gfx* const list = (Gfx*)Allocate(commands * sizeof(Gfx));
+    Mtx* const matrix = (Mtx*)Allocate(sizeof(Mtx));
+    if (list == nullptr || matrix == nullptr) return nullptr;
+    MtxF m = {};
+    for (int k = 0; k < 3; k++) m.mf[k][k] = 1 / fine, m.mf[3][k] = place[k];
+    m.mf[3][3] = 1;
+    guMtxF2L(m.mf, matrix);
+    Gfx* g = list;
+    if (before != nullptr) gSPDisplayList(g++, (Gfx*)before);
+    Port_InterpSubject(object, &model, 0);
+    gSPMatrix(g++, matrix, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
+    Port_InterpSubject(nullptr, nullptr, 0);
+    gDPPipeSync(g++);
+    gDPSetCycleType(g++, G_CYC_2CYCLE);
+    gDPSetTextureFilter(g++, G_TF_BILERP);
+    gSPClearGeometryMode(g++, G_LIGHTING | G_FOG | G_TEXTURE_GEN | G_TEXTURE_GEN_LINEAR | G_CULL_BOTH);
+    gSPSetGeometryMode(g++, G_ZBUFFER | G_SHADE | G_SHADING_SMOOTH);
+    const float c = std::cos(yaw), s = std::sin(yaw);
+    for (size_t n = 0; n < model.meshes.size() * 2; n++) { // (what one sees through comes last)
+        const size_t at = n % model.meshes.size();
+        const Mesh& mesh = model.meshes[at];
+        const bool seeThrough = mesh.seeThrough && !mesh.cutOut;
+        if (seeThrough != (n >= model.meshes.size()) || !Seen(mesh, 0, frame)) continue;
+        const Affine& w = worlds[mesh.node];
+        if (!mesh.skinned && w[0] * w[0] + w[4] * w[4] + w[8] * w[8] < 1e-8f) continue; // (shrunk away: how a clip hides a part)
+        Vtx* const vertices = (Vtx*)Allocate(mesh.drawn.size() * sizeof(Vtx));
+        if (vertices == nullptr) continue;
+        Skin(model, mesh, worlds, skin);
+        const Mods::Image* image = mesh.image >= 0 ? &model.images[mesh.image] : nullptr;
+        const TexelSteps steps(image);
+        for (size_t i = 0; i < mesh.drawn.size(); i++) {
+            const auto& v = skin[mesh.drawn[i]];
+            const Vertex& own = mesh.vertices[mesh.drawn[i]];
+            const float turned[3] = { v[0] * c + v[2] * s, v[1], v[2] * c - v[0] * s };
+            const float light = mesh.unlit ? 1.0f : std::min(1.0f, 0.5f + 0.6f * std::max(0.0f, 0.36f * v[3] + 0.8f * v[4] + 0.48f * v[5]));
+            Vtx& to = vertices[i];
+            to.v.flag = 0;
+            for (int k = 0; k < 3; k++) to.v.ob[k] = (short)std::lround(std::clamp(turned[k] * scale * fine, -32767.0f, 32767.0f));
+            for (int k = 0; k < 2; k++) to.v.tc[k] = steps.Of(own.uv, k);
+            for (int k = 0; k < 4; k++) to.v.cn[k] = (unsigned char)std::lround(std::clamp(own.color[k] * (k < 3 ? light : 1.0f), 0.0f, 1.0f) * 255);
+        }
+        Port_InterpMorph(object, (unsigned)at, vertices, (int)mesh.drawn.size());
+        gDPPipeSync(g++);
+        if (mesh.doubleSided) gSPClearGeometryMode(g++, G_CULL_BOTH);
+        else gSPSetGeometryMode(g++, G_CULL_BACK);
+        if (seeThrough) gDPSetRenderMode(g++, G_RM_PASS, G_RM_AA_ZB_XLU_SURF2);
+        else if (mesh.cutOut) gDPSetRenderMode(g++, G_RM_PASS, G_RM_AA_ZB_TEX_EDGE2);
+        else gDPSetRenderMode(g++, G_RM_PASS, G_RM_AA_ZB_OPA_SURF2);
+        if (image == nullptr) {
+            gDPSetCombineMode(g++, G_CC_SHADE, G_CC_PASS2);
+        } else {
+            g = LoadTexture(g, *image);
+            gDPSetCombineLERP(g++, TEXEL0, 0, SHADE, 0, TEXEL0, 0, SHADE, 0, 0, 0, 0, COMBINED, 0, 0, 0, COMBINED);
+        }
+        for (const Mesh::Batch& batch : mesh.batches) {
+            __gSPVertex(g++, vertices + batch.first, batch.count, 0);
+            __gSPDisplayList(g++, (Gfx*)&mesh.lists[batch.commands]);
+        }
+    }
+    gDPPipeSync(g++);
+    gSPEndDisplayList(g++);
+    return list;
 }
 
 void PoseBetween(const void* object, const Model& model, Moment from, Moment to, float t) {
@@ -263,10 +384,7 @@ extern "C" void* Port_ModDraw(float* scale) {
         if (vertices == nullptr) continue;
         Skin(model, mesh, s->worlds, skin);
         const Mods::Image* image = mesh.image >= 0 ? &model.images[mesh.image] : nullptr;
-        // a coordinate counts 32 steps a texel in 16 bits: at 1024 texels it counts 16, and the tile doubles it
-        const int shiftS = image != nullptr && image->width > 512 ? 15 : 0, shiftT = image != nullptr && image->height > 512 ? 15 : 0;
-        const float perS = image != nullptr ? image->width * (shiftS ? 16.0f : 32.0f) : 0, perT = image != nullptr ? image->height * (shiftT ? 16.0f : 32.0f) : 0;
-        const float halfS = shiftS ? 8 : 16, halfT = shiftT ? 8 : 16; // (0 is the middle of the first texel here, and its edge in the file)
+        const TexelSteps steps(image);
         for (size_t i = 0; i < mesh.drawn.size(); i++) {
             const auto& v = skin[mesh.drawn[i]];
             const Vertex& own = mesh.vertices[mesh.drawn[i]];
@@ -276,8 +394,7 @@ extern "C" void* Port_ModDraw(float* scale) {
                 to.n.n[k] = (signed char)std::lround(v[3 + k] * 127.0f);
             }
             to.n.flag = 0;
-            to.n.tc[0] = (short)std::lround(std::clamp(own.uv[0] * perS - halfS, -32767.0f, 32767.0f));
-            to.n.tc[1] = (short)std::lround(std::clamp(own.uv[1] * perT - halfT, -32767.0f, 32767.0f));
+            for (int k = 0; k < 2; k++) to.n.tc[k] = steps.Of(own.uv, k);
             to.n.a = 0xFF;
         }
         Port_InterpMorph(gObject, (unsigned)m, vertices, (int)mesh.drawn.size());
@@ -287,17 +404,7 @@ extern "C" void* Port_ModDraw(float* scale) {
         if (image == nullptr) {
             gDPSetCombineMode(g++, G_CC_SHADE, G_CC_PASS2);
         } else {
-            gDPSetTextureLUT(g++, G_TT_NONE);
-            gSPTexture(g++, 0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_ON);
-            gDPSetTextureImage(g++, G_IM_FMT_RGBA, G_IM_SIZ_32b, image->width, Mods::TextureOf(*image));
-            const int line = (image->width * 2 + 7) >> 3;
-            gDPSetTile(g++, G_IM_FMT_RGBA, G_IM_SIZ_32b, line, 0, G_TX_LOADTILE, 0, G_TX_WRAP, 0, 0, G_TX_WRAP, 0, 0);
-            gDPLoadSync(g++);
-            gDPLoadTile(g++, G_TX_LOADTILE, 0, 0, (image->width - 1) << 2, (image->height - 1) << 2);
-            gDPPipeSync(g++);
-            gDPSetTile(g++, G_IM_FMT_RGBA, G_IM_SIZ_32b, line, 0, G_TX_RENDERTILE, 0, G_TX_WRAP, Log2(image->height), shiftT, G_TX_WRAP,
-                       Log2(image->width), shiftS);
-            gDPSetTileSize(g++, G_TX_RENDERTILE, 0, 0, (image->width - 1) << 2, (image->height - 1) << 2);
+            g = LoadTexture(g, *image);
             // texture x light; the alpha is the level the game fades a Pokémon by (GeoRender_SetCombineModeFromTable)
             if (seeThrough) {
                 gDPSetCombineLERP(g++, TEXEL0, 0, SHADE, 0, TEXEL0, 0, PRIM_LOD_FRAC, 0, 0, 0, 0, COMBINED, 0, 0, 0, COMBINED);

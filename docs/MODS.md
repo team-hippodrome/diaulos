@@ -45,7 +45,7 @@ The key is the name in lower case with only letters and digits (`KING COBRA` is 
 | `types`, `abilities`, `baseStats`, `weight`, `learnset` | as in Showdown; the simulator uses them |
 | `model` | `file` (.glb), `scale` (game units for one unit of the model, 1 if left out; the animals are 60 to 85), `hover` (game units) |
 | `animations` | `idle`, `hit`, `faint`, `physical` are required. Left out, `sleep` and `sendOut` are `idle`, `special` is `physical`, and `status` is `special` |
-| `moveAnimations` | a clip for one move, by the move's id |
+| `moveAnimations` | a clip for one move, by Showdown's id for it: `"skyuppercut": { "clip": "SkyUppercut", "impactFrame": 24 }`. Also for moves Stadium 2 lacks and for the mod's own, with or without an entry in `effects.json` |
 | `attachPoints` | the bones where effects start and land: `center` and `head` are required; `mouth`, `rightHand`, `leftHand`, `feet` (a list), `tail`, `body`, `headTop` |
 | `cry`, `sounds` | see [Cry and sounds](#cry-and-sounds) |
 | `modelEffects` | `showDuring` / `hideDuring`: a `mesh`, a `clip` and optional `frames` |
@@ -56,6 +56,10 @@ The key is the name in lower case with only letters and digits (`KING COBRA` is 
 An animation is `{ "clip": "Swing", "impactFrame": 27 }`. On `impactFrame` the attack lands. `faint` has a `thudFrame`
 instead, when the body meets the ground. `sendOut` and `faint` can have a `cryFrame`, when the cry starts; left out, it comes
 after as long as the basis's. Frames are counted 30 to a second.
+
+A move without a clip of its own plays `physical`, `special` or `status`, whichever it is; one of the mod's own moves first
+looks for the clip of its `base`. An id in `moveAnimations` that the mod's generation has no move for does nothing, and is
+named in the log.
 
 `PORT_MOD_STANCE=<name>` picks a stance for every mod that has it. The octopus and the king cobra have `float`, the hawk
 has `perch`.
@@ -132,11 +136,70 @@ blend into each other over 6 frames.
 them. A low poly look suits the game, and it costs less on slower computers. Put fine detail
 such as fur, scales and scutes in the texture. Triangles count all meshes in the .glb, hidden ones too.
 
+## A move's own effects
+
+`effects.json`, beside `mod.json`, says what a move looks like. Parts of the game's own effects can be mixed, recolored, resized,
+turned and delayed, and joined by your own models. Hippikon-stable's Effects page writes this file. A mod that borrows effects
+holds only their names: they come from the player's ROM. Make sure you have the rights to use all assets in mods you intend to
+distribute.
+
+```json
+{ "format": 1, "moves": {
+  "dazzlinggleam": { "animation": {
+    "from": "leer",
+    "startup": { "sound": "psybeam", "effects": [
+      { "id": "eyes", "from": "leer", "color": "#FF78D2", "rotate": { "4": 45, "6": 45 } },
+      { "from": "psybeam", "layers": [1], "color": "#FF46BE", "delay": 45, "at": { "effect": "eyes", "part": 4 } }
+    ] },
+    "impact": { "sound": "psybeam", "camera": "psybeam", "effects": [
+      { "from": "psybeam", "layers": [1, 2, 3, 5], "color": "#FF78D2" },
+      { "model": "effects/sparks.glb", "scale": 2 }
+    ] }
+  } }
+} }
+```
+
+The key is the move's id: one of the mod's `moves`, any move of Showdown, or a move of Stadium 2. A move that Stadium 2 doesn't
+have gets its effects whoever uses it. One that it has changes only for the mod's own Pokémon. When two mods have effects for the
+same move, those of the user's own mod are played.
+
+| Key | Meaning |
+|---|---|
+| `from` | required: the Stadium 2 move that everything left out below is taken from |
+| `motion` | the move whose movement the user does (a dash, a spin), and how the target shines |
+| `startup`, `impact`, `charge` | what is seen at the user, at the target, and in the first turn of a move like Solar Beam |
+| `sound`, `camera` | inside a phase: the move whose sound and camera are used |
+| `effects` | inside a phase: a list, all played together. An empty list plays nothing |
+
+An entry of `effects` has `from` (a move of Stadium 2) or `model` (a .glb in the mod's folder), and:
+
+| Key | Meaning |
+|---|---|
+| `layers` | only these parts of the borrowed effect, counted from 1 |
+| `phase` | the phase to borrow from, if it isn't the one the entry is in |
+| `delay` | starts so many frames later (0 to 1000, 30 to a second) |
+| `color` | `#RRGGBB`. Black stays black, white stays white, what is between takes the color. Colors inside a texture stay |
+| `scale` | 0.01 to 1000. A borrowed effect is drawn larger, where it is |
+| `rotate` | turns parts of a borrowed effect's models, in degrees |
+| `place` | with `model`: one of the names of `attachPoints`, such as `mouth`. The effect begins there and stays. Without it: where the Pokémon stands |
+| `id`, `at` | a beam can start at a part of another effect, named by its `id` |
+
+`model` can also be an effect of another game that Hippikon-stable recorded, such as one from your own Pokémon Colosseum. `scale` is
+then how many of the game's units a meter has (45 fits Stadium 2), and the recording is played so that its attack strikes when the
+phase begins. Keep mods with such recordings to yourself.
+
+Your own model is turned as the Pokémon is and plays its first clip once; without a clip it stays for 30 frames. Materials can
+be see-through (`BLEND`), cut out (`MASK`) and unlit. Glowing (additive) blending is not possible.
+
+A mistake never stops a battle. An entry that can't be used is left out, with a `[mods]` line in the log, and the rest plays. A move
+whose `from` is wrong, or a file that can't be read, leaves the move as it was: a move without effects plays Pound's. One move can
+borrow from at most 15 different effect files of the game; each of the game's moves has up to 3.
+`PORT_TRACE_MOVE_EFFECTS=1` logs each phase as it plays.
+
 ## Looking at the game's move effects
 
 `tools/effect_models` saves the models and particles of a move's effect from your own ROM as `.glb` files for Blender, to
-learn from their size and timing. They are the game's: keep mods made from them to yourself. A mod's own effect models are not
-played yet.
+learn from their size and timing. They are the game's: keep mods made from them to yourself.
 
 ## Not there yet
 

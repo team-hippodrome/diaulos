@@ -8,6 +8,8 @@
 #include <cstring>
 
 #include "language_rom.h"
+#include "mods.h"
+#include "move_effects.h"
 #include "showdown_gimmicks.h"
 #include "showdown_lines.h"
 #include "showdown_replay.h"
@@ -419,7 +421,15 @@ class Player {
     }
 
     // The move whose animation the records ask for
-    uint8_t Shown() const { return (uint8_t)mBattle.rules->ShownMove(mMove); }
+    uint8_t Shown() const {
+        const uint8_t move = (uint8_t)mBattle.rules->ShownMove(mMove);
+        MoveEffects::Bind(sBattleSnapshotQueue[0x4D81], move, mBattle.rules->MoveId(mMove), EffectsOfMove());
+        return move;
+    }
+    // A mod's own effects for it
+    std::shared_ptr<const MoveEffects::Show> EffectsOfMove() const {
+        return mUser >= 0 ? Mods::EffectsOf(mBattle.rules->MoveId(mMove), mBattle.rules->SpeciesId(sBattleActiveMons[mUser][0])) : nullptr;
+    }
 
     void SetUser(int side, int move) {
         mUser = side;
@@ -1656,13 +1666,22 @@ class Player {
             if (charge.move != move) continue;
             Subject(mSide);
             Say(mSide, charge.text);
-            BattleSnapshot_SetCurrentMoveId((uint8_t)move);
+            BattleSnapshot_SetCurrentMoveId(Shown());
             BattleSnapshot_BuildCurrentHeader((uint8_t)mSide, (uint8_t)charge.animation);
             sBattleActiveMons[mSide][0xF] |= 0x10 | charge.away;
             Advance();
             return;
         }
-        Tell(mSide, mBattle.rules->MoveId(move), "prepare");
+        const auto effects = EffectsOfMove();
+        const int animation = effects != nullptr ? MoveEffects::ChargeAnimation(*effects) : 0;
+        if (animation == 0) {
+            Tell(mSide, mBattle.rules->MoveId(move), "prepare");
+            return;
+        }
+        Begin(mSide);
+        if (const std::string line = LineFor(mSide, mBattle.rules->MoveId(move), "prepare"); !line.empty()) SayOwn(mSide, line);
+        BattleSnapshot_SetCurrentMoveId(Shown());
+        End(mSide, animation);
     }
 };
 

@@ -1,5 +1,6 @@
 #include "global.h"
 #include "fragment79.h"
+#include "move_effects.h" // PORT: a mod's own move effects
 #include "3280.h"
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
@@ -89,6 +90,9 @@ BattleEffectSpawn *ParticleEmitter_Create(void) {
         entry->repeat = 1;
         entry->flags = 0; // FAKE: repeated clear before the flag is set
         entry->source = NULL;
+        entry->portEffect = Port_MoveEffects_Current(NULL); // PORT
+        entry->portWait = 0;
+        entry->portAnchorMode = 0xFF;
         entry->flags |= 1;
     }
     return entry;
@@ -568,6 +572,7 @@ void ParticleEmitter_CopyDescriptorFlags(BattleEffectSpawn *arg0, BattleParticle
     arg1->descriptor = temp_s1;
     arg1->mode = arg0->kind;
     arg1->moveId = arg0->moveId;
+    arg1->portEffect = arg0->portEffect; // PORT
     arg1->owner = sBattleAnimCurrentOwner; // PORT: a host pointer (was stored as 32 bits)
     if (temp_s1->flags & 0x10) {
         Particle_SetFlags(arg1, 1);
@@ -659,8 +664,14 @@ void ParticleEmitter_SpawnWorldBurst(BattleEffectSpawn *root, s32 mode, s32 upda
                     if (child->look->modelId != 0) {
                         if (ParticleMath_HasBits(&child->flags, 1)) {
                             BattleAnim_CreateParticleModel(root, node, 0xFF);
-                        } else if (!BattleAnim_CreateParticleModel(root, node, mode)) {
+                        } else {
+                            BattleAnim_CreateParticleModel(root, node, mode);
+                        }
+                        // PORT: no model left of the 32, which takes a mod that borrows from many moves: the N64 went on with
+                        // the freed particle's
+                        if (node->model == NULL) {
                             Particle_Free(node);
+                            continue;
                         }
                         if (Particle_HasFlags(node, 0x800)) {
                             node->model->unk_000.unk_01 &= ~1;
@@ -719,6 +730,7 @@ s32 ParticleEmitter_SpawnBackdropBlend(BattleEffectSpawn *arg0) {
             return 0;
         }
         obj->mode = arg0->kind;
+        obj->portEffect = arg0->portEffect; // PORT
         obj->descriptor = arg0->source;
     }
     return 0;
@@ -739,7 +751,8 @@ s32 ParticleEmitter_SpawnCameraOverlay(BattleEffectSpawn *arg0) {
         fragment27_main(&obj->flags, 0x20);
         obj->descriptor = arg0->source;
         obj->mode = arg0->kind;
-        BattleAnim_CreateCameraOverlayModel(obj);
+        obj->portEffect = arg0->portEffect; // PORT
+        if (BattleAnim_CreateCameraOverlayModel(obj) == NULL) Particle_Free(obj); // PORT: no model left of the 32
     }
     return 0;
 }
@@ -756,6 +769,7 @@ s32 ParticleEmitter_SpawnScreenColorQuad(BattleEffectSpawn *arg0) {
         fragment27_main(&obj->flags, 0x7028);
         obj->descriptor = arg0->source;
         obj->mode = arg0->kind;
+        obj->portEffect = arg0->portEffect; // PORT
         obj->offset.x = 160.0f;
         obj->offset.y = 120.0f;
         obj->position.x = 160.0f;
@@ -774,6 +788,7 @@ s32 ParticleEmitter_SpawnTintEffect(BattleEffectSpawn *arg0) {
             return 0;
         }
         obj->mode = arg0->kind;
+        obj->portEffect = arg0->portEffect; // PORT
         obj->descriptor = arg0->source;
     }
     return 0;
@@ -803,7 +818,7 @@ s32 ParticleEmitter_EmitAtOwnerAnchors(BattleEffectSpawn *arg0) {
     record = arg0->source;
     if (ParticleMath_LacksBits(&record->flags2, 1)) {
         if (ParticleMath_LacksBits(&record->flags, 8)) {
-            if (sBattleAnimSingleAnchorMode == 0) {
+            if ((arg0->portEffect != 0 ? arg0->portAnchorMode : sBattleAnimSingleAnchorMode) == 0) { // PORT: a mod's effect keeps its script's
                 id = BattleActor_GetMoveAnchorBoneId(sBattleAnimCurrentOwner);
                 if ((id ^ 0) != 0xFF) {
                     ParticleEmitter_SpawnWorldBurst(arg0, id, 0);
@@ -857,7 +872,9 @@ void ParticleEmitter_TickAll(void) {
     entry = sParticleEmitterPool;
     i = 0;
 loop:
-    if ((entry->flags & 1) != 0) {
+    if ((entry->flags & 1) != 0 && entry->portWait > 0) { // PORT: a mod's effect that starts later
+        entry->portWait--;
+    } else if ((entry->flags & 1) != 0) {
         if (entry->delay != 0) {
             entry->delay--;
         }

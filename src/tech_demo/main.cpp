@@ -11,6 +11,7 @@
 #include "interp.h"
 #include "language_rom.h"
 #include "launcher_text.h"
+#include "move_effects.h"
 #include "showdown_replay.h"
 #include "showdown_rules.h"
 #include "system_language.h"
@@ -226,6 +227,9 @@ int ShowdownReplay::FindMove(const std::string&) {
 int ShowdownRules::TypeId(const std::string&) {
     return 0;
 }
+MoveEffects::Shows MoveEffects::Read(const std::string&) {
+    return {};
+}
 
 extern "C" {
 uint32_t Port_TextWideCodepoint(uint8_t, uint8_t) { return 0; } // (language_rom.cpp's: the demo has no game text)
@@ -268,5 +272,9 @@ int Port_ViFrameBufferState(const void*) {
     return -1; // nothing was
 }
 void Port_InterpMorph(const void*, unsigned, void*, int) {
+}
+void Port_InterpSubject(const void*, const void*, uint32_t) { // (this and the next: a move's effects are drawn in battles)
+}
+void guMtxF2L(float[4][4], Mtx*) {
 }
 }

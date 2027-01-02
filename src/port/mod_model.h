@@ -49,6 +49,7 @@ struct Mesh {
     // its material: the vertices' colors have the base color in them already
     int image = -1;
     bool unlit = false, seeThrough = false, doubleSided = false; // KHR_materials_unlit; alphaMode BLEND or MASK
+    bool cutOut = false; // alphaMode MASK
     std::vector<Vertex> vertices;
     std::vector<uint32_t> triangles; // three each
     // for drawing (mod_model.cpp): loads of at most 64 vertices with the triangles between them
@@ -98,6 +99,12 @@ struct Moment {
     float frame = 0; // between two frames, too
 };
 void PoseBetween(const void* object, const Model& model, Moment from, Moment to, float t);
+
+// A move's own model (move_effects.cpp) in a frame of its first clip, which it has to have: `scale` times its size at `place`, turned by `yaw`.
+// Unlit meshes have their own colors, the others light from above. `before` is a list to run first. Null: there is no memory
+void* DrawEffect(const void* object, const Model& model, int frame, const float place[3], float yaw, float scale, void* before);
+// Memory for what the frame being built draws; null: that is too much at once
+void* FrameMemory(size_t size);
 
 const Model* ModelOf(int species); // null: not a mod's Pokémon (mods.cpp)
 
