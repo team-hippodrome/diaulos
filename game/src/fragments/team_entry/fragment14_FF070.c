@@ -209,7 +209,8 @@ s32 func_81307600(Fragment14RentalList *arg0, s32 arg1) {
             if (deck != NULL) {
                 while (Deck_ReadEntries(buffer, 1, deck) != 0) {
                     if (!(buffer[0x1E] & 1) &&
-                        func_8007126C(rules, buffer[0] - 1, buffer[0x1D]) != 0) { // PORT: rules
+                        (func_8007126C(rules, buffer[0] - 1, buffer[0x1D]) != 0 || // PORT: rules
+                         Port_LevelAdjust_Lists(rules, buffer) != 0)) { // PORT: level adjustment
                         row->items[0][row->count] = buffer[0];
                         for (k = 1; k < 5; k++) {
                             row->items[k][row->count] = i;
@@ -245,6 +246,7 @@ s32 func_8130785C(Fragment14RentalList *arg0, Fragment14RentalPage *arg1, s32 ar
     Fragment14RentalRow *record;
     Fragment14RentalRow *rec2;
     s32 i;
+    BattleRules *rules = Port_CheatOnForPort(PORT_CHEAT_ANY_PARTY, arg0->controller) ? NULL : arg0->owner->data->unk_940; // PORT
 
     arg1->unk_33A8 = arg0->slot;
     arg1->unk_33AA = arg0->deck;
@@ -272,6 +274,8 @@ s32 func_8130785C(Fragment14RentalList *arg0, Fragment14RentalPage *arg1, s32 ar
                             if (arg0->deck == 0) {
                                 Pokemon_RecalcStats((u8 *)&arg1->entries[k]);
                             }
+                            arg0->portFromLevel[arg1 - arg0->pages][k] =
+                                Port_LevelAdjust_Fit(rules, (u8 *)&arg1->entries[k]); // PORT: level adjustment
                             Pokemon_HealFully((u8 *)&arg1->entries[k]);
                         }
                         i++;
@@ -328,6 +332,16 @@ s32 func_8130785C(Fragment14RentalList *arg0, Fragment14RentalPage *arg1, s32 ar
         }
     }
     return count;
+}
+
+// PORT: level adjustment: its panel, about the cartridge Pokemon under the list's cursor (none with the card open)
+void Fragment14_PortLevelPanel(Fragment14RentalList *arg0, void *arg1) {
+    BattleRules *rules = Port_CheatOnForPort(PORT_CHEAT_ANY_PARTY, arg0->controller) ? NULL : arg0->owner->data->unk_940;
+    Fragment14RentalPage *page = func_81307204(arg0->page, arg0->row);
+    s32 shown = Fragment14_PortListCursorShown(arg0) && arg0->deck < arg0->deckCount;
+
+    Port_LevelAdjust_PanelUpdate(arg1, rules, shown ? (u8 *)&page->entries[arg0->column] : NULL,
+                                 arg0->portFromLevel[page - arg0->pages][arg0->column]);
 }
 
 // Loads the three visible pages starting at the scroll position.

@@ -1,10 +1,10 @@
-// Hue choice (hippodrome-utils docs/specs/HUE_CHANGE.md): every Pokémon gets a colour the player can pick, kept in
-// <flash save>.hue beside the save (hippodrome/hue_choice.h). Stadium 2 turns a nicknamed Pokémon's colour by a hue
+// Hue choice (hippodrome-utils docs/specs/HUE_CHANGE.md): every Pokémon gets a color the player can pick, kept in
+// <flash save>.hue beside the save (hippodrome/hue_choice.h). Stadium 2 turns a nicknamed Pokémon's color by a hue
 // worked out from its nickname, OT ID and OT name (Model_ComputeNicknameColorVariant, and Model_ComputeNicknameColorForSpecies for Transform); a stored choice
 // replaces that hue wherever the game asks those two for it (the team entry card and lists, the order screen, battle,
 // the lab, the mini-games). The picker is on the Pokémon card of the team entry screen (fragment14: a rental, a Game
 // Boy Pokémon or a registered team's Pokémon before a cup, a castle or Free Battle): L / R step the hue round the
-// colour wheel by 15°, the stick turns it smoothly, the D-pad's left / right by 1° and Z goes back to the game's own hue. In Stadium 2 the card's LZ
+// color wheel by 15°, the stick turns it smoothly, the D-pad's left / right by 1° and Z goes back to the game's own hue. In Stadium 2 the card's LZ
 // (the port's extra button, DiaulosPort.h PORT_BTN_LZ) also turns the Pokémon shiny, or back (Port_MonShiny).
 //
 // Restricted (the default, as the spec asks for Stadium 1 and 2) keeps the picker inside the species' own nickname
@@ -109,7 +109,7 @@ static void Save(void) {
 // ---- which Pokémon, and its hues ----
 
 // The fields that make a Pokémon itself, in this order: the game, its species, its original trainer's ID and its DVs.
-// Its names stay out, so a renamed Pokémon keeps its colour; experience, level, moves and HP change as it grows.
+// Its names stay out, so a renamed Pokémon keeps its color; experience, level, moves and HP change as it grows.
 static hu_hue_id HueId(const u8* mon) {
     u8 head[6];
     head[0] = HU_GAME_STADIUM_2;
@@ -148,9 +148,9 @@ static s32 sBypass; // set while the game's own hue is asked for
 // ---- replay hues ----
 
 // Random hues for the Pokémon of Showdown replays (Mobile Stadium's Battle Data, showdown_replay_game.cpp). Showdown
-// logs carry no colours, so the launcher's Aesthetics option gives them some (CVar gEnhancements.ReplayHues: 0 off,
+// logs carry no colors, so the launcher's Aesthetics option gives them some (CVar gEnhancements.ReplayHues: 0 off,
 // 1 the Pokémon that are not nicknamed, 2 all of them). Each one's hue comes from its fingerprint, so it keeps the same
-// colour on every screen and every time the replay is watched. The hues allowed follow the hue choice: the whole
+// color on every screen and every time the replay is watched. The hues allowed follow the hue choice: the whole
 // wheel when it is Unrestricted, otherwise (Restricted, or Off) the hues a nickname can give the species.
 #define REPLAY_HUES_OFF 0
 #define REPLAY_HUES_NOT_NICKNAMED 1
@@ -163,7 +163,7 @@ static s32 ReplayHuesMode(void) {
     return (mode == REPLAY_HUES_NOT_NICKNAMED || mode == REPLAY_HUES_ALL) ? mode : REPLAY_HUES_OFF;
 }
 
-// 1 and the hue (1/64 degree, in `species`' range) when `mon` is a replay's Pokémon that the option colours
+// 1 and the hue (1/64 degree, in `species`' range) when `mon` is a replay's Pokémon that the option colors
 static s32 ReplayHue(const u8* mon, s32 species, s16* out) {
     s32 mode = ReplayHuesMode();
     s32 kind;

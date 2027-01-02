@@ -85,7 +85,7 @@ std::vector<uint8_t> EncodeTexels(const stbi_uc* rgba, int w, int h, TexFormat f
                                               ((p[2] * 31 + 127) / 255) << 1 | (p[3] >= 128 ? 1 : 0));
                 out[0] = (uint8_t)(v >> 8);
                 out[1] = (uint8_t)v;
-            } else { // IA8: intensity (the red channel; the pictures are grey) and alpha, 4 bits each
+            } else { // IA8: intensity (the red channel; the pictures are gray) and alpha, 4 bits each
                 out[0] = (uint8_t)(((p[0] * 15 + 127) / 255) << 4 | ((p[3] * 15 + 127) / 255));
             }
         }

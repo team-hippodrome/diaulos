@@ -40,7 +40,7 @@ The jump happens once, at the same retrace on every run: the boot does not read 
 frames of its own. An input recording made with `PORT_BOOT_SCENE` set holds a `# boot scene <spec>` line, and replaying
 it with another value, or none, stops the run (`PORT_BOOT_SCENE_CHECK=0` only warns). A recording without the line
 cannot be replayed with a scene set either. The recording's inputs start after the jump; frame numbers (`PORT_STOP_AT`,
-`PORT_SHOT_AT`, `PORT_SYNC`) are the same retrace counts as without it. The jump frame depends on the behaviour
+`PORT_SHOT_AT`, `PORT_SYNC`) are the same retrace counts as without it. The jump frame depends on the behavior
 switches in the recording (`# load waits` and the like), so take it from the log, not from this document (1500 for a
 recording without any switch).
 

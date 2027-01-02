@@ -24,7 +24,7 @@ void *D_81331974;                // the widget tree
 u8 *D_81331978;                  // the rental table (func_80071B20)
 unk_D_8009DF70_24 *D_8133197C;   // the setup record
 void *D_81331980;                // the rental archive
-s32 D_81331984;                  // 1: cancelled
+s32 D_81331984;                  // 1: canceled
 
 // Registers the background (widget D_81331970), its lower half (+2) and the title strip (+1).
 void func_81302390(void *arg0) {

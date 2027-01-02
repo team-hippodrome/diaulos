@@ -20,8 +20,8 @@ unk_D_88523148 D_88523148;
 // code reaches both through offsets from D_8850D6D8 (side * 0xA960 + field); the map splits the blocks into several
 // symbols (D_8850E361 at 0xC89, D_88518038 = side 1's first byte, D_88518040, D_88518CC1), which the lifter gave
 // separate storage, so side 1 read and wrote past D_8850D6D8's 0xC88 bytes into whatever the host linker put next
-// (the trade's 2P banner came out in 1P's colour). One block at the N64 layout (bytes only); the others alias it.
-// (nocommon: Apple clang makes an uninitialised global a common symbol, which an assembler .set cannot point into)
+// (the trade's 2P banner came out in 1P's color). One block at the N64 layout (bytes only); the others alias it.
+// (nocommon: Apple clang makes an uninitialized global a common symbol, which an assembler .set cannot point into)
 __attribute__((aligned(16), nocommon)) u8 D_8850D6D8[2 * 0xA960];
 // The names the map gives to places inside the block (fields of the two sides) are offsets into it. Mach-O prefixes
 // the C names with an underscore, which asm text has to spell out.

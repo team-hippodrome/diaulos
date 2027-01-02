@@ -4,7 +4,7 @@
 Usage: tools/move_anim/sheets.py <out dir> <dest dir> [--every N]
 
 <out dir> is a `move_anim.py run` output (its report/ must exist). For every move it writes <dest>/<id>_<NAME>.jpg:
-the report's port | ares | difference pictures every N frames (default 45) in a two-column grid, each labelled
+the report's port | ares | difference pictures every N frames (default 45) in a two-column grid, each labeled
 with its frame and score, and <dest>/summary.md: per move, the score of every picture (0 = identical) and its
 worst picture. Run logs that show a move did not play on one side are listed at the top of summary.md.
 Needs Pillow. Never commit the pictures (they come from the ROM).
@@ -42,7 +42,7 @@ def main():
 
     lines = ["# Move animations: port vs ares", "",
              "Score = mean RGB difference 0-255 after a slight blur (0 = identical). With the arena matching ares, most "
-             "pictures of a correct move score 2-6; a picture well above its neighbours is worth a look.",
+             "pictures of a correct move score 2-6; a picture well above its neighbors is worth a look.",
              "Pictures: port | ares | difference (red where they differ), every %d frames from \"X used Y!\"." % every,
              ""]
     for run in sorted({e["run"] for e in entries}):

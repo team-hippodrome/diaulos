@@ -7,7 +7,7 @@
 #include "fragments/minigame_shared_library/fragment64.h"
 
 /* PORT: one triangle of the stage's collision (0x14 bytes): its plane (func_862005B4 computes x, y, z, w, and
- * func_86200080 draws the normal as the vertex colour) and the three indices into the set's points. */
+ * func_86200080 draws the normal as the vertex color) and the three indices into the set's points. */
 typedef struct FurretTriangle {
     f32 x, y, z, w;
     u8 indices[3];

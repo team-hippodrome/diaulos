@@ -12,7 +12,7 @@ typedef struct {
 } PointGrid;
 
 // The Transfer Pak select screen's state (D_828029A0 on the N64, 0xC0 bytes). PORT: a host struct, C-owned (the
-// N64 block keeps pointers at +0x8, +0xB4 and +0xB8, which overlap their neighbours as 8-byte host pointers).
+// N64 block keeps pointers at +0x8, +0xB4 and +0xB8, which overlap their neighbors as 8-byte host pointers).
 // The slot view at +0xC (func_82801510 and the rest of fragment10_D5250.c) holds only scalars and keeps its N64
 // layout.
 typedef struct TpakSelectState {

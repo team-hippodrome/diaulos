@@ -157,11 +157,11 @@ void func_821006AC(UiNode *arg0, s32 arg1) { // PORT: arg0 is the root (unused; 
 /* mkdraft:func_82100764 begin */
 // PORT: Texture_Draw is declared in port_types.h
 
-// Emits the E38 display list, an env colour and a prim colour that share the
+// Emits the E38 display list, an env color and a prim color that share the
 // 255*arg0 alpha, runs Texture_Draw on resource 0x12E, then emits the F50
 // list.  The two cursor locals alternate because the retail object keeps the
 // four post-incremented packet cursors in v1/a2/v1/v1; handing `D_800D0510++`
-// straight to each macro colours them v0/v1/v0/v0 (diff score 80).
+// straight to each macro colors them v0/v1/v0/v0 (diff score 80).
 
 
 s32 func_82100764(f32 arg0) {
@@ -267,7 +267,7 @@ s32 func_82100C14(s32 arg0, UiNode *arg1) {
     return result;
 }
 
-// Moves the cursor (arg1 != 0) and steers the sparkles towards the current button.
+// Moves the cursor (arg1 != 0) and steers the sparkles toward the current button.
 void func_82100C50(WhiteCityState *arg0, s32 arg1) {
     s32 padding;
     f32 sp28;

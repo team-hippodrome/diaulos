@@ -542,7 +542,7 @@ void func_86701874(s32 idx, Ctx86701C6C *ctx) {
     } else {
         angle = tx - wall;
         angle = (sz + angle) / d;
-        // PORT: the decomp has a dummy `if (v) {}` here; `v` is uninitialised (UB: clang builds a trap or drops loop exits)
+        // PORT: the decomp has a dummy `if (v) {}` here; `v` is uninitialized (UB: clang builds a trap or drops loop exits)
         if (idx == D_8670B390) {
             osSyncPrintf("(angle=%f)", angle);
         }
@@ -937,7 +937,7 @@ void func_86702B28(void)
  * Fragment 55's .data from 0x8670BDC0 to the end of this object is defined in C, so that
  * func_86702E50's function-static counter lands at retail's 0x8670BE68. IDO emits .data in
  * source order. D_8670BDCC, D_8670BE6C, D_8670C09C and D_8670C0D4 fill
- * unlabelled words between labelled symbols. IDO word-aligns each s16 global, which also
+ * unlabeled words between labeled symbols. IDO word-aligns each s16 global, which also
  * covers the zero halfwords after D_8670BE80/84/88.
  */
 // PORT: retail D_8670BDB4..D_8670BDC4 are one array of course mirror flags, one per course section: func_8670211C
@@ -1607,7 +1607,7 @@ void func_867043AC(s32 arg0, S1_GraphNode *arg1) { // PORT: arg1 is the object n
     Stage55_UpdateModelFade(idx);
 
     if (PI(st, 0x2C) == 9) {
-    // PORT: the decomp has a dummy `if (i == 360) {}` here; `i` is uninitialised (UB, see func_86701874)
+    // PORT: the decomp has a dummy `if (i == 360) {}` here; `i` is uninitialized (UB, see func_86701874)
         if (D_8670BE78 == FRAME(row) && PI(st, 0x90) == 0) {
             Audio_PlayDefaultSound(0x9F02);
             PI(st, 0x90) = 1;
@@ -1924,7 +1924,7 @@ void func_867043AC(s32 arg0, S1_GraphNode *arg1) { // PORT: arg1 is the object n
                         D_86711760[idx][i].unk_024.z += cc * (D_8670BD9C + PF(st, 0x5C)) * PF(st, 0x80);
                     }
                     reached = 0;
-                    // PORT: dummy `if (v) {}` of the decomp dropped: `v` is uninitialised here, which let clang compile the
+                    // PORT: dummy `if (v) {}` of the decomp dropped: `v` is uninitialized here, which let clang compile the
                     // 60-slot loop above into one without an exit (SIGBUS at frame 6327 in the instrumented build)
                     fn1 = (-280.0f - PF(row, 0x2C)) * D_8670B384;
                     j = 0x3A;
@@ -3376,7 +3376,7 @@ extern Flags8670C0D8 D_8670C0D8;
 // Ranks the four D_86728408 records by descending unk10: every pass takes the
 // highest unk10 among unranked records, gives the tied records the same rank
 // (written as rank + 1 at offset 0x34), then repeats until all four are ranked.
-// Afterwards four optional words are copied into the targets they feed.
+// Afterward four optional words are copied into the targets they feed.
 
 
 void func_867097D8(void) {
@@ -3543,7 +3543,7 @@ void func_86709AD0(void) {
             if (D_8670BBAC == 1) {
                 // FAKE: `3` and `3.0f` are separate u-code constants, so the stored 3 gets
                 // its own range. The dead compare on `r` gives that range a second use so uopt
-                // colours it, and the dead `(f32)D_8670C0F8` read keeps f0 busy so it lands in
+                // colors it, and the dead `(f32)D_8670C0F8` read keeps f0 busy so it lands in
                 // f2. The divide converts through `*divisor` so it does not share that read.
                 r = 3.0f / (f32)*divisor;
                 if (r == 3) {} // FAKE
@@ -3588,7 +3588,7 @@ void func_86709AD0(void) {
             r = D_8670C878;
             if (0.0f < r) {
                 d = gStage55MainState.unk20 + r;
-                if (d <= (v = D_8670C85C)) { // FAKE: v keeps the C85C read in a coloured register
+                if (d <= (v = D_8670C85C)) { // FAKE: v keeps the C85C read in a colored register
                     gStage55MainState.unk20 = d;
                     cnt2++;
                 }

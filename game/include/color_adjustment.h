@@ -10,7 +10,7 @@ typedef union S1_arg1_func_80010CA8 {
     // PORT: the fields are the halves and bytes of the word raw (hue in the high half, then saturation, then
     // brightness), as on the big-endian N64. The species table's shiny tint (D_801270B0 unk_04) arrives as a word, so
     // on a little-endian host the members go in reverse order; in N64 order a shiny's hue landed in the brightness
-    // byte (shiny models drew grey, shiny icons kept their normal colours).
+    // byte (shiny models drew gray, shiny icons kept their normal colors).
     struct {
 #if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
         s8 unk_03;

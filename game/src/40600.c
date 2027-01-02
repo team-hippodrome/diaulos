@@ -55,7 +55,7 @@ static u32 GeoWord(s32 offset) {
 #define GL_U32(offset) GeoWord(offset)
 #define GL_ADDR(offset) ((uintptr_t)GeoWord(offset))
 // A null address stays NULL: the N64 passes these words through as they are, and Util_ConvertAddrToVirtAddr would turn 0 into
-// KSEG0 0x80000000 (a model with no palette table but count1 = 1, shiny Charmander, then crashed recolouring it).
+// KSEG0 0x80000000 (a model with no palette table but count1 = 1, shiny Charmander, then crashed recoloring it).
 #define GL_DATA(offset) (GL_ADDR(offset) != 0 ? (void *)Util_ConvertAddrToVirtAddr(GL_ADDR(offset)) : NULL)
 #define GL_GFX(offset) ((Gfx *)GL_ADDR(offset))
 #define GL_VEC3S(offset) (&(S1_Vec3s){ GL_S16(offset), GL_S16((offset) + 2), GL_S16((offset) + 4) })

@@ -1,5 +1,5 @@
 // The launcher's battle cheats (cheats.h) on the battle engine (cheats_battle.c), compiled with the game code: the
-// engine (fragment79) calls these hooks. Each keeps the game's behaviour unless a cheat is on for that side.
+// engine (fragment79) calls these hooks. Each keeps the game's behavior unless a cheat is on for that side.
 #ifndef DIAULOS_CHEATS_BATTLE_H
 #define DIAULOS_CHEATS_BATTLE_H
 

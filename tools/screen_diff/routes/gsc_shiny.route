@@ -1,4 +1,4 @@
-# GSC shiny colours (src/port/enhancements/gsc_shiny.cpp): Free Battle -> Rental Only -> Scyther's card (row 45,
+# GSC shiny colors (src/port/enhancements/gsc_shiny.cpp): Free Battle -> Rental Only -> Scyther's card (row 45,
 # column 3 of the A-Z list), LZ (shiny), then it leads the battle. Port-only (ares has no LZ); run it twice with
 # --port-env PORT_GSC_SHINY=0 / =1 and PORT_GSC_SHINY_ROM=<Gold/Silver/Crystal ROM> to compare the two shinies.
 @rng 1234

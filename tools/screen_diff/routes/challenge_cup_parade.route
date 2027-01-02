@@ -3,7 +3,7 @@
 # each won with Dragon Rage (82: no Gen 2 immunity) on 1%-HP COM Pokemon that only Splash. ~82k frames: port ~10 min,
 # ares ~75 min.
 # ares reaches the parade ~140 frames later than the port and falls ~12 more behind per Pokemon (model loading), ~200
-# at the closing shot, so its window is centred 170 frames after each checkpoint.
+# at the closing shot, so its window is centered 170 frames after each checkpoint.
 @ares_delay 170
 @window 80 80
 @save round1.challengecup=0  # changes nothing: gives ares a flash chip

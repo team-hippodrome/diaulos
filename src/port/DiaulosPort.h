@@ -146,6 +146,15 @@ void Port_BeginSramWrite(void); // brackets one chunked SRAM transfer: the save 
 void Port_EndSramWrite(void);
 // The flash save's path (UTF-8): enhancements keep their side files beside it (<save>.hue).
 const char* Port_FlashFilePath(void);
+// Whether another program changed the save of the Game Boy game on controller `port` (0-3) since the game started
+// (src/port/transfer_pak.cpp): its cartridge reports errors until the next start.
+int Port_GbSaveDisturbed(int port);
+// The cup or castle run that is suspended when that stops the game (enhancements/suspend_on_changed_save.c).
+// RunState: the cup's or castle's driver enters this state (0: it ends). BattleResult: its result screen comes up, with
+// this battle prep block. ForChangedSave: the Transfer Pak error for `port` comes up (does nothing for a real one).
+void Port_SuspendRunState(int state);
+void Port_SuspendBattleResult(const unsigned char* prep);
+void Port_SuspendForChangedSave(int port);
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Graphics and data translation (src/port/gfx_translate.cpp, interp.cpp, gb_core.c, libultraship fork)
@@ -201,7 +210,7 @@ int Port_HudAnchorSide(const void* camera); // -1 left, 1 right, 0 none
 // markers are stretched over the whole width of a widescreen picture (interpreter.cpp sWideRects).
 #define gDPPortWideRectsBegin(pkt) gDPNoOpTag3(pkt, 0x50, 0, 1)
 #define gDPPortWideRectsEnd(pkt) gDPNoOpTag3(pkt, 0x50, 0, 0)
-// Preserve the CPU pixels of the next colour image before a GPU blend (interpreter.cpp RttInitialize).
+// Preserve the CPU pixels of the next color image before a GPU blend (interpreter.cpp RttInitialize).
 #define gDPPortPreserveColorImage(pkt) gDPNoOpTag3(pkt, 0x51, 0, 1)
 // The battle HUD in a widescreen picture: what is drawn between these markers moves to the left or right edge of the
 // picture (by the margin beside the 4:3 frame) and is not cut at the 4:3 sides (interpreter.cpp sAnchor), so the
@@ -252,7 +261,7 @@ unsigned long long Port_CamlogAnimFrame(void);
 
 // Draw the frame the game is building now even when frames are being skipped (running fast, or catching up after a
 // slow frame). For screens that draw part of the picture only on some frames and keep it from the frame buffer on the
-// N64 afterwards (the main menu's top bar): skipping the frames that draw it leaves an old picture there for good.
+// N64 afterward (the main menu's top bar): skipping the frames that draw it leaves an old picture there for good.
 void Port_MustDrawThisFrame(void);
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -279,6 +288,7 @@ void Port_XcheckCamera(unsigned int side, const float* fovy, const float* eye, c
 void Port_XcheckCommandStart(void);                                 // Battle_GetTurnChoicePromptMode(0): 1P's action is asked for
 unsigned int Port_XcheckCriticalRoll(unsigned int roll);           // PORT_XCHECK_CRITICAL_ROLL
 unsigned int Port_XcheckProtectRoll(unsigned int roll);            // PORT_XCHECK_PROTECT_ROLL
+unsigned int Port_XcheckRoll(unsigned int roll);                   // PORT_XCHECK_ROLLS
 unsigned int Port_XcheckAccuracyRoll(unsigned int roll);           // the hit check's accuracy roll (PORT_XCHECK_HIT)
 unsigned int Port_XcheckEffectRoll(unsigned int roll);             // the effect chance roll (PORT_XCHECK_EFFECT)
 void Port_SyncEvent(const char* name); // tools/screen_diff sync points (os_devices.cpp, PORT_SYNC)

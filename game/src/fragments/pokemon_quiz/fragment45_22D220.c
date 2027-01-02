@@ -1002,7 +1002,7 @@ s32 func_8AB0A2D8(s32 arg0) {
     UiNode **D_8AB16C24_ptr = &D_8AB16C24;
     UiNode **D_8AB16C2C_ptr = &D_8AB16C2C;
 
-    /* PORT: retail reads var_sp18 uninitialised (a dead stack slot) and only stores
+    /* PORT: retail reads var_sp18 uninitialized (a dead stack slot) and only stores
      * it to D_8AB16CE0, which nothing reads; on the host that read is UB. */
     var_sp18 = 0x1F;
     D_8AB16CE0 = var_sp18;

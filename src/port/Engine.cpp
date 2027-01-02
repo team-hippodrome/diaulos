@@ -554,7 +554,7 @@ static void WriteFramePpmSized(const char* path, int w, int h, const std::vector
     fclose(f);
 }
 
-// the same, 160x120 (box-averaged, the centre 4:3 of a wider picture): the battle cross-check's animation frames
+// the same, 160x120 (box-averaged, the center 4:3 of a wider picture): the battle cross-check's animation frames
 static void WriteFramePpmSmall(const char* path, int w, int h, const std::vector<uint16_t>& buf) {
     FILE* f = fopen(path, "wb");
     if (!f) return;
@@ -1080,7 +1080,7 @@ extern "C" float Port_WidenViewSpan(float span) {
 
 // Port_WidenEffectGridX (DiaulosPort.h): the effect grids (RippleGrid16, PhaseGrid16, FlatGrid16) span x -54..47.25 at
 // 4:3, which ends them short of the right edge of a 16:9 picture (Hypnosis' swirl stopped at about 0.95 of its width);
-// they are widened by 1.45 about their centre (x 0: the screen's centre), as Stadion widens Stadium 1's grids
+// they are widened by 1.45 about their center (x 0: the screen's center), as Stadion widens Stadium 1's grids
 extern "C" float Port_WidenEffectGridX(float x) {
     return Port::AspectSetting() == 1 ? x * 1.45f : x;
 }
@@ -1238,7 +1238,7 @@ void ApplyAspect() {
         CVarSetInteger("gAdvancedResolution.VerticalPixelCount", lines);
     }
     // Scaling (whole multiples: Fast3dGui::DrawGame; nearest) for the fixed resolutions; Match window's picture has the
-    // window's pixels and is not scaled (Scaling is greyed out there), so it is always drawn linearly
+    // window's pixels and is not scaled (Scaling is grayed out there), so it is always drawn linearly
     CVarSetInteger("gAdvancedResolution.PixelPerfectMode", r.mode != kResWindow && r.upscale == kUpscaleExact ? 1 : 0);
     CVarSetInteger("gAdvancedResolution.NearestUpscale", r.mode != kResWindow && r.upscale != kUpscaleSmooth ? 1 : 0);
     CVarSetInteger("gAdvancedResolution.MatchPixels", r.mode == kResWindow ? 1 : 0);

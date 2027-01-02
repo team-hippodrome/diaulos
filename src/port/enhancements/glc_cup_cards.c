@@ -9,7 +9,7 @@
 //   to their places while the other cards slide in from the left (left column) and the right (right column). In the
 //   Kanto and Elite Four cups every card slides in, and the hover card slides away.
 // - B folds back the same way.
-// - Each card keeps the colour of the gym its trainer comes from, stepped by its row as the game steps a gym's list
+// - Each card keeps the color of the gym its trainer comes from, stepped by its row as the game steps a gym's list
 //   (func_82506BEC). CAL and EARL, who have no gym, take the Elite Four's.
 // The leaders' extra cards are window records kind 1, ids 2 and 3 (0 is the game's hover card, 1 the Elite Four's
 // four-face card).
@@ -37,7 +37,7 @@ extern void Audio_PlayCue(s32);
 extern void* UiScript_Load(s32);
 extern s32 func_8004EB40(u16*);
 
-// ---- each gym's colour, from the three map menus' layouts (the 'wi_0'... text node of its entry) ----
+// ---- each gym's color, from the three map menus' layouts (the 'wi_0'... text node of its entry) ----
 
 static u8 sGymColor[32][4];
 static u8 sGymColorKnown[32];
@@ -98,7 +98,7 @@ static s32 CursorCup(void) {
     return Port_GlcCup_CupOfGym(gCastle.config->entries[gCastle.cursor].trainerId);
 }
 
-// The extra trainers have no gym of their own, so their cards get colours picked for them (bike, Dec 12):
+// The extra trainers have no gym of their own, so their cards get colors picked for them (bike, Dec 12):
 // Cal #528A6D, Earl #E3E39A. Alpha follows the Elite Four's card.
 static const u8 kExtraColor[GLC_EXTRA_COUNT][3] = {
     [GLC_EXTRA_CAL] = { 0x52, 0x8A, 0x6D },
@@ -235,7 +235,7 @@ static void UpdatePrimaryCount(void) {
     D_82508FF0.header.primary_record_count = (s16)n;
 }
 
-// Points the hover cards at the cup under the cursor. immediate: the cards were just made (no colour fade).
+// Points the hover cards at the cup under the cursor. immediate: the cards were just made (no color fade).
 static void ShowHover(s32 immediate) {
     s32 cup = CursorCup();
     s32 places[3], n, k;
@@ -247,7 +247,7 @@ static void ShowHover(s32 immediate) {
     }
     n = Port_GlcCup_Leaders(cup, places);
     if (n == 0) {
-        // one card: the cup's last trainer in his own gym's colour; the leaders' cards leave
+        // one card: the cup's last trainer in his own gym's color; the leaders' cards leave
         for (k = 0; k < 2; k++) {
             r = Fragment21_FindRecord(1, EXTRA_ID_FIRST + k);
             if (r != NULL && r->phase == 2) {

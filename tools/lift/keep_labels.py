@@ -3,7 +3,7 @@
 
     tools/lift/keep_labels.py <syms.json> <older syms.json>
 
-The decomp's data migration turns labelled .data into function-scope statics (their names leave the link map) and
+The decomp's data migration turns labeled .data into function-scope statics (their names leave the link map) and
 names new labels inside old objects. The lifter splits and types storage at map symbols, so either change re-cuts
 storage the port's declarations were written against: a vanished label merges its data into the previous symbol's
 storage, typed as that symbol (a word table can end up lifted as bytes), and a new label cuts off the tail of a typed

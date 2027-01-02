@@ -175,9 +175,9 @@ void func_864002CC(void) {
 extern void *Texture_GetData(void *);
 extern void GeoRender_ApplyMaterialState(void);
 extern Gfx *D_800D0510;
-/* Draws one HUD-style quad: picks a palette entry from D_86409718 and a colour from the
+/* Draws one HUD-style quad: picks a palette entry from D_86409718 and a color from the
  * object's flags at 0xC, fades it out by the rounded 10Hz frame count, then queues
- * pipe-sync / env-colour / segment / display-list into D_800D0510 and flushes. */
+ * pipe-sync / env-color / segment / display-list into D_800D0510 and flushes. */
 
 
 void func_864004B4(s32 arg0, s32 arg1) {
@@ -2236,7 +2236,7 @@ extern void func_86400028(void);
 extern void func_87F00688(void);
 
 // Scene-entry rebuild of the renderer state block D_86416C00: registers the four indexed
-// colour adjustments (tint func_87F0AD50(*(u8 **)(obj + 0x70), 6, i) stored to +0x788/+0x798 +
+// color adjustments (tint func_87F0AD50(*(u8 **)(obj + 0x70), 6, i) stored to +0x788/+0x798 +
 // 4*i), an 0x0F000000-flagged alloc at +0xB550, and three GeoNode_CreateContainer table registrations,
 // then fills two pointer tables: four pointers at +0x7F0 + 0x18C*k, each obj + 0x5C*k +
 // 0xCB8C, and over six steps of 0x630 the pointers obj + 0x20*n + 0xCCFC/0xCD04/0xCD0C/0xCD14
@@ -2267,7 +2267,7 @@ void func_86405F28(void)
   D_86416C00->geo7B8 = process_geo_layout(pool, D_8640995C);
   MainPool_FinalizeAllocation(pool);
   // PORT: the decomp has a dummy `if (i == 4) {}` here (a FAKE that steers uopt's register
-  // allocation for the tint loop counter). `i` is uninitialised at that point, so clang treats
+  // allocation for the tint loop counter). `i` is uninitialized at that point, so clang treats
   // the read as UB and compiles everything after it to a trap (SIGTRAP at scene entry).
   for (i = 0; i < 4; i++)
   {

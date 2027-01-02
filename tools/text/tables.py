@@ -71,7 +71,7 @@ def table_files():
 
 
 def header(name):
-    """The header a file must have, from its name: <src>.csv, <src>_localized.csv, kanji.csv or port_kana.csv."""
+    """The header a file must have, from its name: <src>.csv, <src>_localized.csv, kanji.csv, port_kana.csv or pt_moves.csv."""
     base = os.path.basename(name)[:-4]
     if base == "kanji":
         return ["id", "md5", "address", "kanji", "note"]
@@ -79,6 +79,8 @@ def header(name):
         return ["id"] + LANGS + ["note"]
     if base == "port_kana":  # port.csv's jp column without kanji, for the Japanese ROM's own font
         return ["id", "kana", "note"]
+    if base == "pt_moves":  # the moves' Portuguese names, and Portuguese cells written out whole for them
+        return ["id", "pt", "gender", "also"]
     src = base[: -len("_localized")] if base.endswith("_localized") else base
     if src not in SOURCE_CODES:
         return None
@@ -87,7 +89,7 @@ def header(name):
 
 def source_of(name):
     base = os.path.basename(name)[:-4]
-    if base in ("port", "port_kana"):
+    if base in ("port", "port_kana", "pt_moves"):
         return None
     return "jp" if base == "kanji" else base.split("_")[0]
 

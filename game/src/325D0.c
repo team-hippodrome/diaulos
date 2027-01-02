@@ -4,7 +4,7 @@
 
 // PORT: the queue of delayed Game Boy sound register writes (100 entries; an entry is 8 bytes on the N64, 16 here).
 // It was D_800D27C0, whose lifted storage is only 16 bytes (the header declared it unsized), so the 99 other entries
-// and D_800D27C6 (the first entry's limit, at N64 offset 6) landed on the neighbouring globals (the queue
+// and D_800D27C6 (the first entry's limit, at N64 offset 6) landed on the neighboring globals (the queue
 // indices D_800D2AE0/4, the register shadow, the ROM table pointers D_800D2B24/28) and the audio thread later
 // wrote through a clobbered pointer. File-local storage of the right size and layout.
 typedef struct { u8 *ptr; u8 value; u8 pad; u16 limit; } GbRegWrite;

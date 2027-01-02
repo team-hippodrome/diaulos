@@ -134,11 +134,11 @@ void func_8830700C(void) {
 extern u8 *D_88308EA4;
 
 // Draws four copies of the texture at D_88308EA4 on a circle of radius 12
-// centred at (336, D_88308EB4), the first at angle D_88308EC0 and each later
+// centered at (336, D_88308EB4), the first at angle D_88308EC0 and each later
 // one another 0x4000 further round (90 degrees: the sin/cos tables cover
 // 0x10000 units in 4096 entries). D_80087E50 is sin, D_80088E50 is cos, both
 // indexed by (u16)angle >> 4; the texture's first two u16s are its width and
-// height, which centre each rectangle on its point of the circle.
+// height, which center each rectangle on its point of the circle.
 //@src/340C0.c
 
 void func_88307294(void) {

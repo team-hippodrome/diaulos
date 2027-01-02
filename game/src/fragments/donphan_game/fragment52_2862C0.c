@@ -141,8 +141,8 @@ extern void func_87F0CB68(void);
 #define SLOT_TILE(i) ((f32 (*)[8])state)[*(s32 *)(D_86416C00->records[i] + 0x14)]
 
 // Draws the menu's frame and its four slots. While the menu node's counter at
-// 0xC is below 2, the frame's environment colour fades from the colour at
-// state + 0 to the one at state + 4 over ten frames, and a new random colour is
+// 0xC is below 2, the frame's environment color fades from the color at
+// state + 0 to the one at state + 4 over ten frames, and a new random color is
 // picked each time the fade ends; otherwise the frame is drawn plainly and the
 // counter is shown as a digit. Each slot then gets the icon chosen by its bit in
 // the flags byte at 0x2182 (texture 6 + i when set, 2 + i when clear), scaled

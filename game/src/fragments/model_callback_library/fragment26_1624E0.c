@@ -74,7 +74,7 @@ void DisplayList_SetFlagOutOfRange(s32 arg0, S1_GraphNode *arg1) {
 }
 
 // PORT: the callback sits on a shadow-texture node (type 0x1A, S1_unk_D_86002F34_alt10: unk_1C texture index,
-// unk_20 texture event track), as on Smeargle's tail (its paint colour): at init it moves the node's event track into
+// unk_20 texture event track), as on Smeargle's tail (its paint color): at init it moves the node's event track into
 // the callback data and turns the event lookup off (-1); at each draw it picks the texture from that event track, using
 // the model's variant (SceneObject_SetModelVariant, poolIndex) as the frame. The event track is model data: a header
 // with the frame count at 0x0A and the N64 addresses of the {u16 keyCount, u16 baseIndex} index records at 0x0C and of

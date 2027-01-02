@@ -31,7 +31,7 @@ for line in open(script):
         files = [p[2]]
     elif p[0] == 'every':
         files = [os.path.join(p[2], f) for f in sorted(os.listdir(p[2])) if f.endswith('.ppm')]
-        if files:  # contact sheet <dir>/sheet.ppm: every picture at half width, 4 per row, labelled by order
+        if files:  # contact sheet <dir>/sheet.ppm: every picture at half width, 4 per row, labeled by order
             pics = []
             for f in files:
                 data = open(f, 'rb').read().split(b'\n', 3)

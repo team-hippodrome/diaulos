@@ -164,7 +164,7 @@ void func_8FD005B4(s16 arg0, s16 arg1, u16 arg2, u16 arg3) {
     // those are the high bytes, always 0, so the picture was never loaded and func_8FD00170 divided by its 0 width.
     sp28 = (u8)*((s32 *) D_8FD02198);
     sp24 = (u8)*((s32 *) D_8FD0219C);
-    // FAKE: `(0, x)` discards a constant before each pushed byte. Without it IDO colours
+    // FAKE: `(0, x)` discards a constant before each pushed byte. Without it IDO colors
     // the 0x18 word load to t7 and emits the compare as `bne v0,t7`; the retail object
     // loads into t6 and compares `bne t6,v0`. Diff score 25 with plain `sp28` and `sp24`.
     if (((*((s32 *) ((&D_8FD02188) + 0x18))) != ((0, sp28))) || ((*((s32 *) ((&D_8FD02188) + 0x1C))) != ((0, sp24)))) {

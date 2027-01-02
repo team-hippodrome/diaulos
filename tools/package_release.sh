@@ -3,8 +3,9 @@
 #   diaulos-linux-x86_64-<suffix>.AppImage, diaulos-macos-arm64-<suffix>.zip (Diaulos.app),
 #   diaulos-windows-{x64,arm64}-<suffix>.zip (diaulos.exe, mods/diaulos-tech-demo.exe + README, LICENSE, docs, font licenses)
 # then checks that no ROM, save or anything with an N64/Game Boy header ended up in them.
-# Used by release.yml (suffix v<version>) and nightly.yml (suffix nightly). Run from the repository root, with the
-# hippodrome-utils submodule checked out (font licences).
+# Used by release.yml (suffix v<version>) and nightly.yml (suffix nightly). Every platform must be there; with
+# ALLOW_MISSING_MACOS=1 (nightly.yml only) a missing macOS build is a warning instead of an error. Run from the
+# repository root, with the hippodrome-utils submodule checked out (font licenses).
 #
 # Usage: tools/package_release.sh <artifacts dir> <suffix>
 set -euo pipefail
@@ -33,7 +34,12 @@ done
 ls -l dist
 for want in "diaulos-windows-x64-${suffix}.zip" "diaulos-windows-arm64-${suffix}.zip" \
         "diaulos-linux-x86_64-${suffix}.AppImage" "diaulos-macos-arm64-${suffix}.zip"; do
-    test -f "dist/$want" || { echo "::error::dist/$want is missing"; exit 1; }
+    [ -f "dist/$want" ] && continue
+    if [ "${ALLOW_MISSING_MACOS:-}" = 1 ] && [ "$want" = "diaulos-macos-arm64-${suffix}.zip" ]; then
+        echo "::warning::no macOS build in this run: packaging the other platforms without it"
+        continue
+    fi
+    echo "::error::dist/$want is missing"; exit 1
 done
 
 # No game data in the release: never ship a ROM, a save or anything carrying an N64/Game Boy header (the AppImage is a

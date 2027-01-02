@@ -1,0 +1,31 @@
+# Level adjustment (hippodrome-utils docs/specs/LEVEL_ADJUSTMENT.md) in the Little Cup: a Lv. 30 Magnemite is refused for
+# Thundershock, Sonicboom and Supersonic (it has no gender, so no egg hatches with them; grayed out, the panel names them,
+# A plays the error cue); the others enter at Lv. 5, up to the first battle. Port-only:
+#   --port-env PORT_LEVEL_ADJUSTMENT=1 --port-env PORT_ENH_LOG=1 --port-env PORT_RENDER_EVERY=1
+# Save: gb_save_gen2.py little.sav --party MAGNEMITE:30,PIDGEY:10,SENTRET:3,
+#   CYNDAQUIL:30:NONE:0x21+0x6C+0x34+0x62,TOTODILE:12:LEFTOVERS
+# GB_ROM_GOLD = the USA Gold ROM, GB_SAV_GOLD_LITTLE_CUP = that save.
+@gb gold little_cup
+@rng 1234
+2050
+50 START
+350
+50 A
+300
+A 400
+A 600
+600
+UP 60
+A 400
+A 700 shot:list
+LEFT 60 shot:refused
+A 60 shot:refused_a
+RIGHT 40 A 100 shot:card
+A 100 A 100 A 100 A 100 A 100 shot:picked
+RIGHT 40 A 100 A 100 shot:four
+START 100 shot:start
+A 400 shot:bracket
+A 700 shot:order
+B 60 CL 60 CU 400 shot:team
+A 900 shot:versus
+sync:cmd 120 shot:battle

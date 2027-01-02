@@ -43,7 +43,7 @@ void func_80071D14(u8 *arg0, s32 arg1, s32 arg2) // PORT: arg0 is the bit array
 {
   s32 var_v0;
   // PORT: the matching expression reads var_v0 (~var_v0) in the same statement that assigns it. IDO computes the
-  // mask first; clang takes the read as uninitialised and drops `byte & ~mask`, so setting one bit cleared the
+  // mask first; clang takes the read as uninitialized and drops `byte & ~mask`, so setting one bit cleared the
   // other seven (retail 0x80071D14: byte = (byte & ~mask) | (arg2 ? mask : 0)).
   var_v0 = 1 << (7 - (arg1 % 8));
   *((u8 *)arg0 + (arg1 / 8)) = (*((u8 *)arg0 + (arg1 / 8)) & ~var_v0) | ((arg2 != 0) ? var_v0 : 0);

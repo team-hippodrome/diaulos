@@ -1,0 +1,50 @@
+# Gym Leader Castle, Violet Gym, Rental Only: RUN from the first battle, Re-enter from the loss menu (the Entry Pokémon
+# screen r1-r6), then the same again (s1-s6). The entry screen paints its background once into each of the two frame
+# buffers. A port that falls behind right then must not skip that paint: with
+#   --port-env PORT_RENDER_EVERY=1 --port-env PORT_DEBUG_FRAME_SKIP=13338-13338,13342-13342,19399-19399,19403-19403
+# (the frames that paint one of the buffers on both visits) s4 and s6 had a black band behind the team.
+@rng 1234
+@moves1 82,0,0,0
+@hit
+2050
+50 START
+350
+50 A
+300
+A 400 shot:white_city
+RIGHT 60 UP 60 LEFT 60 LEFT 60
+A 600 shot:castle_enter
+600 shot:castle_wait
+A 400 shot:castle_list
+A 400 shot:entry_choose
+300
+RIGHT 60 RIGHT 60
+A 400 shot:rental
+A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+DOWN 20 A 100 A 100
+RIGHT 20 A 100 A 100 shot:rental_done
+A 1500 shot:team_select
+A 60 CL 60 CU 400 shot:is_this_ok
+A 900 shot:battle
+sync:cmd 120 START 200 RIGHT 60 A 400
+1200 shot:lost_menu
+A 100 shot:r1
+100 shot:r2
+100 shot:r3
+102 shot:r4
+102 shot:r5
+102 shot:r6
+A 1500 shot:again_team
+A 60 CL 60 CU 400
+A 900 shot:battle2
+sync:cmd 120 START 200 RIGHT 60 A 400
+1200 shot:lost2
+A 100 shot:s1
+100 shot:s2
+100 shot:s3
+102 shot:s4
+102 shot:s5
+102 shot:s6

@@ -68,7 +68,7 @@ void func_87E0C974(s32 arg0, s32 arg1) {
     }
 }
 
-// PORT: sets a colour by byte (the N64 stored the 0xRRGGBBAA word)
+// PORT: sets a color by byte (the N64 stored the 0xRRGGBBAA word)
 static void ListSlots_SetColor(SlotPanelColor *color, u32 rgba) {
     color->channels.r = rgba >> 24;
     color->channels.g = rgba >> 16;

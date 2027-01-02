@@ -133,7 +133,7 @@ void AreaSelect_InitConfirmBurst(void) {
 }
 
 // PORT: the decomp defines the header here as a one-element static array (an IDO matching trick); the port uses
-// sGlintBurst above, which also holds the colours and glints this function writes.
+// sGlintBurst above, which also holds the colors and glints this function writes.
 
 /* Starts the 16-star burst at (x, y) with the given prim and env RGB triples (alpha 255) when idle; returns 1 if started. */
 // Starts the burst when it is idle: stores the position and the two colors (color, with alpha 255, and color2) that

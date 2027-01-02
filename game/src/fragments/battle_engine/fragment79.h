@@ -170,7 +170,7 @@ typedef struct BattleEffectTrack {
     /* 0x0A */ s16 unk_0A; // base
 } BattleEffectTrack; // N64 size 0xC
 
-// A keyframed colour: RGBA samples, four bytes per keyframe (Particle_SampleColorTrack / Particle_SamplePrimColorTrack / Particle_SampleEnvColorTrack).
+// A keyframed color: RGBA samples, four bytes per keyframe (Particle_SampleColorTrack / Particle_SamplePrimColorTrack / Particle_SampleEnvColorTrack).
 typedef struct {
     /* 0x00 */ Func84100688Table *table;
     /* 0x04 */ u8 *frames;
@@ -305,7 +305,7 @@ typedef struct BattleEffectEmitter {
     /* 0x10 */ BattleEffectSpawnSet *spawn;
     /* 0x14 */ BattleEffectLook *look;
 } BattleEffectEmitter; // N64 size 0x18
-// Spawn kinds 2, 4 and 8: one colour sequence (Particle_UpdateColorOverlay).
+// Spawn kinds 2, 4 and 8: one color sequence (Particle_UpdateColorOverlay).
 typedef struct BattleEffectColorCue {
     /* 0x00 */ u32 delay;
     /* 0x04 */ Anim84100B3C *colors;
@@ -316,7 +316,7 @@ typedef struct BattleEffectTint {
     /* 0x02 */ u16 endFrame;
     /* 0x04 */ BattleEffectColorTrack *colors;
 } BattleEffectTint; // N64 size 0x8
-// Spawn kind 6: three colour layers (Particle_UpdateStageLightTints).
+// Spawn kind 6: three color layers (Particle_UpdateStageLightTints).
 typedef struct BattleEffectLayerCue {
     /* 0x00 */ u16 delay;
     /* 0x02 */ u16 endFrame;
@@ -3445,7 +3445,7 @@ void BattleSnapshot_AppendCritOrOhkoMessage(u8 arg0);
 void BattleSnapshot_BuildStatChangeHeader(u8 arg0);
 void BattleText_BindActiveMonNames(u8 arg0);
 s32 BattleUtil_IsByteInTerminatedList(u8 arg0, u8 *arg1);
-s32 BattleMove_IsSpecialCategory(u8 arg0);
+s32 BattleMove_IsSpecialCategory(u8 species, u8 arg0);
 void Battle_LoadMoveCommandStream(u8 move_id);
 void BattleCommand_SeekForwardToOpcode(u8 arg0);
 void BattleStats_ApplyStageMultiplier(u16 *arg0, u16 arg1, u8 arg2);

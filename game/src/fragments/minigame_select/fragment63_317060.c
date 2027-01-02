@@ -88,7 +88,7 @@ void func_87E13848(s32 arg0, s32 arg1) {
     }
 }
 
-// Fades a slot's model with the podium's state (alpha at model 0x1D, fog colour at model 0xA0).
+// Fades a slot's model with the podium's state (alpha at model 0x1D, fog color at model 0xA0).
 void func_87E13924(MinigameModelSlot *arg0, MinigamePodium *arg1) {
     f32 v;
 
@@ -171,7 +171,7 @@ void func_87E13E04(void) {
     }
 }
 
-// Throws 32 streamers in random colours (D_87E1ADA8) from above the screen.
+// Throws 32 streamers in random colors (D_87E1ADA8) from above the screen.
 void func_87E13F84(MinigamePodium *arg0, s32 arg1) {
     s32 i;
     MinigameModelSlot *item;

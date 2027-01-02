@@ -79,7 +79,7 @@ void func_82C000B0(u16 arg0, u16 arg1, u16 arg2, u16 arg3) {
 }
 
 extern void func_82C000B0(u16, u16, u16, u16);
-void func_82C0012C(u8 *arg0) { // PORT: the colour bytes (was s32)
+void func_82C0012C(u8 *arg0) { // PORT: the color bytes (was s32)
     if (arg0 != 0) {
         u8 *value = arg0;
         func_82C000B0(value[0], value[1], value[2], 1);

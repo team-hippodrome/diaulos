@@ -117,6 +117,7 @@ typedef struct Fragment14RentalList {
     /* 0x137FA */ u8 nextState;
     /* 0x137FB */ u8 deckCount;
     /* 0x137FC */ u16 storage[15 * 5 * 0x1E + 5 * MOD_RENTAL_ROWS]; // the rows' sort orders (func_81307D08)
+    u8 portFromLevel[6][4]; // PORT: the level each page's Pokemon has on the cartridge (level adjustment)
     s16 portScrollRows; // PORT: how many rows state 8 slides by (1, or a page: better rental navigation)
 } Fragment14RentalList;
 
@@ -610,6 +611,8 @@ s32 Fragment14_PortHoverNext(Fragment14PartyPanel *arg0);
 s32 Fragment14_PortEditItem(Fragment14PartyPanel *arg0);
 s32 Fragment14_PortListCursorShown(Fragment14RentalList *arg0); // (fragment14_FF070.c)
 s32 Fragment14_PortGridShown(Fragment14Grid *arg0);             // (fragment14_FD770.c)
+// PORT: level adjustment (hippodrome-utils docs/specs/LEVEL_ADJUSTMENT.md)
+void Fragment14_PortLevelPanel(Fragment14RentalList *arg0, void *arg1); // (fragment14_FF070.c)
 
 f32 func_81306F74(Fragment14RentalList *arg0, s16 *arg1);
 void func_8130728C(Fragment14RentalList *arg0, void *arg1, s32 arg2, s32 arg3);

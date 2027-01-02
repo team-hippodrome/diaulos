@@ -183,7 +183,7 @@ void func_869001AC(void) {
         // comparison as D_8691AB78 != ... gives retail's bne s1,s3 operand order.
         i++;
         D_8691AB68[i - 1] = 0;
-    } while (i < 4); // PORT: was a compare against the neighbouring symbol D_8691AB78
+    } while (i < 4); // PORT: was a compare against the neighboring symbol D_8691AB78
     switch ((D_8691AD58->session->unk_2181)) {
         case 0:
             *(s32 *)(D_8691A2A0 + 0x78) = 0;

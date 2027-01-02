@@ -76,7 +76,9 @@ Species, move and item names are the only cells that do not come from a translat
   Move 223 is the exception: `ko` keeps 메가폰 ("megaphone"), Megahorn's official Korean name until
   Generation IX, not PokeAPI's current 메가혼.
 - `pt` stays empty. PokeAPI carries a pt-br language but no names behind it for any of these lists, and no Stadium 2
-  ROM exists in Portuguese, so Brazilian players read the English name: an empty cell falls through to it.
+  ROM exists in Portuguese: an empty cell falls through to the English name. The moves have Portuguese names of the
+  project's own in `pt_moves.csv`, which the player can turn on (below): the first 165 are Stadion's
+  (its `en.csv`), and the two should stay the same.
 
 Categories, types, stat labels and prose are translated per language, since they are words rather than names. 58 item
 names have no PokeAPI entry at all (the Gen 2 berries, the apricorns, the Gen 1 mails, the HM discs) and come from the
@@ -148,6 +150,15 @@ question in the launcher, then Graphics > Font; `gPort.JapaneseText`, or `PORT_J
   own, and draws all of it in the Unicode glyphs. A spelling must fit the bytes of its kana (two for each full-width
   character); a longer one is left in kana.
 
+Portuguese names the moves in English by default, or in `pt_moves.csv`'s words (OPTIONS' MOVE NAMES row, shown only in
+Portuguese; `gPort.EnglishMoveNames` 1 or 0, or `PORT_ENGLISH_MOVE_NAMES=0|1` in a test). The `pt` cells and subtitles keep
+spelling every move in English, in capitals (`Fire Spin` in a subtitle), and `src/port/portuguese_moves.cpp` puts the
+Portuguese name in when the text is built, with the article before it in the name's gender and the lines broken again
+where they got too wide. `pt_moves.csv` is `id,pt,gender,also`: the 251 moves (`gender` m or f, with p for a plural;
+`also` a second English spelling the cells use), then whole cells for the few texts that need another sentence, or that
+hold a move's words without meaning the move (the mini-game `BARRIER BALL`). A name over 14 letters is drawn
+narrower where it stands alone (`Port_MoveNameScale`), so it fits the Pokémon card and the battle's move menu.
+
 `port_kana.csv` has a row for every `port.csv` string whose `jp` cell uses a character the ROM's font lacks (kanji, `…`,
 `ヶ`); the other cells are used as they are. It keeps the cell's line breaks and `#nn` codes, and has spaces between
 phrases, as the game writes. `check_tables.py` reports a missing row or a character that font cannot draw, so a new or
@@ -184,7 +195,7 @@ is a review list; `--strict` turns it into a failure.
 
 All 331 tables are translated into all seven columns from the English source. Of the 18,266 rows, 16,875 are prose or
 labels and are filled in every column; the 861 species, move and item name rows are filled from PokeAPI for `es`, `jp`,
-`de`, `ko`, `fr` and `it` and left empty in `pt`, which falls through to the English name. The 531 cells that stay empty
+`de`, `ko`, `fr` and `it` and left empty in `pt`, which falls through to the English name (`pt_moves.csv` has the moves'). The 531 cells that stay empty
 in the six filled columns are the 502 rows of the Pokédex height and weight tables (`T002`, `T003`, whose figures are ROM
 data rather than text) and 29 ids whose English string is empty in the source ROM.
 

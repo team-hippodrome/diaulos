@@ -137,7 +137,7 @@ Suppressed findings stay in `findings.json` with `suppressed` set and are not co
 ## Validating against fixed bugs
 
 ```
-git worktree add --detach /path/to/validate origin/main      # throwaway; deleted afterwards
+git worktree add --detach /path/to/validate origin/main      # throwaway; deleted afterward
 python3 tools/port_lint/port_lint.py BUILD_DIR --root /path/to/validate --out out_full     # for defs.json
 python3 tools/port_lint/validate.py --worktree /path/to/validate --build-dir BUILD_DIR \
     --repo team-hippodrome/diaulos --defs-index out_full/defs.json 172 179 138 136 148
@@ -151,7 +151,7 @@ the lines the PR wrote.
 
 * A struct hidden behind `u8 *`/`void *` (the decomp's `u8 *arg0` that really is a struct) has no layout to map offsets
   through. Only `slot_offset` and the `n * 4` pointer stride catch something there.
-* Pointer values travelling through `s64`/`uintptr_t` and back are not truncation; `memcpy` of structs containing
+* Pointer values traveling through `s64`/`uintptr_t` and back are not truncation; `memcpy` of structs containing
   pointers between N64-format data and host structs is not looked at.
 * Allocation sizes are only judged when the destination pointer type is known at the call; a size computed in a variable,
   or `memcpy`/`bzero` sizes against host structs, are not checked.

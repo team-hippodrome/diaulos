@@ -1,4 +1,5 @@
 #include "global.h"
+#include "DiaulosPort.h" // PORT: a Game Boy save another program changed
 #include "67F00.h"
 #include "enhancements/enhancements.h" // PORT: Continues in the Gym Leader Castle, extra castle trainers
 
@@ -412,6 +413,7 @@ void Game_State09_GymLeaderCastle(void) {
     }
     do {
         main_pool_push_state(0x62746C70);
+        Port_SuspendRunState(state); // PORT: suspended if the Game Boy save changes (suspend_on_changed_save.c)
         switch (state) {
         case 2:
             Audio_SetModeBlocking(7, 0, 0);
@@ -510,6 +512,7 @@ void Game_State09_GymLeaderCastle(void) {
         case 8:
             Audio_SetModeBlocking(0xA, 0, 0);
             if (func_8006C644() != 0) {
+                Port_SuspendBattleResult((u8 *)context->unk_2C); // PORT: as above
                 s32 result = Fragment_LoadAndCall((((u32)D_82600000 & 0x0FF00000) >> 20) - 0x10, fragment20_ROM_START, fragment21_ROM_START, 2, context->unk_2C);
                 if (Port_Enh_GlcContinuesMode() != 0) {
                     // PORT: Continues in the Gym Leader Castle: keep the count fragment20 changed (earned or spent),
@@ -627,6 +630,7 @@ void Game_State09_GymLeaderCastle(void) {
         }
         main_pool_pop_state(0x62746C70);
     } while (state != 0);
+    Port_SuspendRunState(0); // PORT
     func_8006A2EC();
     main_pool_pop_state(0x62747063);
     if (sp74 != 0) {

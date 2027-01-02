@@ -40,8 +40,8 @@ uint8_t* Port_Gags_RentalTable(uint8_t* table);
 // name "?????" goes; Missingno. shares the place of the name before its own, and the list's sort keeps it after that one.
 uint8_t Port_Gags_NameRank(uint8_t species);
 
-// The glitched textures. Missingno.'s colour adjustment (Model_ComputeNicknameColorVariant) is a value the game never makes, so every path
-// that recolours a model or an icon takes it without further hooks (as gsc_shiny.cpp does). The Substitute move's doll
+// The glitched textures. Missingno.'s color adjustment (Model_ComputeNicknameColorVariant) is a value the game never makes, so every path
+// that recolors a model or an icon takes it without further hooks (as gsc_shiny.cpp does). The Substitute move's doll
 // loads without an adjustment and stays clean.
 uint32_t Port_Gags_GlitchAdjustment(void);
 int32_t Port_Gags_IsGlitch(uint32_t adjustment);

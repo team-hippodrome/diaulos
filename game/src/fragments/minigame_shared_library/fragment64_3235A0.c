@@ -11,7 +11,7 @@
 
 
 
-// This file's .data (16-byte section at 0x87F0F600): two prim/env colour
+// This file's .data (16-byte section at 0x87F0F600): two prim/env color
 // endpoint pairs blended by func_87F00944, D_87F0F610, and func_87F00944's
 // pulse timer static.
 u8 D_87F0F600[4] = { 0xFF, 0xFF, 0x64, 0xFF };
@@ -390,12 +390,12 @@ void func_87F019F0(void) {
 extern void Audio_PlayDefaultSound(s32);
 extern void Audio_PauseSfxAndMuteMusic(void);
 
-// FAKE: two no-op spellings that shift uopt's colour walk, both semantically
+// FAKE: two no-op spellings that shift uopt's color walk, both semantically
 // identical to the plain forms beside them. `>> 7` is the same test as
 // `(s8)D_87F0F610->flags >= 0` (retail's `lb` + `bltzl`): uopt allocates a temp
 // for the shift, then folds the shift into the branch, so the temp claims a
-// colour and emits no instruction. `& 0xFF` is a no-op on the u8 lvalue read
-// by `|=`; its temp folds into the `ori` and claims the colour that the
+// color and emits no instruction. `& 0xFF` is a no-op on the u8 lvalue read
+// by `|=`; its temp folds into the `ori` and claims the color that the
 // `lbu`'s temp would otherwise take. Without the shift form the function
 // scores 390, without the mask 365.
 

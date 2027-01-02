@@ -13,18 +13,18 @@ is kept (its offset in frames is reported: a consistent offset is timing drift, 
 blurred slightly first (see load()), so the VI filter and dither of ares do not count. Per checkpoint:
   score   mean absolute RGB difference, 0-255 (the ranking)
   bad%    pixels where some channel differs by more than 32
-  bias    mean signed difference port - ares per channel (a uniform colour or brightness shift shows here)
+  bias    mean signed difference port - ares per channel (a uniform color or brightness shift shows here)
   shift   the whole-picture offset (dx, dy within 4 pixels) that fits best, and how much of the score it removes
   detail  edge energy of the port relative to ares (< 1: blurrier or missing detail, > 1: extra or sharper detail)
   lit     the score once a smooth lighting difference is taken out (see lit_score()), without the 4-pixel border:
           a floor or wall lit a little differently, or a picture slightly brighter overall, is close to the floor
           here, while missing or extra things, other shapes, other cameras and timing stay
   cells   the worst cells of an 8x6 grid (where on the screen the difference is)
-  hints   short guesses from the numbers above (offset, colour shift, missing/extra content, blur, timing)
+  hints   short guesses from the numbers above (offset, color shift, missing/extra content, blur, timing)
 A 640x480 port picture (run.py's default) is compared with ares's 240-line field one field at a time and as averaged
 line pairs, whichever is closest (see load()).
 Writes <report dir>/report.md and report.json (worst first), and <report dir>/cmp/<run>__<label>.png: port | ares |
-difference (red where they differ, over a grey copy of ares), 2x size.
+difference (red where they differ, over a gray copy of ares), 2x size.
 """
 import json, os, re, sys
 from functools import lru_cache
@@ -57,14 +57,14 @@ def load(path, blur=True, field=None):
     """The picture at 320x240. With blur, also softened a little (Gaussian, radius BLUR): ares shows the frame through
     the VI's dither and horizontal resampling filter and the port does not, which alone makes every edge and every
     textured background differ by a few levels (about 10 points of score on every screen in the first run); the blur
-    removes that floor and keeps what matters (missing or extra things, wrong colours, offsets).
+    removes that floor and keeps what matters (missing or extra things, wrong colors, offsets).
     field 0 or 1 takes only the even or odd rows of a 480-line picture first: ares_ref writes one 240-line field of
     the N64's 480-line interlaced picture (Zero draws its menus and text at 640x480), so a 640x480 port picture is
     compared one field at a time (see fields()); halving it to 240 lines instead would blend two fields and smear the
     small font.
     field "pairs0" averages lines 2n and 2n+1 instead ("pairs1": 2n+1 and 2n+2). Stadium 2 draws most screens at
     320x240, where an edge half an N64 line thin (a 0.5-pixel line, the lower edge of a quad at y + 0.5: the Poke Cup
-    entry grid, every panel border) covers half a pixel and the RDP blends it with what is below (ares: grey). The port
+    entry grid, every panel border) covers half a pixel and the RDP blends it with what is below (ares: gray). The port
     draws such an edge at 640x480 as one whole line in one field and nothing in the other, so either field alone puts a
     black or missing line along every border, while the line pair holds the same blend as the N64 pixel. Its 640x480
     screens (the Academy's library) are shown by ares's VI as a field that is resampled across lines, which the pairs
@@ -120,12 +120,12 @@ LIT_BORDER = 4
 
 
 def lit_score(p, a):
-    """The score with a smooth lighting difference taken out. The signed difference port - ares is summarised by its
+    """The score with a smooth lighting difference taken out. The signed difference port - ares is summarized by its
     median in each 40x40 cell (8x6 cells), that field is smoothed back to full size (bilinear) and subtracted, and
     what is left is scored inside a 4-pixel border (the two sides crop the picture's edge differently). A difference
     smaller than about half a cell (a missing rock, a misplaced streak) or with edges of its own (another camera, a
     missing model) keeps its score; a gentle gradient or brightness offset over the whole floor does not count. A
-    smooth tint over most of the screen (a light wash) is also taken out: the raw score and the colour-shift hint
+    smooth tint over most of the screen (a light wash) is also taken out: the raw score and the color-shift hint
     still show it."""
     d = (p - a).astype(np.float32)
     gh, gw = H // LIT_CELL, W // LIT_CELL
@@ -139,17 +139,17 @@ def lit_score(p, a):
 
 def heat(p, a):
     d = np.abs(p - a).max(axis=2).astype(np.float32)
-    grey = a.mean(axis=2, keepdims=True).repeat(3, axis=2) * 0.45
+    gray = a.mean(axis=2, keepdims=True).repeat(3, axis=2) * 0.45
     t = np.clip(d / 96.0, 0, 1)[..., None]
-    red = np.zeros_like(grey)
+    red = np.zeros_like(gray)
     red[..., 0] = 255
     red[..., 1] = 40
-    out = grey * (1 - t) + red * t
-    out[d <= 8] = grey[d <= 8]
+    out = gray * (1 - t) + red * t
+    out[d <= 8] = gray[d <= 8]
     return out.astype(np.uint8)
 
 
-def analyse(p, a):
+def analyze(p, a):
     diff = np.abs(p - a)
     score = float(diff.mean())
     lit = lit_score(p, a)
@@ -169,7 +169,7 @@ def analyse(p, a):
     if score > 1 and shifted < score * 0.6 and (dx or dy):
         hints.append("offset %+d,%+d px" % (dx, dy))
     if max(abs(b) for b in bias) > 6 and np.std(p - a) < 1.5 * max(abs(b) for b in bias) + 8:
-        hints.append("colour shift %+.0f/%+.0f/%+.0f" % tuple(bias))
+        hints.append("color shift %+.0f/%+.0f/%+.0f" % tuple(bias))
     pm, am = p.max(axis=2) < 12, a.max(axis=2) < 12
     if (pm & ~am).mean() > 0.05:
         hints.append("black where ares draws (%.0f%%)" % ((pm & ~am).mean() * 100))
@@ -241,7 +241,7 @@ def compare_run(run, cmp_dir, timing_window=0):
         af = os.path.basename(af_path)
         with open(os.path.join(run, "port", label + ".frame")) as f:
             port_frame = int(f.read())
-        row.update(analyse(p, a))
+        row.update(analyze(p, a))
         row["port_frame"] = port_frame
         row["ares_frame"] = int(af[2:-4])
         row["ares_offset"] = int(af[2:-4]) - 1 - frame  # ares frame n = route frame n - 1
@@ -281,7 +281,7 @@ def rescore(rep):
                 panel = panel.filter(ImageFilter.GaussianBlur(BLUR))
             pa.append(np.asarray(panel, dtype=np.int16))
         hints_keep = [h for h in r["hints"] if h.startswith(("best ares frame", "timing aligned"))]
-        r.update(analyse(unborder(pa[0], pa[1]), pa[1]))
+        r.update(analyze(unborder(pa[0], pa[1]), pa[1]))
         r["hints"] += hints_keep
     return rows
 

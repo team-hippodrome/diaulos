@@ -514,7 +514,7 @@ def main():
         print('%-10s %-14s storage=%-6d need=%-7s n64ext=%-6d elem=%-4d %s%s' % (
             f['kind'], f['sym'], f['storage'], f['need'] if f['need'] is not None else '?', f['n64ext'], f['elem'], f['where'], mark))
         if f['kind'] in ('OVERFLOW', 'N64-EXTENT') and f['sym'] not in known: bad += 1
-    print('%d lifted symbols with storage, %d accesses analysed, %d findings (%d new OVERFLOW/N64-EXTENT)' % (
+    print('%d lifted symbols with storage, %d accesses analyzed, %d findings (%d new OVERFLOW/N64-EXTENT)' % (
         len(syms), len(hits), len(findings), bad))
     if a.json:
         json.dump(findings, open(a.json, 'w'), indent=1)

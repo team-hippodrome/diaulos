@@ -16,7 +16,7 @@ deleted only if the port never modified it; otherwise it is reported.
 tools/layout_diff.py lists the structs whose host layout differs from the N64's) keep their old text on the decomp
 side, so the port's form of them survives the merge unchanged. Typing those accesses is port work, not sync work.
 
-Afterwards: resolve conflicts (`git diff --name-only --diff-filter=U` does not apply, grep for '<<<<<<<'), update
+Afterward: resolve conflicts (`git diff --name-only --diff-filter=U` does not apply, grep for '<<<<<<<'), update
 game/UPSTREAM.md, rebuild the decomp at <to> (make extract && make rom) and run tools/regen_generated.sh.
 """
 import difflib, pathlib, re, subprocess, sys

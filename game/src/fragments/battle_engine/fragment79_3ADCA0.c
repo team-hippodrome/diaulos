@@ -5,6 +5,7 @@
 #include "enhancements/order_queue.h" // PORT: order queueing hooks
 #include "enhancements/combo_button.h" // PORT: the combo button's glyphs
 #include "fairy_type.h" // PORT: the Fairy type of some battle rules
+#include "rules/port_rules.h" // PORT: the battle rules (src/port/rules)
 #include "DiaulosPort.h"
 #include "47580.h"
 #include "4CC20.h"
@@ -1369,7 +1370,7 @@ void BattleUi_DrawMoveButtonsWidget(BattlePanel *arg0)
         move = sBattleActiveMons[index]->moves[i];
         if ((move != 0) && (color != 0x12))
         {
-          color = Type_IdToChartIndex((u8) Move_GetType((u8) move));
+          color = Type_IdToChartIndex(PortRule_MoveTypeOf(sBattleActiveMons[index]->species, move)); // PORT: rule: Pixilate, was Move_GetType(move)
         }
         else
         {
@@ -1377,7 +1378,7 @@ void BattleUi_DrawMoveButtonsWidget(BattlePanel *arg0)
         }
         rgb = &sBattleUiTypeRgbTable[color * 3];
         BattleUi_SetPrimColor(rgb[0], rgb[1], rgb[2], arg0->a);
-        if (move != 0 && Move_GetType((u8) move) == TYPE_FAIRY) // PORT: as above; it has no colour in the table
+        if (move != 0 && PortRule_MoveTypeOf(sBattleActiveMons[index]->species, move) == TYPE_FAIRY) // PORT: as above; it has no color in the table
         {
           Port_Fairy_SetColor(arg0->a);
           color = 0;
@@ -1435,7 +1436,7 @@ void BattleUi_DrawMonDetailTypeBadges(BattlePanel *state)
             move = pokemon->moves[i];
         }
         if (move == 0) break;
-        BattleUi_DrawTypeBadge(state->x + D_84186D80, state->y + D_84186D84 + row_offset, Move_GetType(move));
+        BattleUi_DrawTypeBadge(state->x + D_84186D80, state->y + D_84186D84 + row_offset, PortRule_MoveTypeOf(state->value == sBattleTeams[side]->activePartyIndex ? sBattleActiveMons[side]->species : pokemon->species, move)); // PORT: rule: Pixilate, was Move_GetType(move)
         row_offset = row_offset + 23;
     }
 }
@@ -1468,7 +1469,7 @@ void BattleUi_DrawTypeBadgesWidget(u8 *arg0)
                     move = ((u8 *)sBattleActiveMons[index])[i + 5];
                     BattleUi_DrawTypeBadge(((BattlePanel *)arg0)->x + D_84186C44[i],
                                   ((BattlePanel *)arg0)->y + D_84186C4C[i],
-                                  Move_GetType(move));
+                                  PortRule_MoveTypeOf(sBattleActiveMons[index]->species, move)); // PORT: rule: Pixilate, was Move_GetType(move)
                 }
                 break;
 
@@ -1476,7 +1477,7 @@ void BattleUi_DrawTypeBadgesWidget(u8 *arg0)
                 move = (((BattlePanel *)arg0)->value + ((u8 *)sBattleActiveMons[index]))[5];
                 BattleUi_DrawTypeBadge(((BattlePanel *)arg0)->x + D_84186C9C,
                               ((BattlePanel *)arg0)->y + D_84186CA0,
-                              Move_GetType(move));
+                              PortRule_MoveTypeOf(sBattleActiveMons[index]->species, move)); // PORT: rule: Pixilate, was Move_GetType(move)
                 break;
 
             case 13:
@@ -2667,9 +2668,9 @@ static void BattleHud_DrawOrderQueue(void (*pass)()) {
                                              pass == (void (*)())BattleUi_DrawNumbersWidget || pass == (void (*)())BattleUi_DrawHpLabelWidget ||
                                              pass == (void (*)())BattleUi_DrawStatusBadgeWidget || pass == (void (*)())BattleUi_DrawPanelDividersWidget)) {
             // and so do the lists' contents: buttons, types, PP, HP bars, icons (not their frames; the button bar's
-            // contents already fade with its panel colour)
+            // contents already fade with its panel color)
             sPortHudContentOpacity = opacity;
-            BattleUi_SetPrimColor(0xFF, 0xFF, 0xFF, 0xFF); // for what draws with the colour it finds
+            BattleUi_SetPrimColor(0xFF, 0xFF, 0xFF, 0xFF); // for what draws with the color it finds
         }
         pass(panels + i * 0x28);
         if (sPortHudContentOpacity != 255) {
@@ -2725,7 +2726,7 @@ void BattleHud_Render(u8 arg0) {
         BattleHud_AnchorFor(p); // PORT: widescreen edge anchor
         BattleUi_DrawFaintedStaticWidget(p);
         p += 0x28;
-    } while (p < (u8 *)(sBattleHudWidgets + 52)); // PORT: the end of the panel table (the decomp spelled it from neighbouring N64 symbols)
+    } while (p < (u8 *)(sBattleHudWidgets + 52)); // PORT: the end of the panel table (the decomp spelled it from neighboring N64 symbols)
     BattleHud_AnchorEnd();
     BattleHud_DrawOrderQueue(BattleUi_DrawFaintedStaticWidget); // PORT: order queueing's window panels
     gSPDisplayList(D_800D0510++, sBattleHudXluModulateDL);
@@ -2735,7 +2736,7 @@ void BattleHud_Render(u8 arg0) {
         BattleHud_AnchorFor(p); // PORT: widescreen edge anchor
         BattleUi_DrawPanelBgWidget(p);
         p += 0x28;
-    } while (p < (u8 *)(sBattleHudWidgets + 52)); // PORT: the end of the panel table (the decomp spelled it from neighbouring N64 symbols)
+    } while (p < (u8 *)(sBattleHudWidgets + 52)); // PORT: the end of the panel table (the decomp spelled it from neighboring N64 symbols)
     BattleHud_AnchorEnd();
     BattleHud_DrawOrderQueue(BattleUi_DrawPanelBgWidget); // PORT: order queueing's window panels
     BattleUi_LoadBorderTexture();
@@ -2744,7 +2745,7 @@ void BattleHud_Render(u8 arg0) {
         BattleHud_AnchorFor(p); // PORT: widescreen edge anchor
         BattleUi_DrawBorderWidget(p);
         p += 0x28;
-    } while (p < (u8 *)(sBattleHudWidgets + 52)); // PORT: the end of the panel table (the decomp spelled it from neighbouring N64 symbols)
+    } while (p < (u8 *)(sBattleHudWidgets + 52)); // PORT: the end of the panel table (the decomp spelled it from neighboring N64 symbols)
     BattleHud_AnchorEnd();
     BattleHud_DrawOrderQueue(BattleUi_DrawBorderWidget); // PORT: order queueing's window panels
     BattleUi_LoadCommandButtonTexture();
@@ -2753,7 +2754,7 @@ void BattleHud_Render(u8 arg0) {
         BattleHud_AnchorFor(p); // PORT: widescreen edge anchor
         BattleUi_DrawCommandButtonWidget(p);
         p += 0x28;
-    } while (p < (u8 *)(sBattleHudWidgets + 52)); // PORT: the end of the panel table (the decomp spelled it from neighbouring N64 symbols)
+    } while (p < (u8 *)(sBattleHudWidgets + 52)); // PORT: the end of the panel table (the decomp spelled it from neighboring N64 symbols)
     BattleHud_AnchorEnd();
     BattleHud_DrawOrderQueue(BattleUi_DrawCommandButtonWidget); // PORT: order queueing's window panels
     BattleUi_LoadMoveButtonTexture();
@@ -2762,7 +2763,7 @@ void BattleHud_Render(u8 arg0) {
         BattleHud_AnchorFor(p); // PORT: widescreen edge anchor
         BattleUi_DrawMoveButtonsWidget(p);
         p += 0x28;
-    } while (p < (u8 *)(sBattleHudWidgets + 52)); // PORT: the end of the panel table (the decomp spelled it from neighbouring N64 symbols)
+    } while (p < (u8 *)(sBattleHudWidgets + 52)); // PORT: the end of the panel table (the decomp spelled it from neighboring N64 symbols)
     BattleHud_AnchorEnd();
     BattleHud_DrawOrderQueue(BattleUi_DrawMoveButtonsWidget); // PORT: order queueing's window panels
     BattleUi_SetPrimColor(0xFF, 0xFF, 0xFF, 0xFF);
@@ -2771,7 +2772,7 @@ void BattleHud_Render(u8 arg0) {
         BattleHud_AnchorFor(p); // PORT: widescreen edge anchor
         BattleUi_DrawTypeBadgesWidget(p);
         p += 0x28;
-    } while (p < (u8 *)(sBattleHudWidgets + 52)); // PORT: the end of the panel table (the decomp spelled it from neighbouring N64 symbols)
+    } while (p < (u8 *)(sBattleHudWidgets + 52)); // PORT: the end of the panel table (the decomp spelled it from neighboring N64 symbols)
     BattleHud_AnchorEnd();
     BattleHud_DrawOrderQueue(BattleUi_DrawTypeBadgesWidget); // PORT: order queueing's window panels
     p = (u8 *)sBattleHudWidgets;
@@ -2779,7 +2780,7 @@ void BattleHud_Render(u8 arg0) {
         BattleHud_AnchorFor(p); // PORT: widescreen edge anchor
         BattleUi_DrawButtonIconsWidget(p);
         p += 0x28;
-    } while (p < (u8 *)(sBattleHudWidgets + 52)); // PORT: the end of the panel table (the decomp spelled it from neighbouring N64 symbols)
+    } while (p < (u8 *)(sBattleHudWidgets + 52)); // PORT: the end of the panel table (the decomp spelled it from neighboring N64 symbols)
     BattleHud_AnchorEnd();
     BattleHud_DrawOrderQueue(BattleUi_DrawButtonIconsWidget); // PORT: order queueing's window panels
     BattleUi_LoadHpBarTexture();
@@ -2788,7 +2789,7 @@ void BattleHud_Render(u8 arg0) {
         BattleHud_AnchorFor(p); // PORT: widescreen edge anchor
         BattleUi_DrawHpBarWidget(p);
         p += 0x28;
-    } while (p < (u8 *)(sBattleHudWidgets + 52)); // PORT: the end of the panel table (the decomp spelled it from neighbouring N64 symbols)
+    } while (p < (u8 *)(sBattleHudWidgets + 52)); // PORT: the end of the panel table (the decomp spelled it from neighboring N64 symbols)
     BattleHud_AnchorEnd();
     BattleHud_DrawOrderQueue(BattleUi_DrawHpBarWidget); // PORT: order queueing's window panels
     BattleUi_LoadHpLabelTexture();
@@ -2797,7 +2798,7 @@ void BattleHud_Render(u8 arg0) {
         BattleHud_AnchorFor(p); // PORT: widescreen edge anchor
         BattleUi_DrawHpLabelWidget(p);
         p += 0x28;
-    } while (p < (u8 *)(sBattleHudWidgets + 52)); // PORT: the end of the panel table (the decomp spelled it from neighbouring N64 symbols)
+    } while (p < (u8 *)(sBattleHudWidgets + 52)); // PORT: the end of the panel table (the decomp spelled it from neighboring N64 symbols)
     BattleHud_AnchorEnd();
     BattleHud_DrawOrderQueue(BattleUi_DrawHpLabelWidget); // PORT: order queueing's window panels
     p = (u8 *)sBattleHudWidgets;
@@ -2805,7 +2806,7 @@ void BattleHud_Render(u8 arg0) {
         BattleHud_AnchorFor(p); // PORT: widescreen edge anchor
         BattleUi_DrawStatusBadgeWidget(p);
         p += 0x28;
-    } while (p < (u8 *)(sBattleHudWidgets + 52)); // PORT: the end of the panel table (the decomp spelled it from neighbouring N64 symbols)
+    } while (p < (u8 *)(sBattleHudWidgets + 52)); // PORT: the end of the panel table (the decomp spelled it from neighboring N64 symbols)
     BattleHud_AnchorEnd();
     BattleHud_DrawOrderQueue(BattleUi_DrawStatusBadgeWidget); // PORT: order queueing's window panels
     p = (u8 *)sBattleHudWidgets;
@@ -2813,7 +2814,7 @@ void BattleHud_Render(u8 arg0) {
         BattleHud_AnchorFor(p); // PORT: widescreen edge anchor
         BattleUi_DrawAuxIconsWidget(p);
         p += 0x28;
-    } while (p < (u8 *)(sBattleHudWidgets + 52)); // PORT: the end of the panel table (the decomp spelled it from neighbouring N64 symbols)
+    } while (p < (u8 *)(sBattleHudWidgets + 52)); // PORT: the end of the panel table (the decomp spelled it from neighboring N64 symbols)
     BattleHud_AnchorEnd();
     BattleHud_DrawOrderQueue(BattleUi_DrawAuxIconsWidget); // PORT: order queueing's window panels
     BattleUi_SetPrimColor(0xFF, 0xFF, 0xFF, 0xFF);
@@ -2823,7 +2824,7 @@ void BattleHud_Render(u8 arg0) {
         BattleHud_AnchorFor(p); // PORT: widescreen edge anchor
         BattleUi_DrawQuitCursorWidget(p);
         p += 0x28;
-    } while (p < (u8 *)(sBattleHudWidgets + 52)); // PORT: the end of the panel table (the decomp spelled it from neighbouring N64 symbols)
+    } while (p < (u8 *)(sBattleHudWidgets + 52)); // PORT: the end of the panel table (the decomp spelled it from neighboring N64 symbols)
     BattleHud_AnchorEnd();
     BattleHud_DrawOrderQueue(BattleUi_DrawQuitCursorWidget); // PORT: order queueing's window panels
     BattleUi_DrawReplayBadgeWidget(sReplayBadgeWidget);
@@ -2833,7 +2834,7 @@ void BattleHud_Render(u8 arg0) {
         BattleHud_AnchorFor(p); // PORT: widescreen edge anchor
         BattleUi_DrawNumbersWidget(p);
         p += 0x28;
-    } while (p < (u8 *)(sBattleHudWidgets + 52)); // PORT: the end of the panel table (the decomp spelled it from neighbouring N64 symbols)
+    } while (p < (u8 *)(sBattleHudWidgets + 52)); // PORT: the end of the panel table (the decomp spelled it from neighboring N64 symbols)
     BattleHud_AnchorEnd();
     BattleHud_DrawOrderQueue(BattleUi_DrawNumbersWidget); // PORT: order queueing's window panels
     BattleUi_SetFillColor(0, 0, 0, 0);
@@ -2842,7 +2843,7 @@ void BattleHud_Render(u8 arg0) {
         BattleHud_AnchorFor(p); // PORT: widescreen edge anchor
         BattleUi_DrawWidgetClearRects(p);
         p += 0x28;
-    } while (p < (u8 *)(sBattleHudWidgets + 52)); // PORT: the end of the panel table (the decomp spelled it from neighbouring N64 symbols)
+    } while (p < (u8 *)(sBattleHudWidgets + 52)); // PORT: the end of the panel table (the decomp spelled it from neighboring N64 symbols)
     BattleHud_AnchorEnd();
     BattleHud_DrawOrderQueue(BattleUi_DrawWidgetClearRects); // PORT: order queueing's window panels
     gSPDisplayList(D_800D0510++, D_80094DE0);
@@ -2851,7 +2852,7 @@ void BattleHud_Render(u8 arg0) {
         BattleHud_AnchorFor(p); // PORT: widescreen edge anchor
         BattleUi_DrawPanelDividersWidget(p);
         p += 0x28;
-    } while (p < (u8 *)(sBattleHudWidgets + 52)); // PORT: the end of the panel table (the decomp spelled it from neighbouring N64 symbols)
+    } while (p < (u8 *)(sBattleHudWidgets + 52)); // PORT: the end of the panel table (the decomp spelled it from neighboring N64 symbols)
     BattleHud_AnchorEnd();
     BattleHud_DrawOrderQueue(BattleUi_DrawPanelDividersWidget); // PORT: order queueing's window panels
     gSPDisplayList(D_800D0510++, D_84186A60);

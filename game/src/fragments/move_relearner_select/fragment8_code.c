@@ -69,7 +69,7 @@ void func_82F001CC(u8 *arg0, u8 *arg1, s32 arg2) {
     u8 version;
     u8 tmp;
     s32 j;
-    // PORT: decomp FAKE dropped: it reads an uninitialised local (UB; clang may compile the path into a trap)
+    // PORT: decomp FAKE dropped: it reads an uninitialized local (UB; clang may compile the path into a trap)
     moveCount = 0;
     if (arg1[0] > 0) {
         p = (u8 *)Pokemon_GetLearnset(arg1[0]);

@@ -5,6 +5,7 @@ extern void Gfx_FillRectRgb(s16, s16, s16, s16, u32, u32, u32); // PORT: declara
 extern void Font_EndDraw(void); // PORT: declaration kept from the port branch (merge)
 #include "controller.h" // PORT: D_800CE060 is the host ControllerState[4] (was a local u8)
 #include "cheats.h" // PORT
+#include "rules/port_rules.h" // PORT: the battle rules (src/port/rules)
 extern void Font_Printf(s32 arg0, s32 arg1, const char *arg2, ...); // PORT: declaration kept from the port branch (merge)
 extern void Font_PrintfAligned(s32 x, s32 y, s32 mode, const char *format, ...); // PORT: declaration kept from the port branch (merge)
 extern void Font_SetActive(s32 a0, s32 a1); // PORT: declaration kept from the port branch (merge)
@@ -1407,7 +1408,7 @@ void func_814057CC(s32 arg0, s32 arg1, u8 *arg2, u8 *arg3) {
     for (; i < 4; i++) {
         if (arg2[i + 2] <= 0)
             break;
-        func_81602DA4(Move_GetType(arg2[i + 2]));
+        func_81602DA4(PortRule_MoveTypeOf(arg2[0], arg2[i + 2])); // PORT: rule: Pixilate, was Move_GetType(arg2[i + 2])
         Font_Printf(arg0 + 0x6B, arg1 + 0x6A + i * 0x14, Move_GetName(arg2[i + 2]));
         Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
         Font_PrintfAligned(arg0 + 0xF7, arg1 + 0x6A + i * 0x14, 2, D_81407A80, arg2[i + 0x18] & 0x3F);
@@ -1435,7 +1436,7 @@ void func_814057CC(s32 arg0, s32 arg1, u8 *arg2, u8 *arg3) {
     gSPDisplayList(D_800D0510++, D_80094E38);
     for (i = 0; i != 4; i++) {
         if (arg2[i + 2] > 0)
-            func_81603C84(arg0 + 0x55, arg1 + 0x68 + i * 0x14, Move_GetType(arg2[i + 2]));
+            func_81603C84(arg0 + 0x55, arg1 + 0x68 + i * 0x14, PortRule_MoveTypeOf(arg2[0], arg2[i + 2])); // PORT: rule: Pixilate, was Move_GetType(arg2[i + 2])
     }
     Icon_Draw(arg0 + 0xA, arg1 + 0x1E, arg3, 0, 1);
     func_8160877C(arg0 + 0xA, arg1 + 0x43, arg2[1], 1, 1.0f);

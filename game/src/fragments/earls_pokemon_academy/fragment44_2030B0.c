@@ -366,7 +366,7 @@ extern void func_8AF00130(s32);
 //
 // Returns a screen code: 16 stays on this screen, 17 reports a cell picked with a C
 // button, 18 reports C-down or C-left moving the sub-cursor D_8AF33C76 through
-// func_8AF16EF0, and 7 reports B cancelling out of mode 0.
+// func_8AF16EF0, and 7 reports B canceling out of mode 0.
 
 
 s16 func_8AF16064(void) {

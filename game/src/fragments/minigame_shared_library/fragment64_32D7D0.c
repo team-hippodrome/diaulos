@@ -11,7 +11,7 @@
 
 // The mon port arg2 plays mini-game arg1 with (MinigameSession.mons). PORT: typed (read the N64 pointer table).
 u8 *func_87F0AB60(void *arg0, s32 arg1, s32 arg2) {
-    u8 *result = NULL; // PORT: initialised (see below)
+    u8 *result = NULL; // PORT: initialized (see below)
 
     if (arg1 >= 0 && arg1 < 12) {
         result = MG_SESSION_MON(arg0, arg2, arg1);

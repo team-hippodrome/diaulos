@@ -102,7 +102,7 @@ void func_87F0D5B8(MinigamePlayerGlow *arg0) {
     func_87F0277C(&arg0->pool);
 }
 
-// Draws the highlight picture (texture 0x174) centred on (arg2, arg3) for a player whose record has flag 0x20.
+// Draws the highlight picture (texture 0x174) centered on (arg2, arg3) for a player whose record has flag 0x20.
 void func_87F0D600(MinigamePlayerGlow *arg0, s32 arg1, s32 arg2, s32 arg3, f32 arg4, f32 arg5) {
     u8 *color;
     u16 *image;
@@ -135,7 +135,7 @@ void func_87F0D600(MinigamePlayerGlow *arg0, s32 arg1, s32 arg2, s32 arg3, f32 a
     }
 }
 
-// A ring's callback: at step 2 it follows its source model and takes the highlight colour.
+// A ring's callback: at step 2 it follows its source model and takes the highlight color.
 s32 func_87F0D96C(s32 arg0, S1_unk_D_86002F58_004_000 *arg1) {
     MinigamePlayerGlowRing *ring;
 
@@ -155,7 +155,7 @@ s32 func_87F0D96C(s32 arg0, S1_unk_D_86002F58_004_000 *arg1) {
     return 1;
 }
 
-// In mode 5, draws a ring whose player has flag 0x20, in the highlight colour.
+// In mode 5, draws a ring whose player has flag 0x20, in the highlight color.
 void func_87F0DA08(s32 arg0, s32 arg1) {
     S1_unk_D_86002F58_004_000 *state;
     MinigamePlayerGlowRing *ring;

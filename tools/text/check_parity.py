@@ -4,7 +4,7 @@
     python3 tools/text/check_parity.py [lang ...]
 
 The port prints a cell through the markup it holds: <FACE>, <LINE>, <COL1>, <TEX>, <WAZA> and the rest. A translator who
-drops a highlight pair or retypes a colour tuple turns a whole screen the wrong colour, and the mistake does not show up
+drops a highlight pair or retypes a color tuple turns a whole screen the wrong color, and the mistake does not show up
 as a missing word. This compares the multiset of markup tokens and the line-break count of each cell against the English
 text at the same id, for every filled cell, and lists the cells that differ.
 

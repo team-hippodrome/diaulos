@@ -10,6 +10,13 @@
 #include "controller.h"
 extern void _bzero(void *, s32);
 
+/* The deck menu state header at D_82D07428, owned here so IDO addresses it
+ * as an in-unit symbol. The per-slot records start at offset 0x110. */
+// PORT: with the six records (0x4B28 bytes each; up to D_82D23828). The decomp's 0x110 bytes were storage of their own
+// here, so the species grid read a list nothing had filled, and its records ran over the rule set being edited.
+static u8 sDeckMenuState[0x110 + 6 * 0x4B28] = { 0 };
+#define D_82D07428 sDeckMenuState
+
 
 void func_82D00020(u8 arg0) {
     D_82D06F80 = arg0;
@@ -164,10 +171,6 @@ void func_82D0049C(void) {
     }
 }
 
-
-/* The deck menu state header at D_82D07428, owned here so IDO addresses it
- * as an in-unit symbol. The per-slot records start at offset 0x110. */
-static u8 sDeckMenuState[0x110] = { 0 };
 
 void func_82D00590(u8 arg0) {
     s32 i;

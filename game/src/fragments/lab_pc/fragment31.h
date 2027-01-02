@@ -368,7 +368,7 @@ typedef struct { u8 b[0x4C]; } T4C;
 /* The Lab PC save-and-quit dialog (fragment31_19C390.c, func_882295E4; Util_Malloc(0x1B8) on the N64): a kind-2
  * window titled "Quit?" (0x27/1, read from the port's message table) with choices "Save and quit", "Quit without
  * saving", "Cancel" (0x27/4..6); "Save and quit" retitles it "Saving..." (0x27/3) while the Game Pak is written. The
- * "<COL1,LOAD,...>" string is a colour-pulse text code for the title, not a cartridge load. PORT: host layout (N64
+ * "<COL1,LOAD,...>" string is a color-pulse text code for the title, not a cartridge load. PORT: host layout (N64
  * offsets noted). */
 typedef struct unk_D_882348B0 {
     /* 0x000 */ LabWindowNode *window;
@@ -1092,7 +1092,7 @@ typedef struct unk_D_882346F8 {
 extern unk_D_882346F8 *D_882346F8;
 
 /* D_88234830: the menu func_88221F54 opens for a Lab PC list column (mode = the column group, sub = the column; sub 1
- * is the sort menu, the others filter or search). Items with a greyed variant are formatted into bufs. N64: 0x134
+ * is the sort menu, the others filter or search). Items with a grayed variant are formatted into bufs. N64: 0x134
  * bytes (menu at 4, items at 0x38, flags at 0x58, bufs at 0x60, enabled at 0x120, mode/sub at 0x12C). PORT: host
  * layout. */
 // Seen on screen (lab_red_menus route, hdr_menu): on the POKeMON column it lists "List A to Z" .. "Cancel selections".
@@ -1288,7 +1288,7 @@ typedef struct LabPcCupGroupMenu {
     /* 0x08 */ LabWindowNode *footerWindow;
     /* 0x0C */ LabHeadedText body;         // kind-2 window content
     /* 0x5C */ u8 *labels[5];
-    /* 0x70 */ u8 flags[5];                // greys out the choice in effect
+    /* 0x70 */ u8 flags[5];                // grays out the choice in effect
     /* 0x78 */ u8 *names[8];               // the custom sets' names
     /* 0x98 */ s32 inList;                 // the cursor is in the deck list
     /* 0x9C */ s16 listSelected;
@@ -1321,12 +1321,12 @@ void func_88228BCC(s16 x, s16 y, LabWindowCallback onConfirm);
  * title 0x25/0x3A, choices 0x25/0x3B..0x3E), opened by func_88229CB0 from the sort menu's "Gather POKeMON that can be
  * moved to" item. Choices
  * 0-2 set D_8823476C and call func_8821B980(0x200, 1); choice 3 calls func_8821B980(0x200, 0). The choice already in
- * effect is greyed out: choice i < 3 when func_8821B924(i), choice 3 when none of those is. N64: body at 4, labels at 0x54, flags at 0x64 (0x68 bytes). PORT: host layout. */
+ * effect is grayed out: choice i < 3 when func_8821B924(i), choice 3 when none of those is. N64: body at 4, labels at 0x54, flags at 0x64 (0x68 bytes). PORT: host layout. */
 typedef struct LabPcGroupKindMenu {
     /* 0x00 */ LabWindowNode *window;
     /* 0x04 */ LabHeadedText body;        // kind-2 window content
     /* 0x54 */ u8 *labels[4];
-    /* 0x64 */ u8 disabled[4];            // the mask flags handed to func_88002AA8: a set flag greys that row out
+    /* 0x64 */ u8 disabled[4];            // the mask flags handed to func_88002AA8: a set flag grays that row out
 } LabPcGroupKindMenu;
 extern LabPcGroupKindMenu *D_882348C0;
 
@@ -1356,7 +1356,7 @@ typedef struct LabPCActionDialog {
     /* 0x058 */ LabHeadedText confirm;        // heading (message 0x6F) over the two choices
     /* 0x0A8 */ u8 *labels[5];                // the action names (message 0x67 + code; code 3 uses `name`)
     /* 0x0BC */ u8 *confirmLabels[2];         // messages 0x70, 0x71
-    /* 0x0C4 */ u8 flags[5];                  // greyed-out actions (content.text.mask.flags points here)
+    /* 0x0C4 */ u8 flags[5];                  // grayed-out actions (content.text.mask.flags points here)
     /* 0x0C9 */ u8 heading[0x80];
     /* 0x149 */ u8 name[0x40];                // action 3's label (message 0x6A with D_8800686D)
     /* 0x189 */ u8 species;
@@ -1407,12 +1407,12 @@ typedef struct unk_D_88234900 {
 extern u8 *D_88234900; // PORT: untyped (was unk_D_88234900 *): the block is allocated and read at N64 offsets
 
 /* What func_882304B0 builds for the item actions of one Pokemon (hold item, take item): a heading over up to three
- * actions (messages 0x12..0x14), the ones that do not apply greyed out. N64 offsets noted (the block sits at +4 of its
+ * actions (messages 0x12..0x14), the ones that do not apply grayed out. N64 offsets noted (the block sits at +4 of its
  * dialog, 0xE0 bytes). PORT: host layout (the heading and label pointers are 8 bytes). */
 typedef struct LabPCItemActionMenu {
     /* 0x00 */ LabHeadedText content;
     /* 0x50 */ u8 *labels[3];
-    /* 0x5C */ u8 flags[3];                   // greyed-out actions (content.text.mask.flags points here)
+    /* 0x5C */ u8 flags[3];                   // grayed-out actions (content.text.mask.flags points here)
     /* 0x5F */ u8 heading[0x80];
     /* 0xDF */ u8 item;
     /* 0xE0 */ s32 unused;
@@ -1422,7 +1422,7 @@ typedef struct LabPCItemActionMenu {
 typedef struct LabPCItemActionDialog {
     LabWindowNode *window;
     LabPCItemActionMenu menu;
-    s32 cancelled;                             // N64 0xE4
+    s32 canceled;                              // N64 0xE4
 } LabPCItemActionDialog;
 extern LabPCItemActionDialog *D_882349A0;
 
@@ -1431,7 +1431,7 @@ extern LabPCItemActionDialog *D_882349A0;
 typedef struct LabPCItemSwapDialog {
     LabWindowNode *windows[2];                 // N64 0x00 and 0x04: the D_8800ED50 slots of its two windows
     LabPCItemActionMenu menu;                        // N64 0x08
-    s32 cancelled;                             // N64 0xE8
+    s32 canceled;                              // N64 0xE8
     LabPCTextList question;                    // N64 0xEC
     u8 *strings[1];                            // N64 0x120: the question's one line
     u8 text[256];                              // N64 0x124

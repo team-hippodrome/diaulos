@@ -170,9 +170,9 @@
       "question": "What is the Fairy type strong and weak against, if there are Fairy types?",
       "options": [
         { "id": "beta", "label": "The beta's of X and Y", "sets": ["stadium2", "crystal", "space_world_97", "heartgold"],
-          "detail": "Fairy types are weak to Fire, Ice and Steel, resist Fighting, Bug and Dark and are immune to Dragon." },
+          "detail": "Fairy types are weak to Fire, Ice and Steel, resist Fighting, Bug and Dark and are immune to Dragon. Fairy moves beat Fighting, Bug, Dragon and Dark, and are weak against Fire, Ice and Steel." },
         { "id": "final", "label": "The released games'", "sets": ["modern"],
-          "detail": "Fairy types are weak to Poison and Steel, resist Fighting, Bug and Dark and are immune to Dragon." }
+          "detail": "Fairy types are weak to Poison and Steel, resist Fighting, Bug and Dark and are immune to Dragon. Fairy moves beat Fighting, Dragon and Dark, and are weak against Fire, Poison and Steel." }
       ]
     },
     {
@@ -182,7 +182,7 @@
       "question": "What makes a move physical or special?",
       "options": [
         { "id": "by_type", "label": "Its type", "sets": ["stadium2", "crystal", "space_world_97"],
-          "detail": "All Fire moves are special, all Ghost moves are physical." },
+          "detail": "All Fire and Fairy moves are special, all Ghost moves are physical." },
         { "id": "by_move", "label": "The move itself", "sets": ["heartgold", "modern"],
           "detail": "Fire Punch is physical, Shadow Ball is special." }
       ]
@@ -526,7 +526,9 @@
         { "id": "as_later", "label": "13 Pokémon", "sets": ["modern"],
           "detail": "The families of Clefairy, Jigglypuff, Togepi, Marill and Snubbull and Mr. Mime are Fairy types as in later games. Moonlight, Charm and Sweet Kiss are Fairy moves." },
         { "id": "keep_normal", "label": "Keep Normal", "sets": [],
-          "detail": "13 Pokémon are Fairy types as in later games, but Cleffa, Clefairy, Clefable, Togepi, Snubbull and Granbull are Normal/Fairy, so their Normal moves stay as strong." }
+          "detail": "13 Pokémon are Fairy types as in later games, but Cleffa, Clefairy, Clefable, Togepi, Snubbull and Granbull are Normal/Fairy, so their Normal moves stay as strong." },
+        { "id": "pixilate", "label": "Pixilate", "sets": [],
+          "detail": "13 Pokémon are Fairy types as in later games. For those that lose the Normal type (Cleffa, Clefairy, Clefable, Togepi, Togetic, Snubbull and Granbull), Normal moves are Fairy moves, with no extra power." }
       ]
     },
     {
@@ -553,6 +555,22 @@
           "detail": "Always a draw, after Explosion too. Against the game, a draw counts as a loss." },
         { "id": "last_one_wins", "label": "The last to faint wins", "sets": ["modern"],
           "detail": "After recoil, that is the attacker. Whoever exploded loses." }
+      ]
+    },
+    {
+      "id": "random.generator",
+      "category": "Random numbers",
+      "title": "Random number generator",
+      "question": "Which random number generator does the battle use?",
+      "options": [
+        { "id": "ten_bytes", "label": "Ten bytes, each stepping by 5n + 1", "sets": ["stadium2"],
+          "detail": "Ten bytes from 0 to 254 are made from a seed and used in turn; after ten calls each becomes 5n + 1 mod 256. Each roll is therefore related to the one ten rolls before." },
+        { "id": "timer_mix", "label": "Game Boy timer mix, or a shared list in link battles", "sets": ["crystal", "space_world_97"],
+          "detail": "Against the computer, each roll takes the Game Boy's fast timer away from the roll before. Between two players, nine bytes are used in turn, then each becomes 5n + 1 mod 256." },
+        { "id": "one_number", "label": "One 32-bit number", "sets": ["heartgold"],
+          "detail": "Each roll multiplies a number by 1103515245, adds 24691 and uses the upper half of it." },
+        { "id": "high_quality", "label": "Modern high quality generator", "sets": ["modern"],
+          "detail": "Every roll is evenly spread, and has nothing to do with the ones before it." }
       ]
     }
   ]

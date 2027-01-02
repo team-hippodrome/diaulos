@@ -150,7 +150,7 @@ typedef struct DonphanGame {
     /* 0xCDBC */ MinigamePlayerBadgePool badges; // func_87F029B8
     /* 0xCDDC */ MinigameTwinklePool twinkle;
     /* 0xCDFC */ u8 *leader;               // the record of the player in front (func_864033AC): its counter at +0xC is the menu node count
-    /* 0xCE00 */ u8 tail[0xCEAC - 0xCE00];  // eased tiles (0x20 apart from 0xC) and the fade colours at 0..8
+    /* 0xCE00 */ u8 tail[0xCEAC - 0xCE00];  // eased tiles (0x20 apart from 0xC) and the fade colors at 0..8
     /* 0xCEAC */ s32 counter;
     /* 0xCEB0 */ s32 phase;
     /* 0xCEB4 */ s32 result;                // returned by the fragment entry

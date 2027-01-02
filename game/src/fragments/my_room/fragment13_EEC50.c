@@ -732,7 +732,7 @@ void func_82403C84(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
 // PORT: widescreen: the frame's outer edge is a soft (half transparent) texture border. The game draws the frame every
 // frame over the backdrop it keeps in the frame buffer, so on the N64 the edge builds up to solid black within a few
 // frames; beside the 4:3 frame the backdrop is drawn anew every frame (MyRoom_DrawWideBackdrop), where one pass left a
-// grey edge that changed at the 4:3 sides. The frame is drawn a few more times there, cut to the margins (a 2D
+// gray edge that changed at the 4:3 sides. The frame is drawn a few more times there, cut to the margins (a 2D
 // scissor is stretched over the whole widescreen picture, so the margins are 0..edge and 320-edge..320 of it).
 void MyRoom_BuildUpFrameEdgeInMargins(void) {
     f32 margin = Port_WideMarginN64Exact();
@@ -1988,7 +1988,7 @@ void Fragment13_DrawGroupScene(u8 *arg0, void *arg1) {
 
     full = func_81600DA8(arg1, (void *)1);
     // PORT: the backdrop, the header and the footer are drawn only on the frames where they change (a screen fade, a
-    // new mode) and kept in the frame buffer afterwards: such a frame must be drawn even when frames are being skipped
+    // new mode) and kept in the frame buffer afterward: such a frame must be drawn even when frames are being skipped
     // (running fast, or catching up after a slow frame), or the picture keeps an older state of them for good (the
     // last fade-in step: a whitened header and footer)
     if (full || func_81600DA8(arg1, (void *)4) || func_81600DA8(arg1, (void *)5) || func_81600DA8(arg1, (void *)6) ||

@@ -25,7 +25,7 @@ static u8 sFontHeader[4]; // PORT: see Font_LoadAnkTables
 static struct FontHeightRecord sFontRecords[6];
 static void *sFontArchive;
 // PORT: the item groups (a host struct FontItemGroup array) the N64 kept at 0x50 of the font state: a host pointer
-// would overlap the colour stack at 0x54
+// would overlap the color stack at 0x54
 static struct FontItemGroup *sFontItemGroups;
 #define FONT_BITMAP_OFFSET ((u16)((sFontHeader[2] << 8) | sFontHeader[3])) // PORT: was D_80126F5A (big-endian u16)
 
@@ -145,7 +145,7 @@ s32 Font_SelectLoadedFont(u8 *state, s32 mode, s32 font) {
 }
 
 // PORT: the opacity text is drawn at (Port_TextSetOpacity), for the port's enhancement windows that fade their text
-// in and out with them. The colour stacks keep the colours the game set; only what reaches the RDP is scaled.
+// in and out with them. The color stacks keep the colors the game set; only what reaches the RDP is scaled.
 extern u8 *D_80126F50;
 static u8 sPortTextOpacity = 255;
 
@@ -164,7 +164,7 @@ void Port_TextSetOpacity(u8 opacity) {
     if (state == NULL) {
         return;
     }
-    // redraw the current colours at the new opacity
+    // redraw the current colors at the new opacity
     color = state + 0x54 + (state[0x7C] << 2);
     gDPPipeSync(D_800D0510++);
     gDPSetEnvColor(D_800D0510++, color[0], color[1], color[2], Port_TextAlpha(color[3]));
@@ -1420,6 +1420,11 @@ static u32 Port_TextCodepoint(s32 character, const u8 **cursor) {
     return 0;
 }
 
+// PORT: the horizontal scale of the string being drawn (Port_MoveNameScale, 1024 = 1), and the quarters of a pixel the
+// pen is past x while it is not 1
+static s32 sPortTextScale = 1024;
+static s32 sPortTextQuarters;
+
 // PORT: Font_DrawGlyph for code point `cp` in the Unicode glyphs, as tall as the current font's cells; the pen moves by
 // the glyph's own width (and the gap Font_DrawString takes off after every character is given back). A code point
 // neither font has: the game font's own glyph for `character` (a byte of Latin-1), else '?'.
@@ -1457,13 +1462,22 @@ static s32 Port_TextDrawGlyph(u8 *state, s32 x, s32 y, u32 cp, s32 character, s3
                                 G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK,
                                 G_TX_NOLOD, G_TX_NOLOD);
         }
-        if (state[0x7A] & 4) {
+        if (sPortTextScale != 1024) {
+            const s32 left = (x << 2) + sPortTextQuarters;
+            gSPPortTextureRectangle(D_800D0510++, left, y << 2, left + drawWidth * sPortTextScale / 256,
+                                    (y + height) << 2, G_TX_RENDERTILE, 0, 0, 0x400 * 1024 / sPortTextScale, 0x400);
+        } else if (state[0x7A] & 4) {
             GfxRect_DrawTextured(x, y, drawWidth, height, 0, 0, 0x400, 0x400, 0);
         } else {
             // PORT: wide while gPortWide2DMargin is set (7A50.h)
             gSPPortTextureRectangle(D_800D0510++, x << 2, y << 2, (x + drawWidth) << 2, (y + height) << 2,
                                 G_TX_RENDERTILE, 0, 0, 0x400, 0x400);
         }
+    }
+    if (sPortTextScale != 1024) {
+        const s32 quarters = sPortTextQuarters + advance * sPortTextScale / 256;
+        sPortTextQuarters = quarters & 3;
+        advance = quarters >> 2;
     }
     if (D_80126F58[0] == 0) {
         // the Japanese ROM's text with kanji: a full-width character keeps the pen step of the game's own kana, so
@@ -1490,6 +1504,8 @@ s32 Font_DrawString(u8 *state, s32 x, s32 y, const char *text, s32 draw) {
     x--;
     metrics.start = x;
     cursor = (const u8 *)text;
+    sPortTextScale = Port_MoveNameScale(text); // PORT: a long Portuguese move name is drawn narrower
+    sPortTextQuarters = 0;
     while ((character = *cursor++) != 0) {
         switch (character) {
         case 10:

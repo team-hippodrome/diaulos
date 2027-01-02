@@ -25,7 +25,7 @@
  * D_8F803470 storage is 126 bytes, and D_8F8034CC points into it, so 22 of the 23 records read and wrote past the block, and
  * the one it holds is big-endian ROM data read as host u16s (the draw handed a garbage pointer to Font_DrawString). Host-order copy
  * of ROM 0x36C58C..0x36C89A; the rest of each 0x22-byte record (the label's tail) is unused. */
-typedef struct { u16 h[6]; u8 nav[4]; char label[18]; } F77Field; // nav: the up/down/left/right neighbours, read as bytes 12..15
+typedef struct { u16 h[6]; u8 nav[4]; char label[18]; } F77Field; // nav: the up/down/left/right neighbors, read as bytes 12..15
 static F77Field sF77Fields[23] = {
     { { 0, 390, 70, 0, 0, 0 }, { 13, 3, 2, 1 }, "EXIT" },
     { { 1, 190, 70, 0, 10, 8 }, { 13, 3, 0, 2 }, "LOAD" },

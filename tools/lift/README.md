@@ -13,7 +13,7 @@ python3 tools/lift/check_storage.py            # exits 1 when an OVERFLOW or N64
 The generator sizes the host storage of every ROM symbol from the gap to the next symbol of the decomp's link map. A
 label the map puts inside an array (D_800D27C6 inside D_800D27C0), or an element that is bigger on the host than on the
 N64 (pointers), makes `extern T NAME[];` get too little storage, and the elements the code reaches past it overwrite the
-neighbouring globals (PRs 260 and 261 found two of these through crashes). The checker reads the storage sizes from
+neighboring globals (PRs 260 and 261 found two of these through crashes). The checker reads the storage sizes from
 `lift_data.c` / `lift_aliases.ld`, parses the game and port sources with libclang, bounds every subscript, member access,
 pointer addition and memset/memcpy by constants, `%`, `&`, shifts, casts and enclosing loops, and reports:
 

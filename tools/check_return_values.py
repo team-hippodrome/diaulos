@@ -145,7 +145,7 @@ def collect_refs(node, out, cast=None):
         collect_refs(c, out)
 
 
-def analyse(src):
+def analyze(src):
     cmd = [os.environ.get("CLANG", "clang"), "-fsyntax-only", *FLAGS, "-Wno-everything", "-Wreturn-type",
            "-Xclang", "-ast-dump=json", src]
     proc = subprocess.run(cmd, cwd=ROOT, capture_output=True)
@@ -205,7 +205,7 @@ def main():
         sys.exit("libultraship submodule missing: git submodule update --init libultraship")
     files = args.files or sources()
     with multiprocessing.Pool(args.jobs) as pool:
-        results = pool.map(analyse, files)
+        results = pool.map(analyze, files)
     alias = aliases()
     canon = lambda n: alias.get(n, n)
     broken = [r for r in results if r["errors"]]

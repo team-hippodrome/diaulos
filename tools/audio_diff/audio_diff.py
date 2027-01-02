@@ -155,7 +155,7 @@ def stft_power(x, rate):
     return p, nfft
 
 
-def analyse(x, rate):
+def analyze(x, rate):
     """x mono float -> dict of features"""
     p, nfft = stft_power(x, rate)
     m, freqs = band_matrix(rate, nfft)
@@ -378,7 +378,7 @@ def main():
         pseg = pm[max(0, ps): max(0, ps) + int((a1 - a0) * prate / ARES_RATE)]
         if len(pseg) == 0:
             pseg = np.zeros(int((a1 - a0) * prate / ARES_RATE), np.float32)
-        fp, fa = analyse(pseg, prate), analyse(aseg, ARES_RATE)
+        fp, fa = analyze(pseg, prate), analyze(aseg, ARES_RATE)
         n = min(fp["bands"].shape[0], fa["bands"].shape[0])
         lt_p, lt_a = 10 * np.log10(fp["bands"].mean(axis=0) + 1e-12), 10 * np.log10(fa["bands"].mean(axis=0) + 1e-12)
         r = dict(label=lab, ares_from=af0, ares_to=af1, offset_ms=(ps - p0) * 1000.0 / prate,

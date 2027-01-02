@@ -15,7 +15,7 @@ void func_87F00944(UiImageNode *arg0, unk_func_87F01110_color c1, unk_func_87F01
 
 s32 func_87F01DA0(s32 arg0, void *arg1) {
     s32 flag;
-    unk_func_87F01110_color c1; // PORT: the callee's byte-order colour (was Color_RGBA8_u32, whose bytes it read reversed)
+    unk_func_87F01110_color c1; // PORT: the callee's byte-order color (was Color_RGBA8_u32, whose bytes it read reversed)
     unk_func_87F01110_color c2;
     // FAKE: unused locals that widen the frame to 0x30 so c1, c2 and the callee's
     // color home slots land at 0x24/0x28; without them the object differs in its

@@ -230,7 +230,7 @@ typedef struct MinigameScorePanels {
 
 /* PORT: the eight rule icons of fragment63_315A90 (main menu N64 +0x628), as host structs; N64 offsets given. */
 typedef struct MinigameRuleIcon {
-    /* 0x00 */ s32 kind;          // 0-7: which icon (4-7 flash in the player colours)
+    /* 0x00 */ s32 kind;          // 0-7: which icon (4-7 flash in the player colors)
     /* 0x04 */ void *texture;     // ResourceManager_GetTexture
     /* 0x08 */ Gfx *displayList;  // func_87F08E3C(texture)
     /* 0x0C */ u8 motion[0x88];   // func_87F0B1A4's record; its word at 0x84 (icon 0x90) is nonzero while moving
@@ -289,12 +289,12 @@ typedef struct MinigamePickerMotion {
     /* 0x88 */ struct MinigameCountPicker *owner;
 } MinigamePickerMotion;
 typedef struct MinigameCountPicker {
-    /* 0x00 */ s32 phase;     // 0 opening, 1 choosing, 2 confirmed, 3 cancelled
+    /* 0x00 */ s32 phase;     // 0 opening, 1 choosing, 2 confirmed, 3 canceled
     /* 0x04 */ s32 hideArrows;
     /* 0x08 */ s32 *value;
     /* 0x0C */ s32 min;
     /* 0x10 */ s32 max;
-    /* 0x14 */ f32 scroll;    // eases towards *value * 32
+    /* 0x14 */ f32 scroll;    // eases toward *value * 32
     /* 0x18 */ void *geo;     // process_geo_layout(D_87E1A200)
     /* 0x1C */ MinigameRenderPool panel;
     /* 0x34 */ MinigamePickerMotion *motion;
@@ -381,7 +381,7 @@ typedef struct MinigameRulesFlow {
 /* PORT: the who-goes-first die (func_87E179F4; main +0x7BC, D_87E1EC88), as host structs. N64 offsets are given.
  * The die's physics block runs at main +0xB04 (die +0x348). */
 typedef struct MinigameDiePhysics {
-    /* 0x000 */ f32 matrix[16];     // orientation rows (x, y, z) and centre, copied to the model (MtxF)
+    /* 0x000 */ f32 matrix[16];     // orientation rows (x, y, z) and center, copied to the model (MtxF)
     /* 0x040 */ f32 points[8][6];   // the eight corners: position, velocity
     /* 0x100 */ f32 speed;
     /* 0x104 */ void *geo;          // process_geo_layout(D_87E1B310)

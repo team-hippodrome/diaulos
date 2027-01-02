@@ -13,9 +13,9 @@
 #include "4420.h"
 #include "controller.h"
 
-/* PORT: the three button records (kind, x, y, ..., four neighbour bytes, label) at D_8F901534. The lifted D_8F901530 storage is
+/* PORT: the three button records (kind, x, y, ..., four neighbor bytes, label) at D_8F901534. The lifted D_8F901530 storage is
  * 38 bytes, so the table overran it and was big-endian ROM data read as host u16s; the editor drew from garbage and crashed the
- * renderer. Host-order copy of ROM 0x36F2C4.. (the neighbour bytes stay bytes). */
+ * renderer. Host-order copy of ROM 0x36F2C4.. (the neighbor bytes stay bytes). */
 typedef struct { u16 h[6]; u8 nav[4]; char label[18]; } F78Field;
 static F78Field sF78Fields[4] = {
     { { 0, 380, 50, 0, 0, 0 }, { 0, 0, 2, 1 }, "Exit" },

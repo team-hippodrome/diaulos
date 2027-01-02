@@ -21,8 +21,8 @@
 // - the run budget is in lines (154 per Game Boy frame, times the speed: 1x, 2x, 4x);
 // - Super Game Boy packets set the context flags the C reads: unk_540E (MASK_EN), unk_540D (the mask in effect, a
 //   frame late, 4 frames after a cancel: unk_5D53), unk_540F / unk_5410 (a border arrived: CHR_TRN / PCT_TRN, then
-//   the mask cancelled), unk_5D72 (MLT_REQ off), and unk_5491 = 7 (a Game Boy Color game that booted in Super Game
-//   Boy mode for its border cancelled the mask: the tower restarts it in colour);
+//   the mask canceled), unk_5D72 (MLT_REQ off), and unk_5491 = 7 (a Game Boy Color game that booted in Super Game
+//   Boy mode for its border canceled the mask: the tower restarts it in color);
 // - unk_5491 & 1 runs the Super Game Boy (DMG CPU and LCD), else the Game Boy Color;
 // - with no cartridge features yet (unk_539C == 0) the core runs the tower's own boot program (D_81511D00 /
 //   D_81511E50: the boot logo while the cartridge loads).
@@ -101,7 +101,7 @@ static struct {
     u32 soundCycles; // machine cycles since the run started (time stamp for the tower's sound)
     int trnCmd, trnFrames;
     u8 trnArg;
-    int initialised;
+    int initialized;
 } G;
 
 static GbEmuContext* gEmu;
@@ -611,7 +611,7 @@ static void SgbTransfer(int cmd, u8 arg) {
             SgbVramTransfer(trn, 4096);
             memcpy(emu->sgbBorderChr + (arg & 1) * 0x1000, trn, 0x1000);
             break;
-        case 0x14: // PCT_TRN: the map (32x28 entries), then 4 palettes of 16 colours
+        case 0x14: // PCT_TRN: the map (32x28 entries), then 4 palettes of 16 colors
             SgbVramTransfer(trn, 4096);
             memcpy(emu->sgbBorderMap, trn, sizeof(emu->sgbBorderMap));
             memcpy(emu->sgbBorderPalettes, trn + 0x800, sizeof(emu->sgbBorderPalettes));
@@ -625,7 +625,7 @@ static void SgbTransfer(int cmd, u8 arg) {
 }
 
 // A mask cancel (MASK_EN 0, or PAL_SET / ATTR_SET with bit 6): the mask goes off 4 frames later (unk_5D53). A Game
-// Boy Color game that booted in Super Game Boy mode for its border (unk_5491 == 3) is then restarted in colour by the
+// Boy Color game that booted in Super Game Boy mode for its border (unk_5491 == 3) is then restarted in color by the
 // tower (unk_5491 = 7).
 static void SgbCancelMask(void) {
     G.sgbMask = 0;
@@ -825,7 +825,7 @@ static void RenderLine(int ly) {
     }
 }
 
-// Game Boy Color line: tile attributes from VRAM bank 1 (palette, bank, flips, BG priority), colour palettes, sprites
+// Game Boy Color line: tile attributes from VRAM bank 1 (palette, bank, flips, BG priority), color palettes, sprites
 // by OAM order. LCDC bit 0 only takes the BG/window's priority away.
 static u16 PalColor(const u8* pal, int p, int ci) {
     return (u16)((pal[p * 8 + ci * 2] | (pal[p * 8 + ci * 2 + 1] << 8)) & 0x7FFF);
@@ -1317,7 +1317,7 @@ static u16 Be16(const u8* p) {
 }
 
 static void Reset(GbEmuContext* emu) {
-    if (G.initialised && gEmu == emu && G.trnFrames) {
+    if (G.initialized && gEmu == emu && G.trnFrames) {
         SgbTransfer(G.trnCmd, G.trnArg); // a border transfer still due: before the tower clears VRAM (unk_5491 == 7)
     }
     memset(&G, 0, sizeof(G));
@@ -1382,7 +1382,7 @@ static void Reset(GbEmuContext* emu) {
     G.lastP1 = 0x30;
     G.sgbPlayers = 1;
     emu->sgbPlayer = 0;
-    // Game Boy Color palettes: colours 0-1 white, 2-3 black; Super Game Boy palettes: the MIPS core's default
+    // Game Boy Color palettes: colors 0-1 white, 2-3 black; Super Game Boy palettes: the MIPS core's default
     for (int i = 0; i < 64; i += 8) {
         memcpy(&G.bgPal[i], "\xFF\x7F\xFF\x7F\x00\x00\x00\x00", 8);
         memcpy(&G.objPal[i], "\xFF\x7F\xFF\x7F\x00\x00\x00\x00", 8);
@@ -1391,7 +1391,7 @@ static void Reset(GbEmuContext* emu) {
     for (int p = 0; p < 4; p++) {
         memcpy(G.sgbPal[p], defPal, sizeof(defPal));
     }
-    G.initialised = 1;
+    G.initialized = 1;
 }
 
 void func_815099E0(GbEmuContext* emu) {
@@ -1431,7 +1431,7 @@ static void FrameEnd(void) {
 
 // Runs the Game Boy for `lines` lines (154 per Game Boy frame, NTSC; 184 PAL; times the speed).
 s32 func_81509FB4(GbEmuContext* emu, s32 lines) {
-    if (!G.initialised || gEmu != emu) {
+    if (!G.initialized || gEmu != emu) {
         Reset(emu);
     }
     u16 held = emu->unk_53FE;
@@ -1479,7 +1479,7 @@ s32 func_81509FB4(GbEmuContext* emu, s32 lines) {
 }
 
 // Renders the Super Game Boy border (tiles 0xDF90, map 0xFF90, palettes 0x10790) into a tower frame image: 256
-// RGBA5551 palette entries (N64 byte order), then 256x224 colour indices. Index pal * 16 + colour; colour 0 of each
+// RGBA5551 palette entries (N64 byte order), then 256x224 color indices. Index pal * 16 + color; color 0 of each
 // palette is the Super Game Boy backdrop.
 static u16 Rgba5551(u16 bgr) {
     u16 r = bgr & 31, g = (bgr >> 5) & 31, b = (bgr >> 10) & 31;
@@ -1549,7 +1549,7 @@ void Port_GbPresent(GbEmuContext* emu, OSTask_t* task) {
     // palettes (all 0xFF), the screen is white
     int white = emu->unk_5491 == 3;
 
-    if (fb == NULL || !G.initialised) {
+    if (fb == NULL || !G.initialized) {
         return;
     }
     for (int y = 0; y < 224; y++) {

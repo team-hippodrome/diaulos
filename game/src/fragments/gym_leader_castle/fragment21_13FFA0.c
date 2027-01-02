@@ -15,7 +15,7 @@ s32 func_82500020(s32 arg0, UiNode *arg1) {
     return 0;
 }
 
-// 'bg_c': the colour holder func_82502120 fades with the cursor.
+// 'bg_c': the color holder func_82502120 fades with the cursor.
 s32 func_82500064(s32 arg0, UiNode *arg1) { switch (arg0) { case 0: gCastle.bgColorNode = arg1; break; case 1: break; default: break; } return 0; }
 
 // 'yaji': pulses the image's prim and env alpha.
@@ -178,7 +178,7 @@ f32 func_825003DC(u32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 *arg5) {
 /* mkdraft:func_825004A4 begin */
 // PORT: Texture_Draw is declared in port_types.h
 
-// Four-byte colour word read as r, g, b, a by the G_SETENVCOLOR / G_SETPRIMCOLOR
+// Four-byte color word read as r, g, b, a by the G_SETENVCOLOR / G_SETPRIMCOLOR
 // packing macros. func_82500EF4, declared further down this file, gives the same
 // layout the name Color_RGBA8; the two typedefs can be merged once this
 // function sits next to that declaration.

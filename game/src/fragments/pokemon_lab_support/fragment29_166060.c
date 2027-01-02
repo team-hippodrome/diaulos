@@ -116,7 +116,7 @@ Color_88000510 *func_88000510(Color_88000510 *dest, s8 arg0) {
     return dest;
 }
 
-// Lab header bar colour per Game Boy cart (ROM 0x16C03C): Red ff aa 96, Green 5a dc 8c, Blue 78 be ff, Yellow ff ff 6e,
+// Lab header bar color per Game Boy cart (ROM 0x16C03C): Red ff aa 96, Green 5a dc 8c, Blue 78 be ff, Yellow ff ff 6e,
 // Gold ff ff aa, Silver e6 ff f0, Crystal/other d2 ff ff. PORT: sized; the map label D_88006008 inside the table cut
 // the lifted copy to 4 entries, so Gold, Silver and Crystal read past it (black bar).
 extern Color_88000510 D_88005FFC[7];

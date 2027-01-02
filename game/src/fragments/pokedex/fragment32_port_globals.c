@@ -2,7 +2,7 @@
 
 // PORT: the Pokédex's asset pointers (ResourceManager_GetTexture results stored by func_883051E4). On the N64 each is a 4-byte slot
 // and the lifter gave them one block with the data after them (D_88308968), so host pointers overlapped their
-// neighbours; they are C-owned here with their host types.
+// neighbors; they are C-owned here with their host types.
 u8 *D_8830893C;
 u8 *D_88308940;
 u8 *D_88308948[5];

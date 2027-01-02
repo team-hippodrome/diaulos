@@ -22,7 +22,7 @@ void *func_87F0A61C(void) {
     return result;
 }
 
-// PORT: an image node by field (were N64 offsets); the colours are RGBA words (0xRRGGBBAA), stored as the N64's
+// PORT: an image node by field (were N64 offsets); the colors are RGBA words (0xRRGGBBAA), stored as the N64's
 // big-endian word stores lay them out
 void func_87F0A66C(u8 *arg0, u32 *arg1, u32 *arg2) {
     UiImageNode *node = (UiImageNode *)arg0;

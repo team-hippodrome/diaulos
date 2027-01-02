@@ -376,9 +376,9 @@ void Thread5_CreateThread(void) {
 }
 
 // PORT: the one-line frame buffer shown with osViRepeatLine between scenes is presented by the port as RDRAM, i.e.
-// RGBA5551 in N64 byte order (os_devices.cpp PresentCpuFrame): store the colour swapped, and swap it back when read
+// RGBA5551 in N64 byte order (os_devices.cpp PresentCpuFrame): store the color swapped, and swap it back when read
 // (stadion / Plethron stadion_bugfix_ref notes-vi-blank-line-n64-byte-order; host order turned black 0x0001 dark
-// green there). Black 0x0001 and white 0xFFFF happened to work; the reset fade's in-between colours did not.
+// green there). Black 0x0001 and white 0xFFFF happened to work; the reset fade's in-between colors did not.
 void Display_ClearFramebufferLine(u16 color) { s32 width = 640; u16 *buf = (u16 *)DW.fb->unk8; while (width-- > 0) { *buf++ = (u16)((color << 8) | (color >> 8)); } osWritebackDCache(DW.fb->unk8, 0x500); }
 
 

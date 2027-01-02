@@ -29,7 +29,7 @@ typedef char Fragment80DamageContextSizeCheck[sizeof(Fragment80DamageContextFlat
 void MoveDamage_LoadStats_fragment80(void *arg0) {
     Fragment80DamageContextFlat *ctx = arg0;
     if (ctx->power != 0) {
-        if (PortRule_MoveIsPhysical(ctx->type < 20, ctx->move)) { // PORT: rule: physical or special
+        if (PortRule_MoveIsPhysical(ctx->type, ctx->move)) { // PORT: rule: physical or special, was ctx->type < 20
             ctx->attack = *(u16 *)(ctx->attacker + 0x2A);
             ctx->defense = *(u16 *)(ctx->defender + 0x2C);
             if (ctx->attacker[1] == 118 && (ctx->attacker[0] == 104 || ctx->attacker[0] == 105)) {
@@ -149,7 +149,7 @@ void func_84201620(unk_func_84201620* arg0) {
     }
 }
 
-void func_8420168C(void *arg0) { Fragment80DamageContext *context = arg0; context->move.power = PortRule_PowerAgainst(context->move.power, context->move.move_id, context->defender[0]); /* PORT: rule: Low Kick goes by weight */ MoveDamage_ApplyPowerEffect_fragment80(arg0); MoveDamage_ApplyEffect_fragment80(arg0); func_84201620(arg0); }
+void func_8420168C(void *arg0) { Fragment80DamageContext *context = arg0; context->move.power = PortRule_PowerAgainst(context->move.power, context->move.move_id, context->defender[0]); /* PORT: rule: Low Kick goes by weight */ context->move.type = PortRule_MoveTypeOf(context->attacker[0], context->move.move_id); /* PORT: rule: Pixilate */ MoveDamage_ApplyPowerEffect_fragment80(arg0); MoveDamage_ApplyEffect_fragment80(arg0); func_84201620(arg0); }
 
 // unk_func_842016BC (the move record) is in fragment80.h.
 

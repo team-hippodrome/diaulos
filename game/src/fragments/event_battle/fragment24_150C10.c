@@ -1095,7 +1095,7 @@ void func_82B02F78(u8 *arg0) {
             }
             gSPDisplayList(D_800D0510++, D_80094E38);
             gDPSetRenderMode(D_800D0510++, 0x0F0A4000, 0);
-            /* env colour = RGBA(arg0[0x4C], arg0[0x4D], arg0[0x4E], 255) */
+            /* env color = RGBA(arg0[0x4C], arg0[0x4D], arg0[0x4E], 255) */
             gDPSetColor(D_800D0510++, G_SETENVCOLOR,
                         _SHIFTL(arg0[0x4D], 16, 8) | _SHIFTL(arg0[0x4E], 8, 8) |
                             _SHIFTL(arg0[0x4C], 24, 8) | _SHIFTL(0xFF, 0, 8));
@@ -1304,7 +1304,7 @@ void func_82B03978(u8 *arg0) {
     step = 0x24;
     arrow = ResourceManager_GetTexture(0xF6, 0);
     func_82B0284C(arg0, (u8 *)coords);
-    // PORT: dropped a FAKE read of D_82B08648[i] with i uninitialised (reads anywhere on the host)
+    // PORT: dropped a FAKE read of D_82B08648[i] with i uninitialized (reads anywhere on the host)
     gSPDisplayList(D_800D0510++, D_80094E38);
     for (i = 0; i < 4; i++) {
         off = 0;
@@ -1890,7 +1890,7 @@ s32 func_82B05654(void *arg0, u32 arg1, s16 arg2, u8 *arg3, s32 arg4, s32 arg5) 
     s32 i;
     // Taking arg2's address keeps it in its stack home (retail reads it with lh 0x3A(sp)).
     s16 *cnt = &arg2;
-    // Initialised here, before _bzero, which is what puts ok in s0 like retail.
+    // Initialized here, before _bzero, which is what puts ok in s0 like retail.
     s32 ok = TRUE;
     u8 *buf = D_82B12450; // the 0xFF8-byte state block; 0x20 holds the row count
 
@@ -3082,7 +3082,7 @@ extern s32 func_81700B58(s32);
 // Draws the panel labels of the active menu screen. When bit 0 of the mode word at
 // D_82B12450+4 is set: switch to fullscreen when func_82B00F68("FULL") reports the
 // fullscreen text, otherwise draw a strip per controller port (func_81700B2C returns
-// the strip width, func_81700B58 whether it is centred) and clear the screen. Then walk
+// the strip width, func_81700B58 whether it is centered) and clear the screen. Then walk
 // the 20 panel entries at D_82B12450+0x258 (stride 0x70, ending at D_82B12D10) and
 // position the label sprite of each entry that is present (entry[0] != 0 and the
 // halfword at entry+6 != 0). The label id comes from entry[0]; entries of type 1 and 9

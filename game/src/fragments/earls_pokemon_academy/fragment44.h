@@ -106,7 +106,7 @@ struct unk_D_8AF27E30 {
     /* 0x00 */ u8 index; // 1-based; the rest of the word is zero
     /* 0x01 */ u8 pad01[3];
     /* 0x04 */ s32 key;  // id of the record's node on the lesson page
-    /* 0x08 */ s32 unk_08; // the keys of the neighbouring records (0 for none)
+    /* 0x08 */ s32 unk_08; // the keys of the neighboring records (0 for none)
     /* 0x0C */ s32 unk_0C;
     /* 0x10 */ s32 unk_10;
     /* 0x14 */ s32 unk_14; // id of a node on the map page

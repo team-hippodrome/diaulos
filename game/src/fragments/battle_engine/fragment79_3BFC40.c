@@ -7,6 +7,7 @@
 #include "641E0.h"
 #include "enhancements/enhancements.h" // PORT: Sleep Clause ignores Rest (sleep_clause.c)
 #include "moves.h"
+#include "rules/port_rules.h" // PORT: the battle rules (src/port/rules)
 
 extern MoveStatRecord *BattleCom_GetMonTrackedRecord(u8 arg0, u8 arg1); // PORT: as defined in fragment79_3C50B0.c
 extern s32 BattleCom_HasMonTrackedFlag(u8, u8, s32);
@@ -84,7 +85,7 @@ void BattlePlan_ScoreBurn(void *plan, u8 side, u8 move, u8 chance) {
     base = (uintptr_t)plan + 4;
     other = BattleCom_GetSimSideState((1 - (u32)side) & 0xFF);
     own = BattleCom_GetSimActiveMon(side);
-    move_type = Move_GetType(move);
+    move_type = PortRule_MoveTypeOf(BattleCom_GetSimActiveMon(side)->species, move); // PORT: rule: Pixilate, was Move_GetType(move)
     table = BattleCom_GetTrainerProfile(side);
     amount = table[14] * BattleCom_GetMajorStatusWeight() * chance / 255;
     if (*(u16 *)(other + 46) != 0) {
@@ -118,7 +119,7 @@ void BattlePlan_ScoreFreeze(Frag79Entry *plan, u8 side, u8 move, u8 chance) {
     base = &plan->eval;
     other_side = (1 - (u32)side) & 0xFF;
     other = BattleCom_GetSimSideState(other_side);
-    move_type = Move_GetType(move);
+    move_type = PortRule_MoveTypeOf(BattleCom_GetSimActiveMon(side)->species, move); // PORT: rule: Pixilate, was Move_GetType(move)
     if (other->mon.statusCondition != 0) return;
     if ((other->unk_03 & 4) != 0) return;
     if ((other->mon.subStatus4 & SUBSTATUS4_SUBSTITUTE) != 0) return;
@@ -143,7 +144,7 @@ void BattlePlan_ScoreParalysis(void *plan, u8 side, u8 move, u8 chance)  {
     u8 amount;
     base = (uintptr_t)plan + 4;
     other = BattleCom_GetSimSideState((1 - (u32)side) & 0xFF);
-    move_type = Move_GetType(move);
+    move_type = PortRule_MoveTypeOf(BattleCom_GetSimActiveMon(side)->species, move); // PORT: rule: Pixilate, was Move_GetType(move)
     if (other->mon.statusCondition != 0) return;
     if ((other->unk_03 & 4) != 0) return;
     if ((other->mon.subStatus4 & SUBSTATUS4_SUBSTITUTE) != 0) return;
@@ -221,7 +222,7 @@ void BattlePlan_ScoreStatReduction(u8 *plan, u8 side, u8 move, u8 chance, u8 sta
     if (other->statStages[stage] < 2) return;
     if (stage < 5 && (&other->modifiedAttack)[stage] < 2) return;
     if (Move_GetPower(move) > 0) {
-        move_type = Move_GetType(move);
+        move_type = PortRule_MoveTypeOf(own->species, move); // PORT: rule: Pixilate, was Move_GetType(move)
         if (BattleCom_GetSimTypeEffectiveness(other, move_type) == 0) return;
     }
     header->unk08[side] = chance;
@@ -940,7 +941,7 @@ s32 BattlePlan_HasOnlyNormalOrFightingMoves(unk_func_84154C10 *state) {
         if (state->moves[i] == 0) {
             break;
         }
-        type = Move_GetType(state->moves[i]);
+        type = PortRule_MoveTypeOf(state->species, state->moves[i]); // PORT: rule: Pixilate, was Move_GetType(state->moves[i])
         //!bug The retail code tests the power getter address instead of calling it.
         if (type != 0 && type != 1 && Move_GetPower != NULL) {
             return 0;

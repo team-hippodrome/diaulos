@@ -26,7 +26,7 @@ A batch holds up to four moves; a move that would upset the turns after it (char
 fainting the user, locking it into a move, ending the battle) goes last in its batch (SOLO below), and a charging
 move gets a second capture for its attack.
 
-Output: <out dir>/<batch>/ (tools/screen_diff/run.py run dirs, pictures labelled <id>_<NAME>_<frame>), and
+Output: <out dir>/<batch>/ (tools/screen_diff/run.py run dirs, pictures labeled <id>_<NAME>_<frame>), and
 <out dir>/report/ from tools/screen_diff/compare.py: report.md ranks every picture worst first, and
 cmp/<batch>__<label>.png shows port | ares | difference. A move whose sync point timed out (see each batch's
 run.log, "sync points reached") did not play: e.g. it failed in the game ("But it failed!"), which is not a port bug
@@ -42,7 +42,7 @@ PREFIX_ROUTE = os.path.join(SCREEN_DIFF, "routes", "free_battle.route")
 
 STEP, LENGTH = 15, 540  # a picture every STEP frames from the move's start ("X used Y!"), for LENGTH frames
 WINDOW = (2, 14)        # contiguous reference coverage between STEP-spaced checkpoints, including lag frames
-ARES_DELAY = 4          # the window's centre: ares shows a moment 3-4 frames after the port, plus a game frame per
+ARES_DELAY = 4          # the window's center: ares shows a moment 3-4 frames after the port, plus a game frame per
                         # battle load the port finishes sooner (run.py @ares_delay)
 SPLASH = 150
 C_BUTTONS = ("CU", "CR", "CD", "CL")  # move slots 1-4

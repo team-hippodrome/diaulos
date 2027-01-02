@@ -13,7 +13,7 @@ extern s32 D_8008FA78;   // gAudioContextInitialized
 // PORT: D_800871D0 is the s32 blackout flag right after the audio microcode data (dp_intro.c Display_EnableBlackout);
 // only its address is used here, as the data's end. Declared u64[] it was lifted as one byte-swapped 8-byte word that
 // took D_800871D4's bytes, so the flag read non-zero and every blank screen between scenes was black instead of the
-// scene's clear colour (white when the menus fade out to white).
+// scene's clear color (white when the menus fade out to white).
 extern s32 D_800871D0;
 
 // File data between AudioLoad_ScriptLoad's and AudioThread_ProcessCmds's statics (rom.yaml .data window).

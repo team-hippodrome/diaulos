@@ -7,7 +7,7 @@
 // 0x12 ENVSETUP1, 0x13 ENVMIXER, 0x14 LOADBUFF, 0x15 SAVEBUFF, 0x16 ENVSETUP2, 0x17 S8DEC. Opcode 0 is a no-op, which
 // is what Stadium 2's version of MM's AudioSynth_UnkCmd19 emits.
 //
-// DMEM is modelled byte for byte in N64 byte order, and command DMEM addresses are absolute. Commands that carry a
+// DMEM is modeled byte for byte in N64 byte order, and command DMEM addresses are absolute. Commands that carry a
 // DRAM address got the full host pointer recorded beside them when the list was built (Port_AcmdAddr): the 32-bit
 // command word cannot hold one. That record also says how the data is stored: PORT_ACMD_BE for data in N64 byte
 // order (sample data, codebooks and loop predictor states from the ROM), PORT_ACMD_NATIVE for host-order 16-bit

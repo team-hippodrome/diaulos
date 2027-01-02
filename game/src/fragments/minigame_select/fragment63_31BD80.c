@@ -88,7 +88,7 @@ void func_87E18504(void) {
     func_87F0B4AC(row->motion, &slot->model.unk_024.x, &slot->model.unk_030.x, &slot->model.unk_01E.x);
 }
 
-// In mode 5, draws a row: a gray environment colour from the slot colour's red, segment 15 = the panel image.
+// In mode 5, draws a row: a gray environment color from the slot color's red, segment 15 = the panel image.
 void func_87E18738(s32 arg0, s32 arg1) {
     S1_unk_D_86002F58_004_000 *obj;
     MinigameRenderData *data;

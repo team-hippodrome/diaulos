@@ -1,7 +1,11 @@
 # Nightly: builds main every night (03:00 UTC) when it has new commits since the last nightly, and publishes the result
 # as the rolling "nightly" prerelease (files replaced each time; the tag moves to the built commit). Does not touch the
 # "latest" tag or the newest-release marker, which stay with release.yml. Run it by hand from the Actions tab to force a
-# build. Builds only: no game data, running needs the user's own ROM.
+# build.
+# GitHub sometimes has no free macOS machine and cancels that job after 15 minutes. The nightly is then published with
+# Windows and Linux only and its notes say so (the run still shows as failed). "Re-run failed jobs" on that run adds the
+# macOS build, and the next night builds again even without new commits. Releases (release.yml) need every platform.
+# Builds only: no game data, running needs the user's own ROM.
 name: Nightly
 
 on:
@@ -30,8 +34,13 @@ jobs:
         run: |
           echo "date=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
           LAST=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/nightly" --jq .object.sha 2>/dev/null || true)
+          MAC=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/nightly" --jq '.assets[].name' 2>/dev/null \
+            | grep -Fx diaulos-macos-arm64-nightly.zip || true)
           if [ "$EVENT" = "workflow_dispatch" ] || [ "$LAST" != "$GITHUB_SHA" ]; then
             echo "build=true" >> "$GITHUB_OUTPUT"
+          elif [ -z "$MAC" ]; then
+            echo "build=true" >> "$GITHUB_OUTPUT"
+            echo "No new commits, but the last nightly ($LAST) has no macOS build: trying again."
           else
             echo "build=false" >> "$GITHUB_OUTPUT"
             echo "No new commits since the last nightly ($LAST)."
@@ -44,15 +53,19 @@ jobs:
 
   publish:
     needs: [check, build]
+    # also when a build failed: package_release.sh stops the job unless Linux and both Windows builds are there
+    if: ${{ !cancelled() && needs.check.outputs.build == 'true' }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Font licences (hippodrome-utils/assets/font)
+      - name: Font licenses (hippodrome-utils/assets/font)
         run: git submodule update --init --depth 1 hippodrome-utils
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
       - name: Package
+        env:
+          ALLOW_MISSING_MACOS: 1
         run: bash tools/package_release.sh artifacts nightly
       - name: Publish
         env:
@@ -62,9 +75,13 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           SHORT=$(git rev-parse --short "$GITHUB_SHA")
+          NOTES="Automated build of main at $SHORT ($DATE). May be unstable: for the tested version, take the latest release. No game data included: you need your own Pokémon Stadium 2 (USA) ROM. See README.md."
+          if [ ! -f dist/diaulos-macos-arm64-nightly.zip ]; then
+            NOTES="**No macOS build this time:** it did not finish (often GitHub has no Mac free to build on). On a Mac, take the latest release or wait for the next nightly."$'\n\n'"$NOTES"
+          fi
           gh release delete nightly --cleanup-tag --yes 2>/dev/null || true
           git tag -f nightly "$GITHUB_SHA"
           git push -f origin nightly
           gh release create nightly dist/* --title "Nightly $DATE ($SHORT)" --target "$GITHUB_SHA" \
             --prerelease --latest=false \
-            --notes "Automated build of main at $SHORT ($DATE). May be unstable: for the tested version, take the latest release. No game data included: you need your own Pokémon Stadium 2 (USA) ROM. See README.md."
+            --notes "$NOTES"

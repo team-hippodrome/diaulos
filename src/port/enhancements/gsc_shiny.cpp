@@ -1,16 +1,16 @@
-// GSC shiny colours (test): Stadium 2 colours a shiny Pokémon by turning the hue of its whole model by the amount in
+// GSC shiny colors (test): Stadium 2 colors a shiny Pokémon by turning the hue of its whole model by the amount in
 // the species table (D_801270B0 +4, SpeciesTable_GetShinyColorAdjustment; Scyther -110°: green to red), so most shinies differ from Gold,
-// Silver and Crystal, whose shinies have their own two-colour palette. With this on, a shiny is recoloured from the
-// Game Boy palettes instead: each texel near one of the species' two normal GBC colours is moved the way that colour
+// Silver and Crystal, whose shinies have their own two-color palette. With this on, a shiny is recolored from the
+// Game Boy palettes instead: each texel near one of the species' two normal GBC colors is moved the way that color
 // moves to its shiny counterpart (hue turned, saturation scaled, lightness shifted), texels far from both stay.
 //
 // No Nintendo data is kept in the repository: the palettes (PokemonPalettes, 8 bytes per Pokémon: the normal pair,
 // then the shiny pair, RGB555) are read from a Gold, Silver or Crystal ROM the player already gives the port, the
 // Transfer Pak carts (PORT_GB_ROM..4) or PORT_GSC_SHINY_ROM. Without one the game's own shiny hue stays.
 //
-// The species reaches the texel functions inside the colour adjustment itself (Port_GscShinyAdjustment): hue = the
+// The species reaches the texel functions inside the color adjustment itself (Port_GscShinyAdjustment): hue = the
 // species, saturation step -128 (the game never uses it; its steps are small) and brightness step 'G'. So every path
-// that recolours with SpeciesTable_GetShinyColorAdjustment's value (models, icons, mini-games) takes it without further hooks.
+// that recolors with SpeciesTable_GetShinyColorAdjustment's value (models, icons, mini-games) takes it without further hooks.
 // The species whose shiny has its own textures (Clefairy, Gyarados, ...: table value -1) keep them.
 #include "gsc_shiny.h"
 #include "enhancements.h"
@@ -161,15 +161,15 @@ void Load() {
             }
         }
         if (!gHave) {
-            fprintf(stderr, "[gsc-shiny] no Gold/Silver/Crystal ROM given: the game's own shiny colours stay\n");
+            fprintf(stderr, "[gsc-shiny] no Gold/Silver/Crystal ROM given: the game's own shiny colors stay\n");
         }
         gLoaded = true;
     });
 }
 
-// How close a texel is to one palette colour: 1 on it, falling to 0 away from it. Chromatic palette colours are
-// matched by hue first (the textures are shaded, so lightness counts only loosely, enough to tell a light colour
-// from a dark one); a grey palette colour by saturation and lightness.
+// How close a texel is to one palette color: 1 on it, falling to 0 away from it. Chromatic palette colors are
+// matched by hue first (the textures are shaded, so lightness counts only loosely, enough to tell a light color
+// from a dark one); a gray palette color by saturation and lightness.
 float Closeness(const Hsl& t, const Hsl& p) {
     if (p.s < 0.2f) {
         const float ds = (t.s - p.s) / 0.35f;
@@ -178,19 +178,19 @@ float Closeness(const Hsl& t, const Hsl& p) {
     }
     const float dh = HueDelta(t.h, p.h) / 40.0f;
     const float ds = (t.s - p.s) / 0.9f;
-    const float dl = (t.l - p.l) / 0.45f; // the light colour vs the dark one, loosely
+    const float dl = (t.l - p.l) / 0.45f; // the light color vs the dark one, loosely
     return std::exp(-(dh * dh + ds * ds + dl * dl)) * Smooth(0.06f, 0.22f, t.s);
 }
 
 Hsl Move(const Hsl& t, const Hsl& n, const Hsl& s) {
     Hsl o = t;
     if (n.s < 0.2f) {
-        // a grey turned into a colour (or another grey): take the shiny hue, add its saturation
+        // a gray turned into a color (or another gray): take the shiny hue, add its saturation
         o.h = s.h;
         o.s = t.s + (s.s - n.s);
     } else {
-        // the shiny hue, keeping part of the texel's own offset from the palette colour: a full turn kept it
-        // whole, and Steelix's blue-grey (30° off its lavender) came out salmon instead of gold
+        // the shiny hue, keeping part of the texel's own offset from the palette color: a full turn kept it
+        // whole, and Steelix's blue-gray (30° off its lavender) came out salmon instead of gold
         o.h = s.h + HueDelta(n.h, t.h) * 0.4f;
         float k = s.s / n.s;
         k = k < 0.4f ? 0.4f : k > 2.5f ? 2.5f : k;

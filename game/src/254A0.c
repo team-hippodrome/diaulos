@@ -13,7 +13,7 @@ void Audio_LoadVoiceCueTable(void) {
 
 /*
  * Relocates a table whose first byte is an entry count and whose u32 offsets start at +4: each
- * offset is increased by the table base address arg0. Sets byte +1 to 1 afterwards, which marks
+ * offset is increased by the table base address arg0. Sets byte +1 to 1 afterward, which marks
  * the table as relocated.
  * Called by Audio_PlayVoiceCue (//@src/254A0.c).
  */

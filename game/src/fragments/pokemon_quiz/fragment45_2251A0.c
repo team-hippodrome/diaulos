@@ -232,10 +232,10 @@ void func_8AB005B0(void) {
     dst->image = ResourceManager_GetTexture(0x99, 1);
 }
 
-// Pulsing colour at 0x8AB16520 (pinned in datamig_bss.ld). It is defined
+// Pulsing color at 0x8AB16520 (pinned in datamig_bss.ld). It is defined
 // here so as1 shares one `lui $at` across the stores to r, g and b.
 static Fragment45Color sColor;
-// Every 30 frames the colour restarts from a new base (white, then pink,
+// Every 30 frames the color restarts from a new base (white, then pink,
 // then yellow) and drifts by a per-channel step on the frames in between.
 // The frame timer D_8AB1653C is volatile: retail reloads it after each store.
 void func_8AB00618(void) {

@@ -477,7 +477,7 @@ typedef struct {
 
 /*
  * Render state of the graph walk (//@src/39C70.c). Each word is set by the node handler named
- * here while that node's children are drawn, and cleared afterwards.
+ * here while that node's children are drawn, and cleared afterward.
  */
 extern s32 D_80094900;
 extern u16 D_80094904; // frame counter, advanced by GeoRender_AdvanceFrameCounter

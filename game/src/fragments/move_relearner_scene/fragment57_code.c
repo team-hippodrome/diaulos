@@ -158,7 +158,7 @@ void func_83300020(s32 arg0) {
             A2B0(s32, 0x20) = 0;
             alpha = D_8330AA70[0].materialAlpha;
         }
-        // PORT: by the colour's named bytes (a raw 0xA0-0xA3 store would land on the wrong channels on a little-endian host)
+        // PORT: by the color's named bytes (a raw 0xA0-0xA3 store would land on the wrong channels on a little-endian host)
         D_8330A4D0.unk_0A0.r = 0xFF;
         D_8330A4D0.unk_0A0.g = 0xFF;
         D_8330A4D0.unk_0A0.b = 0xFF;

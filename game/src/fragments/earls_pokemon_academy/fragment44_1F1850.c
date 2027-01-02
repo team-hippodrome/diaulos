@@ -147,8 +147,8 @@ entry = (struct UnkEntry8 *)((u8 *)entry + off + 2);
             case 0:
                 D_8AF2C564 = 1;
                 // FAKE: `& 0xFFFF` is a no-op on a u16, but it splits val into a second
-                // web, which is what makes uopt colour the loaded value a0 and the switch
-                // selector v1 (retail).  Without the mask the whole dispatch/tail colouring
+                // web, which is what makes uopt color the loaded value a0 and the switch
+                // selector v1 (retail).  Without the mask the whole dispatch/tail coloring
                 // flips and the asm-differ score is 300 instead of 0.
                 *(u8 *)((u8 *)&D_8AF2C560 + 2) = val & 0xFFFF;
                 D_8AF2C568 = arg1->id;

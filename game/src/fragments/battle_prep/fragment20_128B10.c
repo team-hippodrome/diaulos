@@ -1379,7 +1379,7 @@ s32 func_82603870(s32 arg0) {
 
     state = D_82615370->state;
     result = arg0;
-    // FAKE: two names for one address. The target materialises D_826153A0's
+    // FAKE: two names for one address. The target materializes D_826153A0's
     // address twice in this block (lui t7 + lw, then lui at + sw); IDO 7.1 emits
     // one lui/addiu pair when a block references a symbol twice, so the store is
     // spelled through D_82615390 + 0x10, which links to D_826153A0.

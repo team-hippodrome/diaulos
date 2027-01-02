@@ -159,6 +159,17 @@ void Port_Enh_SetComboGlyphs(int style);
 int Port_Enh_RentalNavigationEnabled(void);
 void Port_Enh_SetRentalNavigationEnabled(int on);
 
+// Level adjustment (LEVEL_ADJUSTMENT): gEnhancements.LevelAdjustment, OFF by default (PORT_LEVEL_ADJUSTMENT=0/1
+// overrides it). The team entry screen's list (fragment14) levels a cartridge's Pokémon to fit the rules, and shows a
+// panel about the one under the cursor (level_adjustment.c). `rules` NULL: none (the "Any Pokémon" cheat).
+int Port_Enh_LevelAdjustmentEnabled(void);
+void Port_Enh_SetLevelAdjustmentEnabled(int on);
+struct BattleRules;
+int32_t Port_LevelAdjust_Lists(struct BattleRules* rules, const unsigned char* mon);
+int32_t Port_LevelAdjust_Fit(struct BattleRules* rules, unsigned char* mon);
+void Port_LevelAdjust_PanelUpdate(void* tree, struct BattleRules* rules, const unsigned char* mon, int32_t from);
+void Port_LevelAdjust_PanelDraw(void* tree);
+
 // Stat Exp difficulty (STATEXP_DIFFICULTY): a Minimum and a Maximum for rental Pokémon and for the opponents'
 // (hu_se_side), each Vanilla (the default), a preset or Custom. CVars gEnhancements.StatExp.<Rental|Opponent>.<Min|Max>
 // (the mode) and .<Min|Max>Custom (the Custom value). PORT_STATEXP=<rental min>,<rental max>,<opponent min>,<opponent
@@ -189,7 +200,7 @@ typedef struct PortEnhBattleView {
     hu_side sides[2]; // 0 = the left trainer (1P), 1 = the right one
     char names[2][HU_SIDE_MAX][PORT_ENH_TEXT];
     char moves[2][HU_SIDE_MAX][HU_CARD_MOVES][PORT_ENH_TEXT];
-    uint8_t moveTypes[2][HU_SIDE_MAX][HU_CARD_MOVES]; // hu_type, for the move names' colours
+    uint8_t moveTypes[2][HU_SIDE_MAX][HU_CARD_MOVES]; // hu_type, for the move names' colors
     hu_speed_range speed[2][HU_SIDE_MAX];             // as shown: the active one's with its stage and paralysis
     char items[2][HU_SIDE_MAX][PORT_ENH_TEXT];        // the held item's name once known, "" otherwise
     int32_t viewer; // the side whose own Pokémon are known (0 against the COM), -1 if none

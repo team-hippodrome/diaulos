@@ -122,7 +122,7 @@ extern void Model_InitDisplayObject(u8 *node, s16 animation, s16 model, void *da
 // The inner switch maps the player's game-port byte (info[1]) to the savedata slot index at
 // +0x190 (Stadium 1 Trade_SetupBoxSlots, src/fragments/trade_machine/trade_machine_28ED00.c).
 // Finally each of the D_88523008 active records gets its graph node at +0x28 attached and
-// initialised through ModelRenderer_AttachDisplayObject/Model_InitDisplayObject and stamped with its loop index.
+// initialized through ModelRenderer_AttachDisplayObject/Model_InitDisplayObject and stamped with its loop index.
 //
 // Preconditions outside this snippet (already above the GLOBAL_ASM pragma in
 // fragment34_1C1BC0.c): the unk_D_885229B0 typedef + `extern unk_D_885229B0 D_885229B0[];`,

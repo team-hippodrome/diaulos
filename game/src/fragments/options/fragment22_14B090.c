@@ -30,34 +30,45 @@ extern void Announcer_SetEnabled(s32);
 
 extern u32 Port_ReadCartHalfLow(u32 offset); // src/port/os_devices.cpp
 
-// PORT: two rows of the port's: Language (the game's text: English, an AI translation or the language ROM's;
-// src/port/language_rom.cpp) and Subtitles (the announcer's, the game's ON and OFF; src/port/enhancements/subtitles.c). They are kind-2 rows 5 and 6, so the game's rows keep their
-// indices (0 SOUND, 1 VOICE, 2 RULE EDIT, 3 DELETE SAVED DATA, 4 QUIT), and are drawn third and fourth, under VOICE:
-// a row's slot on screen is Port_OptionsSlot(row). Seven rows 44 lines apart would push the dialogs that open below
-// the rows (kinds 3 and 4: NO / YES of DELETE SAVED DATA, and their message in QUIT's place) off the screen, so the
-// rows and the dialogs' rows are 38 lines apart from y 120 (the game: 44 apart from y 126), and the dialogs and
-// their messages keep their places relative to QUIT (PORT_OPTIONS_QUIT_Y; the game's QUIT is at y 302).
+// PORT: three rows of the port's: Language (the game's text: English, an AI translation or the language ROM's;
+// src/port/language_rom.cpp), Move names (Portuguese or English, only while the text is the Portuguese translation) and
+// Subtitles (the announcer's, the game's ON and OFF; src/port/enhancements/subtitles.c). They are kind-2 rows 5, 7 and
+// 6, so the game's rows keep their indices (0 SOUND, 1 VOICE, 2 RULE EDIT, 3 DELETE SAVED DATA, 4 QUIT), and are drawn
+// under VOICE: a row's slot on screen is Port_OptionsSlot(row). Seven rows 44 lines apart would push the dialogs that
+// open below the rows (kinds 3 and 4: NO / YES of DELETE SAVED DATA, and their message in QUIT's place) off the screen,
+// so the rows and the dialogs' rows are 38 lines apart from y 120 (the game: 44 apart from y 126), and the dialogs and
+// their messages keep their places relative to QUIT (PORT_OPTIONS_QUIT_Y; the game's QUIT is at y 302). With Move names
+// the rows are closer together, and QUIT stays where it is.
 #include "language_rom.h"
 #define PORT_OPTIONS_LANGUAGE_ROW 5
 #define PORT_OPTIONS_SUBTITLES_ROW 6
-#define PORT_OPTIONS_ROWS 7
+#define PORT_OPTIONS_MOVE_NAMES_ROW 7
+#define PORT_OPTIONS_ROWS 8 // Move names, the last, is not always shown
 #define PORT_OPTIONS_TOP 120
 #define PORT_OPTIONS_STEP 38
-#define PORT_OPTIONS_QUIT_Y (PORT_OPTIONS_TOP + (PORT_OPTIONS_ROWS - 1) * PORT_OPTIONS_STEP)
+#define PORT_OPTIONS_QUIT_Y (PORT_OPTIONS_TOP + 6 * PORT_OPTIONS_STEP)
 s32 Port_SubtitlesOn(void); // language_rom.cpp (gPort.Subtitles)
 void Port_SubtitlesSetOn(s32 on);
 const char *Port_SubtitlesLabel(void);
-static const s32 sPortOptionsOrder[PORT_OPTIONS_ROWS] = { 0, 1, PORT_OPTIONS_LANGUAGE_ROW, PORT_OPTIONS_SUBTITLES_ROW,
-                                                          2, 3, 4 };
+static const s32 sPortOptionsOrder[PORT_OPTIONS_ROWS] = { 0, 1, PORT_OPTIONS_LANGUAGE_ROW, PORT_OPTIONS_MOVE_NAMES_ROW,
+                                                          PORT_OPTIONS_SUBTITLES_ROW, 2, 3, 4 };
+// The rows on screen
+static s32 Port_OptionsRowCount(void) {
+    return Port_MoveNamesRowShown() ? PORT_OPTIONS_ROWS : PORT_OPTIONS_ROWS - 1;
+}
+static s32 Port_OptionsRowAt(s32 slot) {
+    if (!Port_MoveNamesRowShown() && slot >= 3) slot++; // past Move names
+    return sPortOptionsOrder[slot];
+}
 static s32 Port_OptionsSlot(s32 row) {
     s32 slot;
-    for (slot = 0; slot < PORT_OPTIONS_ROWS; slot++) {
-        if (sPortOptionsOrder[slot] == row) return slot;
+    for (slot = 0; slot < Port_OptionsRowCount(); slot++) {
+        if (Port_OptionsRowAt(slot) == row) return slot;
     }
     return 0;
 }
-static s32 Port_OptionsRowAt(s32 slot) {
-    return sPortOptionsOrder[slot];
+static s32 Port_OptionsRowY(s32 row) {
+    return PORT_OPTIONS_TOP + Port_OptionsSlot(row) * (PORT_OPTIONS_QUIT_Y - PORT_OPTIONS_TOP) / (Port_OptionsRowCount() - 1);
 }
 // PORT: the VOICE row (row 1, the announcer on or off) also picks the announcer's language when the player provided
 // European or Japanese ROMs (language_rom.h): its values are then the languages (ENGLISH, ESPAÑOL, 日本語, ...) and
@@ -146,7 +157,7 @@ void func_82700EFC(Fragment22RowEntry *entry, s32 unused) {
     entry->width = 369;
     entry->layout_position.x = 640 - entry->width;
     // PORT: the row's slot (was row_index * 44 + 126)
-    entry->layout_position.y = Port_OptionsSlot(entry->row_index) * PORT_OPTIONS_STEP + PORT_OPTIONS_TOP;
+    entry->layout_position.y = Port_OptionsRowY(entry->row_index);
     if (entry->row_index == PORT_OPTIONS_LANGUAGE_ROW) { // PORT: the Language row: its choices are the port's
         entry->position = entry->layout_position;
         entry->selection = Port_TextLanguageChoice();
@@ -157,6 +168,13 @@ void func_82700EFC(Fragment22RowEntry *entry, s32 unused) {
     if (entry->row_index == PORT_OPTIONS_SUBTITLES_ROW) { // PORT: ON, OFF (as the game's rows)
         entry->position = entry->layout_position;
         entry->selection = Port_SubtitlesOn() ? 0 : 1;
+        entry->option_count = 2;
+        entry->payload = NULL;
+        return;
+    }
+    if (entry->row_index == PORT_OPTIONS_MOVE_NAMES_ROW) { // PORT: Portuguese, English
+        entry->position = entry->layout_position;
+        entry->selection = Port_MoveNamesEnglish() ? 1 : 0;
         entry->option_count = 2;
         entry->payload = NULL;
         return;
@@ -347,7 +365,7 @@ s32 func_827013F0(Quad800548C4 *arg0, void *arg1) {
         if (entry != 0) {
             func_8270103C(entry, 1, 0);
         }
-        for (i = 0; i < PORT_OPTIONS_ROWS; i++) { // PORT: and the Language and Subtitles rows (was 5)
+        for (i = 0; i < PORT_OPTIONS_ROWS; i++) { // PORT: and the port's rows (was 5)
             entry = func_82700E38(D_82703514, 0x10);
             if (!arg0) { // FAKE: keeps arg0 live into the loop so it doesn't share i's register
             }
@@ -399,7 +417,7 @@ void func_8270160C(void *arg0) {
     void *temp_v0;
     void *temp_v0_2;
 
-    count = PORT_OPTIONS_ROWS + 1; // PORT: the title and the rows with the port's (was 6)
+    count = Port_OptionsRowCount() + 1; // PORT: the title and the rows with the port's (was 6)
     sp34 = 1;
     if (*(s16 *)((u8 *)arg0 + 0xE) >= 0) {
         if ((*(s16 *)((u8 *)arg0 + 0xE) & 3) == 0) {
@@ -497,6 +515,18 @@ s32 func_82701920(void *arg0) {
     return result;
 }
 
+// PORT: after a change of language, the rows at their places with or without Move names
+static void Port_OptionsPlaceRows(Fragment22Menu *menu) {
+    s32 row;
+    for (row = 0; row < PORT_OPTIONS_ROWS; row++) {
+        Fragment22RowEntry *entry = func_82700E70(2, row, menu->rows, 16);
+        if (entry == NULL) continue;
+        if (row == PORT_OPTIONS_MOVE_NAMES_ROW) entry->state = Port_MoveNamesRowShown() ? 2 : 0;
+        entry->layout_position.y = Port_OptionsRowY(row);
+        entry->position = entry->layout_position;
+    }
+}
+
 void func_82701978(Fragment22Menu *menu) {
     s32 save_requested;
     s32 close_requested;
@@ -520,7 +550,7 @@ void func_82701978(Fragment22Menu *menu) {
         }
     }
     if (D_80087200->buttonsRepeat & 0x400) {
-        if (Port_OptionsSlot(menu->unk_04) < PORT_OPTIONS_ROWS - 1) {
+        if (Port_OptionsSlot(menu->unk_04) < Port_OptionsRowCount() - 1) {
             menu->unk_04 = Port_OptionsRowAt(Port_OptionsSlot(menu->unk_04) + 1);
         }
     }
@@ -553,6 +583,11 @@ void func_82701978(Fragment22Menu *menu) {
             break;
         case PORT_OPTIONS_LANGUAGE_ROW: // PORT: the game's text switches at once
             Port_TextLanguageSet(choice->selection);
+            Port_OptionsPlaceRows(menu);
+            Audio_PlayCue(18);
+            break;
+        case PORT_OPTIONS_MOVE_NAMES_ROW: // PORT: the moves' names switch at once
+            Port_MoveNamesSetEnglish(choice->selection == 1);
             Audio_PlayCue(18);
             break;
         case PORT_OPTIONS_SUBTITLES_ROW: // PORT: kept at once (gPort.Subtitles)
@@ -1093,6 +1128,13 @@ void func_82702A2C(void *arg0, s32 arg1) {
         Font_SetActive(0x10, 0);
         Font_PrintfAligned(panel->position.x + 0x40, panel->position.y + 4, 0, Port_TextLanguageLabel());
         Font_PrintfAligned(panel->position.x + 0x126, panel->position.y + 4, 2, Port_TextLanguageName(panel->selection));
+        Font_EndDraw();
+        return;
+    }
+    if (panel->row_index == PORT_OPTIONS_MOVE_NAMES_ROW) { // PORT: the Move names row
+        Font_SetActive(0x10, 0);
+        Font_PrintfAligned(panel->position.x + 0x40, panel->position.y + 4, 0, Port_MoveNamesLabel());
+        Font_PrintfAligned(panel->position.x + 0x126, panel->position.y + 4, 2, Port_MoveNamesValue(panel->selection));
         Font_EndDraw();
         return;
     }

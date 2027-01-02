@@ -159,7 +159,7 @@ void func_8160551C(void);
 void func_81605908(s32 arg0, s32 arg1, s32 arg2, s32 arg3, u8 *arg4);
 void func_81605950(void);
 void func_81605CDC(s32 arg0, s32 arg1, s32 arg2, s32 arg3, u8 *arg4);
-void func_81606304(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);
+void func_81606304(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, u8 species); // PORT: species: of the Pokémon that knows the move
 void func_816068C0(s32 arg0, s32 arg1, u16 arg2, u16 arg3);
 void func_81606B5C(s32 arg0, s32 arg1, u16 arg2, u16 arg3);
 f32 func_81606E14(f32 arg0, s32 arg1);

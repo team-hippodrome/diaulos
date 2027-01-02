@@ -22,6 +22,9 @@ void Port_EnhTurnOrder(int order);
 // The engine writes "<user> used <move>!" about `side`'s Pokémon into battle record `record` (index in sBattleSnapshotQueue;
 // BattleMove_AnnounceUse), or starts record `record` afresh (move 0).
 void Port_EnhMoveAnnounced(int record, int side, int move);
+// The engine writes a BEAT UP strike by `side`'s party row `row` ("<Pokémon>'s attack!") into battle record `record`
+// (BattleCommand_BeatUp).
+void Port_EnhBeatUpStrike(int record, int side, int row);
 // The presentation copies battle record `record` to sActiveSnapshot (BattleSnapshot_DequeueNext): its message comes up on screen.
 void Port_EnhRecordPresented(int record);
 // "<user> used <move>!" starts on screen (BattleAnim_SetActorCallbackSet set 2).

@@ -415,7 +415,7 @@ s32 func_8AB0699C(s32 arg0) {
 
 extern void func_8004C594(s32, s32);
 
-// The walker's register colour depends on this fragment file's
+// The walker's register color depends on this fragment file's
 // `extern void *Text_FormatString(void *, s32, s32, s32);` declaration at line 86.
 // With a void return type, Text_FormatString's result temp does not occupy v0 and
 // the case 1 walker's cursor and byte registers swap (13 rows).

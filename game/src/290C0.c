@@ -106,8 +106,8 @@ u32 Announcer_EstimateMoveDamage(u8 arg0, u32 arg1) {
     arg1 = (u8)arg1;
     effect = Move_GetEffect(arg1);
     base_power = PortRule_PowerAgainst(Move_GetPower(arg1), arg1, defender[0]); // PORT: rule: Low Kick goes by weight
-    type = Move_GetType(arg1);
-    if (type >= 20) {
+    type = PortRule_MoveTypeOf(attacker[0], arg1); // PORT: rule: Pixilate, was Move_GetType(arg1)
+    if (!PortRule_MoveIsPhysical(type, arg1)) { // PORT: rule: physical or special, was type >= 20
         special = 1;
     }
 
@@ -537,7 +537,7 @@ void Announcer_CommentOnSituation(void) {
 
     sp1D = -1;
     if (D_800D1B88[0]->unk26 == 0) {} // FAKE
-    // PORT: decomp FAKE dropped: it reads an uninitialised local (UB; clang may compile the path into a trap)
+    // PORT: decomp FAKE dropped: it reads an uninitialized local (UB; clang may compile the path into a trap)
     if ((D_800D1B88[0]->unk26 * 100U) / D_800D1B88[0]->unk28 >= ((u32)D_800D1B88[1]->unk26 * 100U) / (u32)D_800D1B88[1]->unk28) {
     if ((u32)D_800D1B88[1]->unk26 == 0) {} // FAKE
         w1 = 0;

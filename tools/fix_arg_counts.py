@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Makes calls whose argument count disagrees with the callee's declaration compile, keeping the N64's behaviour.
+"""Makes calls whose argument count disagrees with the callee's declaration compile, keeping the N64's behavior.
 
 On the N64 (MIPS o32) extra arguments are simply ignored by the callee, so a call with too many arguments has the
 extra ones removed (each removal is marked `/* PORT: extra argument dropped */`). A call with too few arguments passed

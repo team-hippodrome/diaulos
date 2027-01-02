@@ -323,7 +323,7 @@ void port_osCreateMesgQueue(OSMesgQueue* mq, OSMesg* msgBuf, s32 count) {
     gWaiters.erase(mq);
     if (count > 1) {
         // The game sizes message buffers for 4-byte OSMesg slots; the host's slots are 8 bytes, so a caller-supplied
-        // buffer for several messages would overflow into its neighbours. Own the storage here (keyed by queue
+        // buffer for several messages would overflow into its neighbors. Own the storage here (keyed by queue
         // address so queues that are re-created on the stack reuse it).
         auto& store = gQueueStorage[mq];
         store.assign((size_t)count, nullptr);

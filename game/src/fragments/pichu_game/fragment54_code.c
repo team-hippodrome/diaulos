@@ -43,7 +43,7 @@ s32 D_8660670C = 0;
 static u8 sBss_866079B0[0x1EF0];
 // Four 0x168-byte per-player position records.
 static S1_unk_D_86002F58_004_000 D_866098A0[4];
-// Unlabelled .bss gap, then func_86600298's two flags (one lui for both stores).
+// Unlabeled .bss gap, then func_86600298's two flags (one lui for both stores).
 static u8 sBss_86609E40[0xCC0];
 static s32 D_8660AB00[2];
 // PORT: the six per-axis deltas and the six scaled steps of the move loop (func_8660xxxx, i < 6). They were the
@@ -2457,7 +2457,7 @@ void func_86605ABC(void) {
     }
     if (D_8660672C == 0) {
         i = 0;
-        // FAKE: dead reads that order uopt's register colouring of the first loop.
+        // FAKE: dead reads that order uopt's register coloring of the first loop.
         if (ABC_S32(0x54)) {} if (D_8660AB18[i]) {} if (*(f32 *)((u8 *)ABC_ROW[ABC_S32(0x54)] + i * 4)) {}
         if (ABC_S32(0x4) == 12) {
             ABC_S32(0x4) = 1;

@@ -1073,8 +1073,8 @@ s32 func_8AB0CD00(s32 arg0)
     UiNode **p_f4c = &D_8AB16F4C; /* FAKE: address-of-extern indirection; direct use: 825. */
     UiNode **p_f50 = &D_8AB16F50; /* FAKE: address-of-extern indirection; direct use: 990. */
     UiNode **p_f54 = &D_8AB16F54; /* FAKE: address-of-extern indirection; direct use: 990. */
-    /* PORT: retail reads `result` uninitialised here (dead stack slot) and only
-     * stores it to D_8AB16F98, which nothing reads. Reading an uninitialised
+    /* PORT: retail reads `result` uninitialized here (dead stack slot) and only
+     * stores it to D_8AB16F98, which nothing reads. Reading an uninitialized
      * local is UB on the host and clang may fold the branch away and return
      * garbage, so start from the state id the function always returns. */
     result = 0x3A;

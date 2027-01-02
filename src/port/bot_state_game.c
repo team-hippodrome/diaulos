@@ -10,7 +10,7 @@ extern unsigned gPortLastFragmentRom;
 extern const char* gPortLastFragmentName;
 extern unsigned long long gPortLastFragmentTick;
 
-extern u8 D_87E19B7C[]; // the game picker's neighbours: per game (0-11) the games up, down, left, right of it
+extern u8 D_87E19B7C[]; // the game picker's neighbors: per game (0-11) the games up, down, left, right of it
 extern s16 D_8AB1269A; // the Pokémon Quiz (fragment 45): the index of the right answer (0 C-up, 1 C-right, 2 C-down, 3 C-left)
 
 #define SESS ((u8*)&D_801291E0)

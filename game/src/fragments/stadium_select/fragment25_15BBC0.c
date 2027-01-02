@@ -160,7 +160,7 @@ void func_821020B0(WhiteCitySparkle **list, f32 *target) {
 
 extern f32 D_82103DB4;
 
-// Steers the sparkles towards (arg1, arg2) at radius arg3. Returns whether they have arrived.
+// Steers the sparkles toward (arg1, arg2) at radius arg3. Returns whether they have arrived.
 s32 func_82102190(WhiteCitySparkles *arg0, f32 arg1, f32 arg2, f32 arg3) {
     f32 junk1;
     f32 target[2];

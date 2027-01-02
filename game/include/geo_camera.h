@@ -87,7 +87,7 @@ struct S1_unk_D_86002F34_00C {
     /* 0xEC */ char unkEC[0x4];
 };
 // A directional light graph node (moved here from 229E0.h for the light callbacks in fragments 67 and 79, which
-// wrote its colour and angles at N64 offsets 0x18 / 0x1C / 0x1E).
+// wrote its color and angles at N64 offsets 0x18 / 0x1C / 0x1E).
 typedef Vec3s S1_Vec3s;
 typedef struct {
     S1_GraphNode node;

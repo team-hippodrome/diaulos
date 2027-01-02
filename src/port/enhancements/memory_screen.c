@@ -23,6 +23,7 @@
 
 #include "enhancements/enhancements.h"
 #include "enhancements/battle_cards.h"
+#include "rules/port_rules.h"
 
 #include <hippodrome/speed_estimate.h>
 #include <hippodrome/trainer_memory.h>
@@ -311,7 +312,7 @@ static void Publish(s32 hint) {
             out->moveTypes[k] = HU_TYPE_UNKNOWN;
             if (move >= 1 && move <= MOVE_MAX && (m->seen & (1 << k))) {
                 Utf8(Text_GetString(TEXT_MOVE_NAMES, move - 1), out->moves[k], PORT_ENH_TEXT);
-                out->moveTypes[k] = PortEnh_HuType(Move_GetType((u8)move));
+                out->moveTypes[k] = PortEnh_HuType(PortRule_MoveTypeOf(sp, (u8)move));
             } else if (move != 0) {
                 strcpy(out->moves[k], "-"); // not seen yet (an empty slot of the known moveset shows nothing)
             }

@@ -1089,7 +1089,7 @@ void SceneLoader_WaitImageLoad(SceneLoadContext *arg0) {
 
 /*
  * Queues resource arg1 for SceneLoadContext arg0 through func_80041FA0, calls SceneLoader_WaitModelLoad on the
- * context, and returns the bank pointer computed afterwards.
+ * context, and returns the bank pointer computed afterward.
  * No caller found in code or data statically.
  */
 // PORT: func_80041FA0 is declared in port_types.h

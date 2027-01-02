@@ -435,7 +435,7 @@ void func_8AC00FEC(void) {
 // The record is declared inside func_8AC00FFC because that changes how IDO 7.1
 // addresses it: a function-local static keeps the symbol in the `%hi`/`%lo`
 // immediate pair (`lui $at, %hi(SYM)` then `sw .., %lo(SYM)+offset($at)`), while
-// a file-scope static is materialised into a general register first
+// a file-scope static is materialized into a general register first
 // (`lui a0, %hi(SYM)` / `addiu a0, a0, %lo(SYM)`) and costs an extra
 // instruction for the same two stores.
 
@@ -2029,7 +2029,7 @@ void func_8AC06A2C(F43Widget *arg0, F43Widget *arg1, s16 arg2, s16 arg3, s16 arg
 
 // PORT: ResourceManager_GetTexture is declared in port_types.h
 // Grows the widget's clip texture (kind 5) from the image of owner's node to that width plus the text of c:
-// the owner's node is recentred as it grows.
+// the owner's node is recentered as it grows.
 void func_8AC06A94(F43Widget *a, F43Widget *b, UiTextNode *c, u16 *arg3) { // PORT: typed (were N64-offset structs)
     u16 *h;
     const char *r;

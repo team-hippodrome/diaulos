@@ -185,7 +185,7 @@ static void InstallSignalHandlers() {
     sigaction(SIGSEGV, &sa, nullptr);
     sigaction(SIGBUS, &sa, nullptr);
     sigaction(SIGABRT, &sa, nullptr);
-    sigaction(SIGTRAP, &sa, nullptr); // __builtin_trap (clang emits it for some undefined behaviour)
+    sigaction(SIGTRAP, &sa, nullptr); // __builtin_trap (clang emits it for some undefined behavior)
     sigaction(SIGILL, &sa, nullptr);
 #endif
     // A plain SIGTERM (scripts, Ctrl-C) ends the process at once: normal teardown would destroy state that game threads still use.

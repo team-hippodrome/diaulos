@@ -93,7 +93,7 @@ void func_87C02FEC(void *arg0, void *arg1, f64 arg2) {
     f64 *p;
     f64 matrix[3];
 
-    // IDO 7.1 materialises the sentinel address D_87C04088 before D_87C03ED8 only while
+    // IDO 7.1 materializes the sentinel address D_87C04088 before D_87C03ED8 only while
     // `do` shares this source line with the assignment. With `do` on its own line the two
     // %lo addiu instructions swap and the object differs by two instructions (diff score 30).
     p = D_87C03ED8; do {

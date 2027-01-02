@@ -146,7 +146,7 @@ s32 func_82503F28(s32 arg0, s32 arg1) {
             break;
 
         // PORT: the decomp's case labels 3 to 6 do not match the retail jump table (jtbl_82508CD0, kept in the
-        // fragment's data blob, so the decomp build still matches): states 3, 4, 5, 6 run the code it labelled
+        // fragment's data blob, so the decomp build still matches): states 3, 4, 5, 6 run the code it labeled
         // 6, 5, 3, 4. Checked in ares: after A on a trainer (state 5) the game waits for A/B in func_82503DDC.
         case 3:
             if (func_82503EF8() != 0) {

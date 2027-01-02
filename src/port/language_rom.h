@@ -123,6 +123,17 @@ const char* Port_TextLanguageCode(void);
 const char* Port_TextLanguageLabel(void);
 const char* Port_TextLanguageName(int choice);
 void Port_TextLanguageSet(int choice);
+// Its Move names row, only while the text is the Portuguese translation: whether the moves keep their English names
+// (gPort.EnglishMoveNames, on by default; else those of translation/pt_moves.csv), the switch, which acts at once, and the label and
+// values as game text in capitals
+int Port_MoveNamesRowShown(void);
+int Port_MoveNamesEnglish(void);
+void Port_MoveNamesSetEnglish(int english);
+const char* Port_MoveNamesLabel(void);
+const char* Port_MoveNamesValue(int english);
+// The horizontal scale (1024: none) `text` is drawn at: less when it is a Portuguese move name too long for the places
+// the game has for one, which it then fits
+int Port_MoveNameScale(const char* text);
 // Copies text file `file` of the rebuilt text archive to dst (4CC20.c Port_TextArchiveReload); 0 without one
 int Port_TextFileReload(int file, void* dst);
 // A port.csv string (translation/port.csv) as game text in the current text language
